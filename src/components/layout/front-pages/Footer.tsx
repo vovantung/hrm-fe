@@ -177,7 +177,7 @@ const Footer = ({ mode }: { mode: Mode }) => {
             <span>{`❤️`}</span>
             <span>{` by `}</span>
             <Link href='#' target='_blank' className='font-medium text-white'>
-              TXUYEN
+              Txuq
             </Link>
           </Typography>
           <div className='flex gap-1.5 items-center'>

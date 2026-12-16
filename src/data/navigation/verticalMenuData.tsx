@@ -3,6 +3,145 @@ import type { VerticalMenuDataType } from '@/types/menuTypes'
 import type { getDictionary } from '@/utils/getDictionary'
 
 const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>): VerticalMenuDataType[] => [
+  // ERP root menus (custom): thứ tự theo yêu cầu người dùng 2026-12-16 — Kế toán trên cùng, Báo cáo kế toán
+  // thứ hai, rồi Nhân sự/Kho (đồng bộ với VerticalMenu/HorizontalMenu). Path Kế toán ở /accounting/*, Nhân sự
+  // ở /hr/*, các nhóm còn lại giữ /demo/*.
+  {
+    label: dictionary['navigation'].txuKeToan,
+    icon: 'tabler-calculator',
+
+    // VI: Ba nhóm con trong Kế toán (theo yêu cầu người dùng 2026-12-16): Nghiệp vụ / Hoá đơn / Cấu hình kế toán.
+    // EN: Three subgroups inside Accounting (per the user's 2026-12-16 request): Operations / Invoices / Configuration.
+    children: [
+      {
+        label: dictionary['navigation'].txuKeToanNghiepVu,
+        icon: 'tabler-briefcase',
+        children: [
+          {
+            label: dictionary['navigation'].txuButToan,
+            icon: 'tabler-receipt',
+            href: '/accounting/entries'
+          },
+          {
+            label: dictionary['navigation'].txuChungTuThanhToan,
+            icon: 'tabler-cash-bank',
+            href: '/accounting/customer-payments'
+          },
+          {
+            label: dictionary['navigation'].txuDoiSoat,
+            icon: 'tabler-link',
+            href: '/accounting/reconcile'
+          }
+        ]
+      },
+      {
+        label: dictionary['navigation'].txuKeToanHoaDon,
+        icon: 'tabler-file-invoice',
+        children: [
+          {
+            label: dictionary['navigation'].txuHoaDonBanHang,
+            icon: 'tabler-file-invoice',
+            href: '/accounting/customer-invoices'
+          },
+          {
+            label: dictionary['navigation'].txuHoaDonMuaHang,
+            icon: 'tabler-file-dollar',
+            href: '/accounting/vendor-bills'
+          }
+        ]
+      },
+      {
+        label: dictionary['navigation'].txuKeToanCauHinh,
+        icon: 'tabler-settings',
+        children: [
+          {
+            label: dictionary['navigation'].txuSoNhatKy,
+            icon: 'tabler-book',
+            href: '/accounting'
+          },
+          {
+            label: dictionary['navigation'].txuTaiKhoan,
+            icon: 'tabler-wallet',
+            href: '/accounting/taikhoan'
+          },
+          {
+            label: dictionary['navigation'].txuTienTe,
+            icon: 'tabler-coin',
+            href: '/accounting/tiente'
+          },
+          {
+            label: dictionary['navigation'].txuThue,
+            icon: 'tabler-receipt-tax',
+            href: '/accounting/thue'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    label: dictionary['navigation'].txuBaoCaoKeToan,
+    isSection: true,
+    children: [
+      {
+        label: dictionary['navigation'].txuBaoCaoCanDoi,
+        icon: 'tabler-chart-bar',
+        href: '/demo/baocaocandoi'
+      },
+      {
+        label: dictionary['navigation'].txuBangCanDoiThu,
+        icon: 'tabler-scale',
+        href: '/demo/bangcandoithu'
+      },
+      {
+        label: dictionary['navigation'].txuSoCai,
+        icon: 'tabler-list-details',
+        href: '/demo/socai'
+      },
+      {
+        label: dictionary['navigation'].txuKetQuaKinhDoanh,
+        icon: 'tabler-chart-line',
+        href: '/demo/ketquakinhdoanh'
+      }
+    ]
+  },
+  {
+    label: dictionary['navigation'].txuNhanSu,
+    icon: 'tabler-users-group',
+    children: [
+      {
+        label: dictionary['navigation'].txuNhanVien,
+        icon: 'tabler-users',
+        href: '/hr/employees'
+      },
+      {
+        label: dictionary['navigation'].txuBangChamCong,
+        icon: 'tabler-calendar-check',
+        href: '/hr/chamcong'
+      },
+      {
+        label: dictionary['navigation'].txuPhieuLuong,
+        icon: 'tabler-cash',
+        href: '/hr/payslips'
+      }
+    ]
+  },
+  {
+    label: dictionary['navigation'].txuKho,
+    icon: 'tabler-box',
+    children: [
+      {
+        label: dictionary['navigation'].txuDanhMuc,
+        icon: 'tabler-category',
+        href: '/demo/danhmuc'
+      },
+      {
+        label: dictionary['navigation'].txuSanPham,
+        icon: 'tabler-package',
+        href: '/demo/sanpham'
+      }
+    ]
+  },
+
   // This is how you will normally render submenu
   {
     label: dictionary['navigation'].dashboards,

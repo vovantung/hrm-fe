@@ -1,0 +1,569 @@
+'use client'
+
+// React Imports
+import { useEffect, useState } from 'react'
+
+// Next Imports
+import { usePathname, useRouter } from 'next/navigation'
+
+// MUI Imports
+import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Card from '@mui/material/Card'
+import Checkbox from '@mui/material/Checkbox'
+import CircularProgress from '@mui/material/CircularProgress'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
+import FormControl from '@mui/material/FormControl'
+import IconButton from '@mui/material/IconButton'
+import InputLabel from '@mui/material/InputLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableContainer from '@mui/material/TableContainer'
+import TableFooter from '@mui/material/TableFooter'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
+import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
+import Typography from '@mui/material/Typography'
+
+// Third-party Imports
+import { useSelector } from 'react-redux'
+
+// Util Imports
+import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
+import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+
+// Component Imports
+import PaginationTXU from '@/views/admin/PaginationTXU'
+import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+
+// Local Imports
+import type { PayslipSummaryType } from './types'
+import { formatDate, formatMoney, formatNumber } from './types'
+
+const PAGE_SIZE = 3
+
+type JournalType = {
+  id: number
+  name?: string | null
+  code?: string | null
+  type?: string | null
+}
+
+// VI: Danh sách phiếu lương kiểu list view hr.payslip của Odoo:
+//     Employee | Period | Pay Structure | Worked Paid Days | Basic | Gross | Net | Status,
+//     kèm tổng cộng cuối bảng và hành động chọn nhiều phiếu để Trả lương (POST /hrm/hr/payslips/pay).
+// EN: Payslip list in the style of Odoo's hr.payslip list view, with footer totals and a bulk Pay action.
+const PhieuLuongList = () => {
+  const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
+  const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
+
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const [payslips, setPayslips] = useState<PayslipSummaryType[]>([])
+  const [payslipsOfPage, setPayslipsOfPage] = useState<PayslipSummaryType[]>([])
+  const [loading, setLoading] = useState<boolean>(true)
+  const [error, setError] = useState<string>('')
+  const [notice, setNotice] = useState<string>('')
+  const [searchText, setSearchText] = useState<string>('')
+  const [stateFilter, setStateFilter] = useState<string>('')
+
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
+  const [payDialogOpen, setPayDialogOpen] = useState<boolean>(false)
+  const [journals, setJournals] = useState<JournalType[]>([])
+  const [journalId, setJournalId] = useState<string>('')
+  const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().slice(0, 10))
+
+  const [paymentReference, setPaymentReference] = useState<string>(
+    `PAYROLL-${new Date().toISOString().slice(0, 7)}`
+  )
+
+  const [paying, setPaying] = useState<boolean>(false)
+
+  function onChangePage(payslipsOfPage_: any) {
+    setPayslipsOfPage(payslipsOfPage_)
+  }
+
+  async function loadData(keyword: string = searchText, state: string = stateFilter) {
+    setLoading(true)
+    setError('')
+    setNotice('')
+
+    try {
+      const query = new URLSearchParams({ limit: '100', offset: '0', sortBy: 'id', sortDir: 'desc' })
+
+      if (keyword.trim()) {
+        query.set('q', keyword.trim())
+      }
+
+      if (state) {
+        query.set('state', state)
+      }
+
+      const res = await fetch(`${erpUrl}/hrm/hr/payslips/search?${query.toString()}`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(
+          json?.message ||
+            `ERP API trả về HTTP ${res.status} tại ${erpUrl}/hrm/hr/payslips/search (đã khởi động lại backend sau khi thêm API đọc phiếu lương chưa?)`
+        )
+      }
+
+      // VI: Endpoint HR trả PageResponse trần { items, totalCount }; chấp nhận cả dạng bọc ApiResponse để an toàn.
+      // EN: HR endpoints return a bare PageResponse { items, totalCount }; also accept the ApiResponse envelope.
+      const page = json?.data && !json?.items ? json.data : json
+      const items = (page?.items ?? []) as PayslipSummaryType[]
+
+      setPayslips(items)
+      setSelectedIds(new Set())
+    } catch (exception) {
+      setError(
+        exception instanceof Error
+          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
+          : 'Không gọi được ERP API'
+      )
+      setPayslips([])
+      setPayslipsOfPage([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function loadJournals() {
+    try {
+      const res = await fetch(`${erpUrl}/api/config/journals?limit=100&offset=0`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      })
+
+      if (!res.ok) return
+
+      const json = await res.json()
+      const all = (json?.data?.items ?? []) as JournalType[]
+      const cashBank = all.filter(journal => journal.type === 'cash' || journal.type === 'bank')
+
+      setJournals(cashBank.length > 0 ? cashBank : all)
+    } catch {
+      // VI: Danh sách sổ nhật ký là dữ liệu phụ cho dialog trả lương — lỗi thì dialog vẫn mở với danh sách trống.
+      // EN: The journal list is auxiliary for the pay dialog — on failure the dialog still opens empty.
+    }
+  }
+
+  // VI: Debounce tìm kiếm 400ms; đổi bộ lọc trạng thái cũng tải lại ngay.
+  // EN: 400ms search debounce; changing the state filter reloads immediately too.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadData(searchText, stateFilter)
+    }, 400)
+
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, stateFilter])
+
+  useEffect(() => {
+    loadJournals()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const openDetail = (id: number) => {
+    router.push(`${pathname}/${id}`)
+  }
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+
+      return next
+    })
+  }
+
+  const toggleSelectPage = () => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      const pageIds = payslipsOfPage.map(payslip => payslip.id)
+      const allSelected = pageIds.every(id => next.has(id))
+
+      if (allSelected) {
+        pageIds.forEach(id => next.delete(id))
+      } else {
+        pageIds.forEach(id => next.add(id))
+      }
+
+      return next
+    })
+  }
+
+  async function handlePay() {
+    if (selectedIds.size === 0 || !journalId) return
+
+    setPaying(true)
+    setError('')
+
+    try {
+      const res = await fetch(`${erpUrl}/hrm/hr/payslips/pay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          payslipIds: [...selectedIds],
+          journalId: Number(journalId),
+          paymentDate: paymentDate || null,
+          reference: paymentReference.trim() || null
+        })
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+      }
+
+      const paidCount = selectedIds.size
+
+      setPayDialogOpen(false)
+      await loadData(searchText, stateFilter)
+      setNotice(`Đã trả lương cho ${paidCount} phiếu lương.`)
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : 'Trả lương thất bại')
+    } finally {
+      setPaying(false)
+    }
+  }
+
+  const sumBasic = payslips.reduce((sum, p) => sum + (p.basicWage ?? 0), 0)
+  const sumGross = payslips.reduce((sum, p) => sum + (p.grossWage ?? 0), 0)
+  const sumNet = payslips.reduce((sum, p) => sum + (p.netWage ?? 0), 0)
+
+  const allPageSelected =
+    payslipsOfPage.length > 0 && payslipsOfPage.every(payslip => selectedIds.has(payslip.id))
+
+  return (
+    <Card
+      className={commonLayoutClasses.contentHeightFixed}
+      sx={{
+        p: 4,
+
+        // VI: Bo góc 2px — để chuỗi '2px' vì số nguyên trong MUI bị nhân với shape.borderRadius (4) thành 16px.
+        // EN: 2px corner radius — use the string '2px' because numeric MUI radius is multiplied by shape.borderRadius (4) into 16px.
+        borderRadius: '2px',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        overflow: 'hidden',
+        flexGrow: 1,
+        minWidth: 0,
+
+        // VI: Ô nhập liệu và nhãn dùng font/cỡ Odoo (system-sans, 0.85rem — tăng một bậc từ chuẩn trang cũ
+        //     0.8rem theo yêu cầu áp dụng cỡ chữ của các trang Sản phẩm/Nhân viên/Danh mục/báo cáo đã về
+        //     0.85rem) như các trang báo cáo.
+        //     Trang cao cố định như các trang báo cáo (sườn Card của các trang báo cáo đang hiển thị chuẩn) — thanh cuộn nằm trong vùng bảng bên dưới, trang chính không cuộn.
+        // EN: Inputs and labels use the Odoo font/size (system-sans, 0.85rem — raised one step from the old
+        //     0.8rem page standard as requested, applying the size of the Product/Employee/Category/report
+        //     pages that already moved to 0.85rem) like the report pages.
+        //     Fixed-height page like the report pages (the Card skeleton of the correctly displaying report pages) — the scrollbar lives in the table area below; the page itself does not scroll.
+        '& .MuiInputBase-root, & .MuiInputLabel-root': {
+          fontFamily:
+            '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif',
+          fontSize: '0.85rem'
+        }
+      }}
+    >
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
+        <Box>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>
+            Phiếu lương
+          </Typography>
+        </Box>
+        {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
+        {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
+        <UserHistoryToggleButton />
+      </Box>
+
+      <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
+        {/* VI: Cụm nút Tải lại + Tạo phiếu lương đặt cạnh nhau ở đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (thay
+            vì Tạo phiếu lương ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm/
+            nhân viên: IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip +
+            aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
+            EN: Reload + Create-payslip buttons grouped side by side at the start of the toolbar, right BEFORE
+            the search box (instead of Create alone in the header above), in the same arrangement as the product/
+            employee list pages: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in
+            tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <Tooltip title='Tải lại'>
+            <span>
+              <IconButton
+                size='small'
+                onClick={() => loadData()}
+                disabled={loading}
+                aria-label='Tải lại'
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title='Tạo phiếu lương'>
+            <IconButton
+              size='small'
+              onClick={() => router.push(`${pathname}/create`)}
+              aria-label='Tạo phiếu lương'
+              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+            >
+              <i className='tabler-plus' />
+            </IconButton>
+          </Tooltip>
+        </Box>
+        {/* VI: Ô tìm kiếm đặt SAU cụm nút Tải lại/Tạo phiếu lương như trang danh sách sản phẩm/nhân viên — vẫn
+            flexGrow chiếm phần giãn còn lại của thanh (tới maxWidth 440) trước bộ lọc Trạng thái.
+            EN: The search box sits AFTER the Reload/Create button group as on the product/employee list pages —
+            it still flex-grows through the row's remaining space (up to maxWidth 440) ahead of the status filter. */}
+        <TextField
+          size='small'
+          sx={{ minWidth: 300, flexGrow: 1, maxWidth: 440 }}
+          label='Tìm theo tên phiếu / nhân viên'
+          placeholder='VD: Simon, Payslip…'
+          value={searchText}
+          onChange={event => setSearchText(event.target.value)}
+        />
+        <FormControl size='small' sx={{ minWidth: 200 }}>
+          <InputLabel>Trạng thái</InputLabel>
+          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>Tất cả</MenuItem>
+            <MenuItem value='draft'>Nháp (Draft)</MenuItem>
+            <MenuItem value='validated'>Đã xác nhận (Validated)</MenuItem>
+            <MenuItem value='paid'>Đã trả lương (Paid)</MenuItem>
+            <MenuItem value='cancel'>Đã hủy (Cancelled)</MenuItem>
+          </Select>
+        </FormControl>
+        {/* VI: Nút Trả lương giữ dạng chữ (không chuyển icon-only như Tải lại/Tạo mới) vì nhãn mang số phiếu đã
+            chọn "Trả lương (n)" cần đọc được ngay; nút Tải lại cũ dạng chữ đã chuyển lên cụm icon ở đầu thanh.
+            EN: The Pay button keeps its text form (not icon-only like Reload/Create) because its label carries the
+            selected count "Trả lương (n)" that must stay readable at a glance; the old text Reload button moved
+            up into the icon group at the toolbar start. */}
+        <Button
+          variant='contained'
+          color='success'
+          startIcon={<i className='tabler-cash' />}
+          disabled={selectedIds.size === 0}
+          onClick={() => setPayDialogOpen(true)}
+        >
+          Trả lương ({selectedIds.size})
+        </Button>
+      </Box>
+
+      {error && (
+        <Alert severity='error' sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+      {notice && (
+        <Alert severity='success' sx={{ mb: 3 }} onClose={() => setNotice('')}>
+          {notice}
+        </Alert>
+      )}
+
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <>
+          <TableContainer
+            sx={{
+              flex: 1,
+              minHeight: 0,
+              minWidth: 0,
+
+              // VI: Vùng bảng cuộn bên trong trang cố định (thanh cuộn không xuất hiện ở trang lớn);
+              //     minWidth: 0 để vùng bảng co theo khung và cuộn ngang nội bộ thay vì tràn/bị cắt ở mép phải.
+              // EN: The table area scrolls inside the fixed-height page (no scrollbar on the outer page);
+              //     minWidth: 0 lets the table area shrink to the frame and scroll horizontally internally instead of overflowing/getting clipped at the right edge.
+              overflowY: 'auto',
+              overflowX: 'auto'
+            }}
+          >
+            <Table
+              size='small'
+              sx={theme => ({
+                // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem — tăng một bậc từ chuẩn trang cũ 0.8rem theo
+                //     yêu cầu áp dụng cỡ chữ của các trang Sản phẩm/Nhân viên/Danh mục/báo cáo) và màu chữ đậm
+                //     nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
+                // EN: Table cells use the Odoo font (system-sans, 0.85rem — raised one step from the old 0.8rem
+                //     page standard as requested, applying the size of the Product/Employee/Category/report pages)
+                //     and strongest text color (black in light theme, white in dark) like the report pages.
+                '& .MuiTableCell-root': {
+                  fontSize: '0.85rem',
+                  fontFamily:
+                    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif',
+                  color: theme.palette.mode === 'light' ? '#000000' : '#ffffff'
+                }
+              })}
+            >
+              <TableHead>
+                <TableRow>
+                  <TableCell padding='checkbox'>
+                    <Checkbox checked={allPageSelected} onChange={toggleSelectPage} size='small' />
+                  </TableCell>
+                  <TableCell>Nhân viên</TableCell>
+                  <TableCell>Kỳ lương</TableCell>
+                  <TableCell>Cấu trúc lương</TableCell>
+                  <TableCell align='right'>Ngày công trả lương</TableCell>
+                  <TableCell align='right'>Lương cơ bản</TableCell>
+                  <TableCell align='right'>Tổng thu nhập</TableCell>
+                  <TableCell align='right'>Thực nhận</TableCell>
+                  <TableCell>Trạng thái</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {payslipsOfPage.map(payslip => {
+                  return (
+                    <TableRow
+                      key={payslip.id}
+                      hover
+                      selected={selectedIds.has(payslip.id)}
+                      onClick={() => openDetail(payslip.id)}
+                      sx={{ cursor: 'pointer' }}
+                    >
+                      <TableCell padding='checkbox' onClick={event => event.stopPropagation()}>
+                        <Checkbox
+                          size='small'
+                          checked={selectedIds.has(payslip.id)}
+                          onChange={() => toggleSelect(payslip.id)}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {/* VI: Cả hai dòng trong ô Nhân viên đều chốt 0.85rem như ô bảng của các trang khác — trước
+                            đây tên nhân viên ăn cỡ body1 của theme (~1rem) và tên phiếu ăn caption (0.75rem) nên
+                            lệch chuẩn trang; phân cấp giữa hai dòng giờ chỉ còn ở độ đậm chữ.
+                            EN: Both lines of the Employee cell are pinned to 0.85rem like the other pages' table
+                            cells — previously the employee name took the theme body1 size (~1rem) and the payslip
+                            name the caption size (0.75rem), both off-standard; the hierarchy between the lines is
+                            now weight only. */}
+                        <Typography sx={theme => ({ fontWeight: 500, fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
+                          {payslip.employeeName ?? '—'}
+                        </Typography>
+                        <Typography variant='caption' sx={theme => ({ fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
+                          {payslip.name ?? `Phiếu #${payslip.id}`}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {formatDate(payslip.dateFrom)} → {formatDate(payslip.dateTo)}
+                      </TableCell>
+                      <TableCell>{payslip.structName ?? '—'}</TableCell>
+                      <TableCell align='right'>{formatNumber(payslip.sumWorkedPaidDays)}</TableCell>
+                      <TableCell align='right'>{formatMoney(payslip.basicWage)}</TableCell>
+                      <TableCell align='right'>{formatMoney(payslip.grossWage)}</TableCell>
+                      <TableCell align='right' sx={{ fontWeight: 700 }}>
+                        {formatMoney(payslip.netWage)}
+                      </TableCell>
+                      <TableCell>
+{/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN giá trị state API trả, không map nhãn qua payslipStateMeta.
+                            EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW state value from the API with no label mapping via payslipStateMeta. */}
+                        <ListStatusWordmark value={payslip.state} ariaLabelPrefix='Trạng thái phiếu lương' />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+                {payslipsOfPage.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có phiếu lương nào khớp điều kiện tìm kiếm.'}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+              {payslips.length > 0 && (
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={5} sx={{ fontWeight: 600 }}>
+                      Tổng cộng ({payslips.length} phiếu đã tải)
+                    </TableCell>
+                    <TableCell align='right' sx={{ fontWeight: 700 }}>
+                      {formatMoney(sumBasic)}
+                    </TableCell>
+                    <TableCell align='right' sx={{ fontWeight: 700 }}>
+                      {formatMoney(sumGross)}
+                    </TableCell>
+                    <TableCell align='right' sx={{ fontWeight: 700 }}>
+                      {formatMoney(sumNet)}
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableFooter>
+              )}
+            </Table>
+          </TableContainer>
+
+          {payslips.length > 0 && (
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', mt: 4 }}>
+              <PaginationTXU shape='rounded' color='primary' pageSize={PAGE_SIZE} items={payslips} onChangePage={onChangePage} />
+            </Box>
+          )}
+        </>
+      )}
+
+      <Dialog open={payDialogOpen} onClose={() => !paying && setPayDialogOpen(false)} fullWidth maxWidth='sm'>
+        <DialogTitle>Trả lương cho {selectedIds.size} phiếu lương</DialogTitle>
+        <DialogContent>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 2 }}>
+            <FormControl fullWidth size='small'>
+              <InputLabel>Sổ nhật ký trả lương (Journal)</InputLabel>
+              <Select label='Sổ nhật ký trả lương (Journal)' value={journalId} onChange={event => setJournalId(event.target.value)}>
+                {journals.map(journal => (
+                  <MenuItem key={journal.id} value={String(journal.id)}>
+                    {journal.name ?? `Journal #${journal.id}`}
+                    {journal.code ? ` (${journal.code})` : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <TextField
+              fullWidth
+              size='small'
+              type='date'
+              label='Ngày thanh toán'
+              value={paymentDate}
+              InputLabelProps={{ shrink: true }}
+              onChange={event => setPaymentDate(event.target.value)}
+            />
+            <TextField
+              fullWidth
+              size='small'
+              label='Tham chiếu (Reference)'
+              value={paymentReference}
+              onChange={event => setPaymentReference(event.target.value)}
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button variant='outlined' onClick={() => setPayDialogOpen(false)} disabled={paying}>
+            Hủy
+          </Button>
+          <Button variant='contained' color='success' onClick={handlePay} disabled={paying || !journalId}>
+            {paying ? 'Đang trả lương…' : 'Xác nhận trả lương'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Card>
+  )
+}
+
+export default PhieuLuongList

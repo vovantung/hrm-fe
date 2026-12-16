@@ -1,3 +1,28 @@
+/* VI: Font hiển thị SFProText (bản Black Italic) cho chữ thương hiệu Txuq ở đầu menu trái — file local
+   /public/font/SFProText-BlackItalic.otf khai báo bằng @font-face đúng nét 900 italic của file (không nạp từ
+   mạng, có fallback font theme khi file lỗi); đặt ở đầu file như trước. */
+/* EN: SFProText (Black Italic cut) display font for the Txuq wordmark at the top of the left menu — the local
+   file /public/font/SFProText-BlackItalic.otf declared via @font-face at the file's own 900 italic cut (no
+   network fetch, falls back to the theme font if the file fails); placed at the top of the file as before. */
+@font-face {
+  font-family: 'SFProText';
+  src: url('/font/SFProText-BlackItalic.otf') format('opentype');
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* VI: Góc xoay của hiệu ứng conic-gradient trên chữ Txuq đầu menu trái được đăng ký tại đây để keyframes có
+   thể nội suy mượt từ 0deg → 360deg (trình duyệt không hỗ trợ @property sẽ giữ conic tĩnh, vẫn hiển thị màu). */
+/* EN: The rotation angle for the conic-gradient effect on the Txuq wordmark at the top of the left menu is
+   registered here so keyframes can smoothly interpolate 0deg → 360deg (browsers without @property keep the
+   static conic gradient, which still renders the colors). */
+@property --txuq-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -131,3 +156,120 @@ code {
   background-color: rgb(var(--mui-palette-info-mainChannel) / 0.08);
   border: 0;
 }
+
+/* VI: In báo cáo cân đối khổ A4 — chỉ in vùng tờ giấy (.balance-sheet-print-area), ẩn toàn bộ khung ứng dụng.
+   EN: A4 balance-sheet printing — print only the sheet area (.balance-sheet-print-area), hide the whole app chrome. */
+@media print {
+  @page {
+    size: A4;
+    margin: 40px 35px;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .balance-sheet-print-area,
+  .balance-sheet-print-area * {
+    visibility: visible;
+  }
+
+  .balance-sheet-print-area {
+    position: absolute !important;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .balance-sheet-print-area .no-print {
+    display: none !important;
+  }
+}
+
+/*
+ * VI: Thang đậm nhạt nền theo cấp trong menu Kế toán (class txu-root-menu trên SubMenu gốc và txu-group-submenu
+ *     trên ba nhóm con tại chỗ gọi trong VerticalMenu/HorizontalMenu; mọi rule nhắm nút <a> con trực tiếp của
+ *     từng <li> nên không vỡ bởi portal của panel thả xuống). Không đặt border-radius — bo góc giữ nguyên mặc
+ *     định của theme. Dùng !important vì theme đặt nền cho trạng thái active/mở bằng gradient kèm !important
+ *     (menuItemStyles) nên rule thường sẽ bị đè mất. Tông màu lấy từ biến primary của theme
+ *     (--mui-palette-primary-mainChannel) nên đi theo màu theme gốc (xanh dương), không hardcode tông tím:
+ *     — Menu gốc cấp 1 (Kế toán): đậm nhất primary/0.45 ở mọi trạng thái.
+ *     — Hàng nhãn submenu con gần nhất menu gốc: nhạt hơn menu gốc nhưng đậm hơn mục đang active,
+ *       primary/0.12 ở mọi trạng thái.
+ *     — Mục con đang active bên trong menu Kế toán: đậm so với mặc định nhưng nhạt nhất trong ba cấp,
+ *       primary/0.08. Active ở các menu khác giữ nguyên gradient mặc định của theme.
+ * EN: Background intensity scale by level inside the Accounting menu (txu-root-menu on the root SubMenu and
+ *     txu-group-submenu on the three groups at the call sites in VerticalMenu/HorizontalMenu; every rule targets
+ *     the direct <a> child of its <li> so dropdown portals don't break them). No border-radius is set — corner
+ *     rounding stays at the theme default. !important is used because the theme paints active/open states with
+ *     !important gradients (menuItemStyles), which would otherwise override these rules. The hue comes from the
+ *     theme primary variable (--mui-palette-primary-mainChannel), following the theme's original color (blue)
+ *     instead of a hardcoded purple:
+ *     — Level-1 root menu (Accounting): darkest primary/0.45 in every state.
+ *     — Nearest submenu label rows: lighter than the root but darker than the active item,
+ *       primary/0.12 in every state.
+ *     — Active child item inside the Accounting menu: dark vs default but the lightest of the three,
+ *       primary/0.08. Active items in other menus keep the theme's default gradient.
+ */
+.txu-root-menu.txu-root-menu > a.ts-menu-button {
+  background-color: rgb(var(--mui-palette-primary-mainChannel) / 0.45) !important;
+}
+
+.txu-group-submenu.txu-group-submenu > a.ts-menu-button.ts-menu-button {
+  background-color: rgb(var(--mui-palette-primary-mainChannel) / 0.12) !important;
+}
+
+.txu-group-submenu .ts-submenu-content .ts-menu-button.ts-menu-button.ts-active {
+  background-color: rgb(var(--mui-palette-primary-mainChannel) / 0.08) !important;
+}
+
+/*
+ * VI: Icon mở rộng/thu hẹp của riêng ba nhóm con trong menu Kế toán (Nghiệp vụ/Hoá đơn/Cấu hình kế toán, gắn
+ *     class txu-group-submenu tại chỗ gọi trong VerticalMenu/HorizontalMenu): tam giác đặc caret-right-filled
+ *     thay chevron rỗng mặc định — icon tabler render bằng biến --svg (mask-image) nên đổi glyph bằng cách ghi
+ *     đè --svg trên thẻ <i> trong phạm vi .txu-group-submenu; data-URI chép nguyên định nghĩa
+ *     .tabler-caret-right-filled trong generated-icons.css. Màu giữ mặc định của theme, cỡ thu nhỏ xuống 0.85rem
+ *     (icon tabler có bề ngang/cao 1em theo font-size của wrapper); phép xoay 90° khi mở của bản dọc giữ nguyên
+ *     (chỉ phải khi đóng, chỉ xuống khi mở). Mọi submenu/menu khác giữ nguyên chevron mặc định.
+ * EN: The expand/collapse icon of only the three Accounting subgroups (Operations/Invoices/Configuration, tagged
+ *     txu-group-submenu at the call sites in VerticalMenu/HorizontalMenu): a solid filled caret-right triangle
+ *     instead of the default outlined chevron — tabler icons render via the --svg variable (mask-image), so the
+ *     glyph is swapped by overriding --svg on the <i> within .txu-group-submenu; the data-URI is copied verbatim
+ *     from the .tabler-caret-right-filled definition in generated-icons.css. Color stays at the theme default;
+ *     size is slightly reduced to 0.85rem (tabler icons are 1em wide/tall following the wrapper's font-size);
+ *     the vertical mode's 90° rotation on open is kept (points right when closed, down when open). Every other
+ *     submenu/menu keeps its default chevron.
+ */
+.txu-group-submenu .ts-submenu-expand-icon {
+  font-size: 0.85rem;
+}
+
+.txu-group-submenu .ts-submenu-expand-icon i {
+  --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='black' d='M9 6c0-.852.986-1.297 1.623-.783l.084.076l6 6a1 1 0 0 1 .083 1.32l-.083.094l-6 6l-.094.083l-.077.054l-.096.054l-.036.017l-.067.027l-.108.032l-.053.01l-.06.01l-.057.004L10 19l-.059-.002l-.058-.005l-.06-.009l-.052-.01l-.108-.032l-.067-.027l-.132-.07l-.09-.065l-.081-.073l-.083-.094l-.054-.077l-.054-.096l-.017-.036l-.027-.067l-.032-.108l-.01-.053l-.01-.06l-.004-.057z'/%3E%3C/svg%3E");
+}
+
+/*
+ * VI: Khung chung cho các trang chức năng có panel lịch sử bên phải (class txu-history-split trên wrapper ở
+ *     HistoryPanelSplit và trên wrapper riêng của trang Sản phẩm): Card gốc của trang bỏ viền/bo góc/bóng riêng
+ *     (!important để đè sx của từng trang) nên cạnh ngoài của wrapper là khung duy nhất — nội dung và panel nhìn
+ *     như một khối, chỉ chia bằng đường nét đứt trong panel. Đồng thời padding-top của Card giảm xuống 12px
+ *     (bằng padding dọc py của header panel) để hàng tiêu đề của trang ngang/hài hòa với hàng tiêu đề panel phải
+ *     thay vì cách mép trên 32px (p: 4) như cũ.
+ * EN: Shared frame for functional pages with a right history panel (txu-history-split class on the wrapper in
+ *     HistoryPanelSplit and on the Product pages' own wrapper): the page's root Card drops its own
+ *     border/radius/shadow (!important to beat each page's sx) so the wrapper's outer edge is the only frame —
+ *     content and panel read as one block split only by the panel's dashed line. The Card's padding-top also
+ *     drops to 12px (matching the panel header's vertical padding) so the page title row aligns harmoniously
+ *     with the right panel's title row instead of sitting 32px (p: 4) from the top edge as before.
+ */
+.txu-history-split > .MuiCard-root {
+  border-radius: 0 !important;
+  border-width: 0 !important;
+  box-shadow: none !important;
+  padding-top: 12px !important;
+}
+

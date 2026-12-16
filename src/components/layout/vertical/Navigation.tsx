@@ -35,15 +35,24 @@ type Props = {
   mode: Mode
 }
 
+// VI: Chiều cao dải bóng đổ thu từ toolbar.minHeight xuống 32px vì padding dưới của header menu đã giảm
+//     40px → 12px (navigationCustomStyles) — giữ vệt mờ tràn vào mục menu đầu khi cuộn gần như cũ (~12px thay
+//     vì ~40px nếu giữ nguyên chiều cao), điểm bắt đầu sát dưới dòng Txuq không đổi.
+// EN: The shadow band height drops from toolbar.minHeight to 32px because the menu header bottom padding was
+//     reduced 40px → 12px (navigationCustomStyles) — keeping the fade spilling into the first menu item on
+//     scroll close to before (~12px instead of ~40px), with the same start just under the Txuq row.
 const StyledBoxForShadow = styled('div')(({ theme }) => ({
-  top: 60,
+  // VI: top 52px (giảm thêm 4px theo padding trên header 36px → 32px) để điểm bắt đầu vẫn sát dưới dòng Txuq.
+  // EN: top 52px (down a further 4px following the header top padding 36px → 32px) so the band still starts
+  //     just under the Txuq row.
+  top: 52,
   left: -8,
   zIndex: 2,
   opacity: 0,
   position: 'absolute',
   pointerEvents: 'none',
   width: 'calc(100% + 15px)',
-  height: theme.mixins.toolbar.minHeight,
+  height: theme.spacing(4),
   transition: 'opacity .15s ease-in-out',
   background: `linear-gradient(var(--mui-palette-background-paper) ${
     theme.direction === 'rtl' ? '95%' : '5%'
@@ -117,12 +126,12 @@ const Navigation = (props: Props) => {
       {/* Nav Header including Logo & nav toggle icons  */}
       <NavHeader>
         <Link href={getLocalizedUrl('/', locale as Locale)}>
-          <Logo />
+          <Logo showIcon />
         </Link>
         {!(isCollapsed && !isHovered) && (
           <NavCollapseIcons
-            lockedIcon={<i className='tabler-circle-dot text-xl' />}
-            unlockedIcon={<i className='tabler-circle text-xl' />}
+            lockedIcon={<i className='tabler-pin-filled text-xl' />}
+            unlockedIcon={<i className='tabler-pin text-xl' />}
             closeIcon={<i className='tabler-x text-xl' />}
             onClick={() => updateSettings({ layout: !isCollapsed ? 'collapsed' : 'vertical' })}
           />

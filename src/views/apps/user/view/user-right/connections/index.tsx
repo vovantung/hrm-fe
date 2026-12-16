@@ -75,14 +75,14 @@ const socialAccountsArr: SocialAccountsType[] = [
   {
     title: 'Twitter',
     isConnected: true,
-    username: '@Txuyen',
+    username: '@Txuq',
     logo: '/images/logos/twitter.png',
     href: '#'
   },
   {
     title: 'Linkedin',
     isConnected: true,
-    username: '@Txuyen',
+    username: '@Txuq',
     logo: '/images/logos/linkedin.png',
     href: '#'
   },

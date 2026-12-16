@@ -1,6 +1,13 @@
 // MUI Imports
 import type { Theme } from '@mui/material/styles'
 
+// VI: Chuẩn font duy nhất toàn ứng dụng (áp từ chuẩn trang bút toán cho mọi trang): mọi variant text thường
+//     (h6/subtitle1/subtitle2/body1/body2/button/caption) dùng chung một cỡ 0.85rem; các bậc tiêu đề h1–h5 và
+//     overline giữ nguyên phân cấp của theme. Họ font do theme/index truyền vào (chuỗi system-sans kiểu Odoo).
+// EN: The app-wide single font standard (rolled out from the journal page standard to every page): every
+//     regular text variant (h6/subtitle1/subtitle2/body1/body2/button/caption) shares one 0.85rem size; the
+//     h1–h5 heading ranks and overline keep the theme hierarchy. The family comes from theme/index (the
+//     Odoo-style system-sans stack).
 const typography = (fontFamily: string): Theme['typography'] =>
   ({
     fontFamily:
@@ -47,34 +54,34 @@ const typography = (fontFamily: string): Theme['typography'] =>
       lineHeight: 1.5556
     },
     h6: {
-      fontSize: '0.9375rem',
+      fontSize: '0.85rem',
       fontWeight: 500,
       lineHeight: 1.46667
     },
     subtitle1: {
-      fontSize: '0.9375rem',
+      fontSize: '0.85rem',
       lineHeight: 1.46667
     },
     subtitle2: {
-      fontSize: '0.8125rem',
+      fontSize: '0.85rem',
       fontWeight: 400,
       lineHeight: 1.53846154
     },
     body1: {
-      fontSize: '0.9375rem',
+      fontSize: '0.85rem',
       lineHeight: 1.46667
     },
     body2: {
-      fontSize: '0.8125rem',
+      fontSize: '0.85rem',
       lineHeight: 1.53846154
     },
     button: {
-      fontSize: '0.9375rem',
+      fontSize: '0.85rem',
       lineHeight: 1.46667,
       textTransform: 'none'
     },
     caption: {
-      fontSize: '0.8125rem',
+      fontSize: '0.85rem',
       lineHeight: 1.38462,
       letterSpacing: '0.4px'
     },

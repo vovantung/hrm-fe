@@ -34,9 +34,9 @@ const primaryColorConfig: PrimaryColorConfig[] = [
 
   {
     name: 'primary-5',
-    light: 'rgb(8, 80, 128)',
-    main: 'rgb(5, 60, 97)',
-    dark: 'rgb(2, 37, 66)'
+    light: '#5886BC',
+    main: '#205da6',
+    dark: '#18467D'
   },
   {
     name: 'primary-6',

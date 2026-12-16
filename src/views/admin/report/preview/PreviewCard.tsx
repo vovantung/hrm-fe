@@ -248,7 +248,7 @@ const PreviewCard = () => {
               <div style={{ marginTop: '10px' }}>
                 <span className='font-txu-0'>{`© ${new Date().getFullYear()}, Made by `}</span>
                 <Link className='font-txu-00' href='https://txuyen.com' target='_blank'>
-                  TXUYEN
+                  Txuq
                 </Link>
               </div>
             </Grid> */}

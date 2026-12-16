@@ -75,11 +75,11 @@ const VerticalNavContent = ({ children }: ChildrenType) => {
     <>
       <NavHeader>
         <Link href={getLocalizedUrl('/', locale as Locale)}>
-          <Logo />
+          <Logo showIcon />
         </Link>
         <NavCollapseIcons
-          lockedIcon={<i className='tabler-circle-dot text-xl' />}
-          unlockedIcon={<i className='tabler-circle text-xl' />}
+          lockedIcon={<i className='tabler-pin-filled text-xl' />}
+          unlockedIcon={<i className='tabler-pin text-xl' />}
           closeIcon={<i className='tabler-x text-xl' />}
         />
       </NavHeader>

@@ -1,8 +1,11 @@
 'use client'
 
 // React Imports
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+
+// Next Imports
+import Image from 'next/image'
 
 // Third-party Imports
 import styled from '@emotion/styled'
@@ -26,6 +29,194 @@ type LogoTextProps = {
   transitionDuration?: VerticalNavContextProps['transitionDuration']
   isBreakpointReached?: VerticalNavContextProps['isBreakpointReached']
   color?: CSSProperties['color']
+  rainbow?: boolean
+  rainbowEffect?: number
+}
+
+// VI: Chu trình hiệu ứng cầu vồng cho chữ Txuq đầu menu trái: 6 hiệu ứng xoay vòng, mỗi hiệu ứng giữ 60 giây
+//     rồi chuyển tiếp (hết vòng quay lại hiệu ứng đầu): 0 = cầu vồng trượt ngang như trước; 1 = hào quang lan
+//     tỏa từ trung tâm (halo kiểu hào quang trên đầu Phật — vòng sáng nở dần từ tâm); 2 = cực quang chảy chéo;
+//     3 = xoáy conic xoay quanh tâm; 4 = hoàng hôn với dải sáng quét qua; 5 = neon đổi sắc hue-rotate. Mọi
+//     hiệu ứng chỉ đổi nền/position/size/filter của gradient tô chữ (background-clip:text) nên không xê dịch
+//     bố cục; prefers-reduced-motion tắt cả hoạt ảnh lõi lẫn chu trình chuyển hiệu ứng ở component Logo bên dưới.
+// EN: Rainbow-effect cycle for the Txuq wordmark at the top of the left menu: 6 effects rotating round, each
+//     held for 60 seconds before the next (looping back to the first): 0 = the previous horizontal rainbow
+//     slide; 1 = a halo radiating from the center (Buddha-halo style — rings of light expanding from the
+//     middle); 2 = flowing aurora; 3 = a rotating conic swirl; 4 = sunset with a bright band sweeping
+//     across; 5 = neon hue-rotate cycling. Every effect only animates the text gradient's
+//     background/position/size/filter (background-clip:text), so layout never shifts; prefers-reduced-motion
+//     stops both the in-effect animation and the effect cycle in the Logo component below.
+const RAINBOW_EFFECT_INTERVAL_MS = 60_000
+const RAINBOW_EFFECT_COUNT = 6
+
+const RAINBOW_EFFECT_COMMON_CSS = `
+  font-family: 'SFProText', 'Public Sans', sans-serif;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 1.375rem;
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+
+  @keyframes txuq-rainbow-shift {
+    to {
+      background-position: 200% center;
+    }
+  }
+
+  @keyframes txuq-halo-radiate {
+    from {
+      background-size: 150% 150%;
+    }
+    to {
+      background-size: 300% 300%;
+    }
+  }
+
+  @keyframes txuq-aurora-flow {
+    to {
+      background-position: 200% 50%;
+    }
+  }
+
+  @keyframes txuq-conic-spin {
+    to {
+      --txuq-angle: 360deg;
+    }
+  }
+
+  @keyframes txuq-sunset-sweep {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 100% 50%;
+    }
+  }
+
+  @keyframes txuq-neon-hue {
+    from {
+      filter: hue-rotate(0deg);
+    }
+    to {
+      filter: hue-rotate(360deg);
+    }
+  }
+`
+
+const RAINBOW_EFFECT_STYLES: Record<number, string> = {
+  // VI: 0 — Cầu vồng trượt ngang (hiệu ứng gốc trước đây).
+  // EN: 0 — Horizontal rainbow slide (the original effect).
+  0: `
+    background-image: linear-gradient(
+      90deg,
+      #ff3b30 0%,
+      #ff9500 14%,
+      #ffcc00 28%,
+      #34c759 42%,
+      #0a84ff 57%,
+      #bf5af2 71%,
+      #ff375f 85%,
+      #ff3b30 100%
+    );
+    background-size: 200% auto;
+    animation: txuq-rainbow-shift 6s linear infinite;
+  `,
+
+  // VI: 1 — Hào quang lan tỏa từ trung tâm: các vòng sáng trắng-vàng ở tâm nở dần ra các vành cam/hồng/tím/xanh.
+  // EN: 1 — Radiating halo: bright white-gold center rings expanding outward through orange/pink/violet/blue.
+  1: `
+    background-image: radial-gradient(
+      circle at 50% 50%,
+      #fff3b0 0%,
+      #ffd54d 12%,
+      #ff9f43 26%,
+      #ff6b81 42%,
+      #bf5af2 58%,
+      #0a84ff 74%,
+      #34c759 88%,
+      #ff3b30 100%
+    );
+    background-size: 220% 220%;
+    background-position: 50% 50%;
+    background-repeat: no-repeat;
+    animation: txuq-halo-radiate 5s ease-in-out infinite alternate;
+  `,
+
+  // VI: 2 — Cực quang: dải màu chéo chảy liên tục theo đường chéo.
+  // EN: 2 — Aurora: colored bands flowing diagonally without a break.
+  2: `
+    background-image: linear-gradient(
+      115deg,
+      #4158d0 0%,
+      #6a5cff 18%,
+      #00c6ff 36%,
+      #2ee6a8 54%,
+      #ffe259 72%,
+      #ff7eb3 88%,
+      #4158d0 100%
+    );
+    background-size: 260% 260%;
+    animation: txuq-aurora-flow 9s linear infinite;
+  `,
+
+  // VI: 3 — Xoáy conic: cầu vồng hình quạt xoay tròn quanh tâm chữ (góc đăng ký bằng @property ở globals.css).
+  // EN: 3 — Conic swirl: the rainbow fan rotating around the text center (angle registered via @property in
+  //     globals.css).
+  3: `
+    background-image: conic-gradient(
+      from var(--txuq-angle) at 50% 50%,
+      #ff3b30,
+      #ff9500,
+      #ffcc00,
+      #34c759,
+      #0a84ff,
+      #bf5af2,
+      #ff375f,
+      #ff3b30
+    );
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    animation: txuq-conic-spin 8s linear infinite;
+  `,
+
+  // VI: 4 — Hoàng hôn quét sáng: dải sáng trắng-vàng quét qua lại trên nền cam-tím như ánh nắng lướt.
+  // EN: 4 — Sunset sweep: a bright white-gold band sweeping back and forth over an orange-violet base.
+  4: `
+    background-image: linear-gradient(
+      100deg,
+      #ff512f 0%,
+      #f09819 35%,
+      #fff3b0 50%,
+      #ff512f 65%,
+      #8e2de2 100%
+    );
+    background-size: 220% auto;
+    background-repeat: no-repeat;
+    animation: txuq-sunset-sweep 4s ease-in-out infinite alternate;
+  `,
+
+  // VI: 5 — Neon đổi sắc: cầu vồng trượt ngang như hiệu ứng 0 nhưng toàn bộ dải màu xoay vòng hue liên tục.
+  // EN: 5 — Neon hue cycle: the effect-0 rainbow slide with the whole band continuously hue-rotating.
+  5: `
+    background-image: linear-gradient(
+      90deg,
+      #ff3b30 0%,
+      #ff9500 14%,
+      #ffcc00 28%,
+      #34c759 42%,
+      #0a84ff 57%,
+      #bf5af2 71%,
+      #ff375f 85%,
+      #ff3b30 100%
+    );
+    background-size: 200% auto;
+    animation:
+      txuq-rainbow-shift 6s linear infinite,
+      txuq-neon-hue 10s linear infinite;
+  `
 }
 
 const LogoText = styled.span<LogoTextProps>`
@@ -41,9 +232,43 @@ const LogoText = styled.span<LogoTextProps>`
     !isBreakpointReached && isCollapsed && !isHovered
       ? 'opacity: 0; margin-inline-start: 0;'
       : 'opacity: 1; margin-inline-start: 12px;'}
+
+  // VI: Font hiển thị SFProText bản Black Italic (file local /font/SFProText-BlackItalic.otf, khai báo
+  //     @font-face ở đầu globals.css đúng nét 900 italic) cho chữ tên ứng dụng ở đầu menu trái (biến thể
+  //     showIcon) kèm chu trình hiệu ứng cầu vồng theo thời gian (6 hiệu ứng, mỗi hiệu ứng 60 giây, xem hằng
+  //     RAINBOW_EFFECT_* phía trên): gradient tô chữ bằng background-clip:text, hiệu ứng đang chọn theo prop
+  //     rainbowEffect do component Logo luân phiên truyền vào; tôn trọng prefers-reduced-motion bằng cách tắt
+  //     chuyển động. Chữ dùng đúng nét đậm nghiêng thiết kế sẵn của file (font-weight 900 + font-style italic,
+  //     không tổng hợp đậm thêm). Font lỗi/không tải được sẽ rơi về font theme.
+  // EN: SFProText Black Italic display font (the local /font/SFProText-BlackItalic.otf file, declared via
+  //     @font-face at the top of globals.css at the file's own 900 italic cut) for the app name at the top of
+  //     the left main menu (the showIcon variant) plus the timed rainbow-effect cycle (6 effects, 60 seconds
+  //     each, see the RAINBOW_EFFECT_* constants above): the gradient fills the text via background-clip:text,
+  //     the active effect comes from the rainbowEffect prop rotated by the Logo component; respects
+  //     prefers-reduced-motion by stopping. The text uses the file's designed heavy italic cut as-is
+  //     (font-weight 900 + font-style italic, no synthesized extra weight). Falls back to the theme font if
+  //     the font fails to load.
+  ${({ rainbow, rainbowEffect }) =>
+    rainbow &&
+    `
+      ${RAINBOW_EFFECT_COMMON_CSS}
+      ${RAINBOW_EFFECT_STYLES[rainbowEffect ?? 0] ?? RAINBOW_EFFECT_STYLES[0]}
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    `}
 `
 
-const Logo = ({ color }: { color?: CSSProperties['color'] }) => {
+// VI: showIcon bật ở đầu menu trái của layout dọc (Navigation), ngăn kéo của layout ngang
+//     (VerticalNavContent) và thanh top bar của layout ngang (NavbarContent): hiện icon erp.png bên trái chữ
+//     tên ứng dụng kèm hiệu ứng cầu vồng; các chỗ dùng Logo khác (đăng nhập, front-page, preview…) giữ nguyên
+//     chỉ chữ như trước.
+// EN: showIcon is enabled at the top of the left menu in the vertical layout (Navigation), in the horizontal
+//     layout's drawer (VerticalNavContent) and on the horizontal layout's top bar (NavbarContent): it shows
+//     the erp.png icon left of the app name with the rainbow effect; other Logo usages (auth, front pages,
+//     previews…) keep the text-only form as before.
+const Logo = ({ color, showIcon = false }: { color?: CSSProperties['color']; showIcon?: boolean }) => {
   // Refs
   const logoTextRef = useRef<HTMLSpanElement>(null)
 
@@ -53,6 +278,31 @@ const Logo = ({ color }: { color?: CSSProperties['color'] }) => {
 
   // Vars
   const { layout } = settings
+
+  // VI: Luân phiên hiệu ứng cầu vồng của chữ Txuq mỗi 60 giây (chỉ biến thể showIcon: menu dọc, ngăn kéo và
+  //     thanh top bar của menu ngang): hết chu trình quay lại hiệu ứng trượt ngang đầu tiên; người dùng bật
+  //     giảm chuyển động thì đứng yên ở hiệu ứng đầu, không tự chuyển.
+  // EN: Rotate the Txuq rainbow effect every 60 seconds (showIcon variant: vertical menu, horizontal drawer
+  //     and horizontal top bar):
+  //     after the last effect the cycle returns to the first slide; with reduced motion preferred it stays
+  //     on the first effect and never auto-advances.
+  const [rainbowEffect, setRainbowEffect] = useState(0)
+
+  useEffect(() => {
+    if (!showIcon) {
+      return
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return
+    }
+
+    const timer = window.setInterval(() => {
+      setRainbowEffect(previous => (previous + 1) % RAINBOW_EFFECT_COUNT)
+    }, RAINBOW_EFFECT_INTERVAL_MS)
+
+    return () => window.clearInterval(timer)
+  }, [showIcon])
 
   useEffect(() => {
     if (layout !== 'collapsed') {
@@ -72,8 +322,24 @@ const Logo = ({ color }: { color?: CSSProperties['color'] }) => {
   return (
     <div className='flex items-center'>
       {/* <VuexyLogo className='text-2xl text-primary' /> */}
+      {showIcon && (
+        <Image
+          src='/images/icons/erp.png'
+          alt=''
+          width={28}
+          height={28}
+          style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }}
+        />
+      )}
       <LogoText
-        style={{ marginLeft: '0px' }}
+
+        // VI: Khoảng cách giữa icon erp.png và chữ tên ứng dụng bằng 0px theo yêu cầu (gỡ nhịp margin-inline-start
+        //     12px của LogoText bằng inline style tường minh).
+        // EN: The gap between the erp.png icon and the app name is 0px as requested (the explicit inline style
+        //     overrides LogoText's 12px margin-inline-start rhythm).
+        style={{ marginInlineStart: '0px' }}
+        rainbow={showIcon}
+        rainbowEffect={rainbowEffect}
         color={color}
         ref={logoTextRef}
         isHovered={isHovered}

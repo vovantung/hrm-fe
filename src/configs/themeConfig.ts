@@ -54,7 +54,7 @@ export type Config = {
 }
 
 const themeConfig: Config = {
-  templateName: 'TXUYEN',
+  templateName: 'Txuq',
 
   // homePageUrl: '/dashboards/crm',
   homePageUrl: '/front-pages/landing-page',

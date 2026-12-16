@@ -29,8 +29,8 @@ import '@assets/iconify-icons/generated-icons.css'
 export const metadata = {
   // title: 'TXU❤️',
   // description: 'TXU❤️'
-  title: 'TXUYEN',
-  description: 'TXUYEN'
+  title: 'Txuq',
+  description: 'Txuq'
 }
 
 const Layout = async ({ children }: ChildrenType) => {

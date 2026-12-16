@@ -1,0 +1,24 @@
+// Next Imports
+import type { Metadata } from 'next'
+
+// Component Imports
+import TaiLieu from '@/views/demo/tailieu/TaiLieu'
+
+export const metadata: Metadata = {
+  title: 'Hướng dẫn sử dụng',
+  description: 'Tài liệu hướng dẫn sử dụng hệ thống hoạch định nguồn lực doanh nghiệp (ERP) Txuq'
+}
+
+// VI: Trang tài liệu nằm trong (blank-layout-pages) — dùng BlankLayout trống của template, KHÔNG dùng
+//     layout dashboard chung của ứng dụng (không sidebar/topbar/footer của app). Trang tự mang header
+//     tài liệu riêng kiểu Odoo docs ngay trong view (TaiLieu.tsx); các nút "Mở chức năng" trong trang
+//     dẫn trở lại màn hình nghiệp vụ thuộc dashboard layout như bình thường.
+// EN: The documentation page lives in (blank-layout-pages) — it uses the template's empty BlankLayout,
+//     NOT the shared application dashboard layout (no app sidebar/topbar/footer). The page carries its
+//     own Odoo-docs-style header inside the view (TaiLieu.tsx); its "Open feature" links lead back to
+//     the business screens under the dashboard layout as usual.
+const TaiLieuPage = () => {
+  return <TaiLieu />
+}
+
+export default TaiLieuPage

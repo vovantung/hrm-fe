@@ -1,6 +1,3 @@
-// Next Imports
-import { Public_Sans } from 'next/font/google'
-
 // MUI Imports
 import type { Theme } from '@mui/material/styles'
 
@@ -16,7 +13,14 @@ import shadows from './shadows'
 import customShadows from './customShadows'
 import typography from './typography'
 
-const public_sans = Public_Sans({ subsets: ['latin'], weight: ['300', '400', '500', '600', '700', '800', '900'] })
+// VI: Họ font duy nhất toàn ứng dụng: chuỗi system-sans kiểu Odoo (trước là Public Sans nạp qua next/font) —
+//     khớp các trang chức năng vốn đã đặt tường minh chuỗi này cho ô nhập/bảng/wordmark, để cả các thành phần
+//     chỉ ăn font theme cũng về cùng một họ, không còn lẫn hai họ font trên cùng một trang.
+// EN: The app-wide single font family: the Odoo-style system-sans stack (previously Public Sans via next/font)
+//     — matching the functional pages that already set this stack explicitly for inputs/tables/wordmarks, so
+//     theme-only components use the same family too, with no two families mixed on one page.
+const APP_FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
 
 const theme = (settings: Settings, mode: SystemMode, direction: Theme['direction']): Theme => {
   return {
@@ -35,7 +39,7 @@ const theme = (settings: Settings, mode: SystemMode, direction: Theme['direction
       }
     },
     shadows: shadows(mode),
-    typography: typography(public_sans.style.fontFamily),
+    typography: typography(APP_FONT_FAMILY),
     customShadows: customShadows(mode),
     mainColorChannels: {
       light: '47 43 61',

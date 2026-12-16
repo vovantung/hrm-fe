@@ -82,7 +82,7 @@ const ActivityTimeline = () => {
                   <Typography variant='body2' className='font-medium'>
                     Lester McCarthy (Client)
                   </Typography>
-                  <Typography variant='body2'>CEO of TXUYEN</Typography>
+                  <Typography variant='body2'>CEO of Txuq</Typography>
                 </div>
               </div>
             </TimelineContent>

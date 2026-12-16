@@ -37,7 +37,7 @@ const initialData: Data = {
   firstName: 'John',
   lastName: 'Doe',
   email: 'john.doe@example.com',
-  organization: 'TXUYEN',
+  organization: 'Txuq',
   phoneNumber: '+1 (917) 543-9876',
   address: '123 Main St, New York, NY 10001',
   state: 'New York',
@@ -149,7 +149,7 @@ const AccountDetails = () => {
                 fullWidth
                 label='Organization'
                 value={formData.organization}
-                placeholder='TXUYEN'
+                placeholder='Txuq'
                 onChange={e => handleFormChange('organization', e.target.value)}
               />
             </Grid>

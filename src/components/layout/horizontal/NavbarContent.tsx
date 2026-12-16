@@ -129,7 +129,9 @@ const NavbarContent = () => {
         {/* Hide Logo on Smaller screens */}
         {!isBreakpointReached && (
           <Link href={getLocalizedUrl('/', locale as Locale)}>
-            <Logo />
+            {/* VI: Layout ngang dùng cùng icon erp.png + hiệu ứng chữ Txuq của layout dọc (showIcon) theo yêu cầu. */}
+            {/* EN: The horizontal layout reuses the vertical layout's erp.png icon + Txuq text effect (showIcon). */}
+            <Logo showIcon />
           </Link>
         )}
       </div>

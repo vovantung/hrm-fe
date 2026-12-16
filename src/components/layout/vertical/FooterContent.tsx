@@ -25,7 +25,7 @@ const FooterContent = () => {
         <span>{`❤️`}</span>
         <span className='text-textSecondary'>{` by `}</span>
         <Link href='https://txuyen.com' target='_blank' className='text-primary uppercase'>
-          TXUYEN
+          Txuq
         </Link>
       </p>
       {!isBreakpointReached && (

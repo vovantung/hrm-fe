@@ -1,6 +1,8 @@
 // Next Imports
 import { headers } from 'next/headers'
 
+import type { Metadata } from 'next'
+
 // MUI Imports
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript'
 
@@ -34,9 +36,19 @@ import '@/app/styles.scss'
 // Generated Icon CSS Imports
 import '@assets/iconify-icons/generated-icons.css'
 
-export const metadata = {
-  title: 'TXUYEN',
-  description: 'TXUYEN'
+export const metadata: Metadata = {
+  title: 'Txuq',
+  description: 'Txuq',
+
+  // VI: Icon của ứng dụng trên tab trình duyệt là erp.png trong public/images/icons (thay favicon.ico mặc định
+  //     của template ở src/app/favicon.ico — file đó đã gỡ để tránh hai link icon cạnh tranh).
+  // EN: The app icon on the browser tab is erp.png from public/images/icons (replacing the template's default
+  //     favicon.ico in src/app — that file was removed so two icon links don't compete).
+  icons: {
+    icon: '/images/icons/erp.png',
+    shortcut: '/images/icons/erp.png',
+    apple: '/images/icons/erp.png'
+  }
 }
 
 const RootLayout = async (props: ChildrenType & { params: Promise<{ lang: Locale }> }) => {

@@ -7,6 +7,11 @@ import type { Skin } from '@core/types'
 const menu = (skin: Skin): Theme['components'] => ({
   MuiMenu: {
     defaultProps: {
+      // VI: Tắt hiệu ứng Grow mặc định của menu ở mọi nơi: item hiện ngay, text không co giãn/dịch chuyển
+      //     trong lúc xổ menu (áp chuẩn từ trang bút toán cho toàn ứng dụng).
+      // EN: The default Grow transition is off everywhere: items appear instantly with no text
+      //     scaling/shifting while a menu opens (rolled out app-wide from the journal page standard).
+      transitionDuration: 0,
       ...(skin === 'bordered' && {
         slotProps: {
           paper: {
@@ -27,6 +32,13 @@ const menu = (skin: Skin): Theme['components'] => ({
   MuiMenuItem: {
     styleOverrides: {
       root: ({ theme }) => ({
+        // VI: Item menu dùng đúng chuẩn font duy nhất toàn ứng dụng (0.85rem, chuỗi system-sans) như các
+        //     thành phần trên trang bút toán — tường minh tại đây để không phụ thuộc biến thể typography.
+        // EN: Menu items use the app-wide single font standard (0.85rem, system-sans stack) like the journal
+        //     page components — explicit here rather than relying on the typography variant.
+        fontSize: '0.85rem',
+        fontFamily:
+          '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif',
         paddingBlock: theme.spacing(2),
         gap: theme.spacing(2),
         color: 'var(--mui-palette-text-primary)',

@@ -92,6 +92,115 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
         }}
       >
         {/* Author: Vo Van Tung; 25/7/2025 */}
+        {/* VI: Thứ tự menu gốc theo yêu cầu người dùng 2026-12-16: Kế toán trên cùng, Báo cáo kế toán thứ hai;
+            tiếp theo Nhân sự/Kho/Mua hàng/Bán hàng. Path Kế toán nằm ở /accounting/*, Nhân sự ở /hr/*, các nhóm
+            còn lại giữ /demo/* (redirect từ path /demo/* cũ ở next.config.ts).
+            EN: Root-menu order per the user's 2026-12-16 request: Accounting first, Accounting Reports second;
+            then HR/Warehousing/Purchase/Sales. Accounting pages live under /accounting/*, HR under /hr/*, the
+            remaining groups keep /demo/* (redirects from the old /demo/* paths live in next.config.ts). */}
+        {/* VI: Trong menu Kế toán, các trang gom thành 3 nhóm con (theo yêu cầu người dùng 2026-12-16):
+            Nghiệp vụ (Bút toán/Chứng từ thanh toán/Đối soát), Hoá đơn (bán/mua), Cấu hình kế toán
+            (Sổ nhật ký/Hệ thống tài khoản/Hệ thống tiền tệ/Hệ thống thuế).
+            EN: Inside the Accounting menu, pages group into 3 subgroups (per the user's 2026-12-16 request):
+            Operations (Journal Entries/Payments/Reconciliation), Invoices (customer/vendor), Accounting
+            Configuration (Journals/Chart of Accounts/Currencies/Taxes). */}
+        <SubMenu label={dictionary['navigation'].txuKeToan} icon={<i className='tabler-calculator' />} className='txu-root-menu'>
+          <SubMenu
+            label={dictionary['navigation'].txuKeToanNghiepVu}
+            icon={<i className='tabler-briefcase' />}
+            className='txu-group-submenu'
+          >
+            <MenuItem href={`/${locale}/accounting/entries`} icon={<i className='tabler-receipt' />}>
+              {dictionary['navigation'].txuButToan}
+            </MenuItem>
+            <MenuItem href={`/${locale}/accounting/customer-payments`} icon={<i className='tabler-cash-bank' />}>
+              {dictionary['navigation'].txuChungTuThanhToan}
+            </MenuItem>
+            <MenuItem href={`/${locale}/accounting/reconcile`} icon={<i className='tabler-link' />}>
+              {dictionary['navigation'].txuDoiSoat}
+            </MenuItem>
+          </SubMenu>
+          <SubMenu
+            label={dictionary['navigation'].txuKeToanHoaDon}
+            icon={<i className='tabler-file-invoice' />}
+            className='txu-group-submenu'
+          >
+            <MenuItem href={`/${locale}/accounting/customer-invoices`} icon={<i className='tabler-file-invoice' />}>
+              {dictionary['navigation'].txuHoaDonBanHang}
+            </MenuItem>
+            <MenuItem href={`/${locale}/accounting/vendor-bills`} icon={<i className='tabler-file-dollar' />}>
+              {dictionary['navigation'].txuHoaDonMuaHang}
+            </MenuItem>
+          </SubMenu>
+          <SubMenu
+            label={dictionary['navigation'].txuKeToanCauHinh}
+            icon={<i className='tabler-settings' />}
+            className='txu-group-submenu'
+          >
+            <MenuItem href={`/${locale}/accounting`} icon={<i className='tabler-book' />}>
+              {dictionary['navigation'].txuSoNhatKy}
+            </MenuItem>
+            <MenuItem href={`/${locale}/accounting/taikhoan`} icon={<i className='tabler-wallet' />}>
+              {dictionary['navigation'].txuTaiKhoan}
+            </MenuItem>
+            <MenuItem href={`/${locale}/accounting/tiente`} icon={<i className='tabler-coin' />}>
+              {dictionary['navigation'].txuTienTe}
+            </MenuItem>
+            <MenuItem href={`/${locale}/accounting/thue`} icon={<i className='tabler-receipt-tax' />}>
+              {dictionary['navigation'].txuThue}
+            </MenuItem>
+          </SubMenu>
+        </SubMenu>
+        <SubMenu label={dictionary['navigation'].txuBaoCaoKeToan} icon={<i className='tabler-apps' />}>
+          <MenuItem href={`/${locale}/demo/baocaocandoi`} icon={<i className='tabler-chart-bar' />}>
+            {dictionary['navigation'].txuBaoCaoCanDoi}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/bangcandoithu`} icon={<i className='tabler-scale' />}>
+            {dictionary['navigation'].txuBangCanDoiThu}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/socai`} icon={<i className='tabler-list-details' />}>
+            {dictionary['navigation'].txuSoCai}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/ketquakinhdoanh`} icon={<i className='tabler-chart-line' />}>
+            {dictionary['navigation'].txuKetQuaKinhDoanh}
+          </MenuItem>
+        </SubMenu>
+        <SubMenu label={dictionary['navigation'].txuNhanSu} icon={<i className='tabler-users-group' />}>
+          <MenuItem href={`/${locale}/hr/employees`} icon={<i className='tabler-users' />}>
+            {dictionary['navigation'].txuNhanVien}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/chamcong`} icon={<i className='tabler-calendar-check' />}>
+            {dictionary['navigation'].txuBangChamCong}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/payslips`} icon={<i className='tabler-cash' />}>
+            {dictionary['navigation'].txuPhieuLuong}
+          </MenuItem>
+        </SubMenu>
+        <SubMenu label={dictionary['navigation'].txuKho} icon={<i className='tabler-box' />}>
+          <MenuItem href={`/${locale}/demo/danhmuc`} icon={<i className='tabler-category' />}>
+            {dictionary['navigation'].txuDanhMuc}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/sanpham`} icon={<i className='tabler-package' />}>
+            {dictionary['navigation'].txuSanPham}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/receipts`} icon={<i className='tabler-login' />}>
+            {dictionary['navigation'].txuPhieuNhapKho}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/deliveries`} icon={<i className='tabler-logout' />}>
+            {dictionary['navigation'].txuGiaoHang}
+          </MenuItem>
+        </SubMenu>
+        <SubMenu label={dictionary['navigation'].txuMuaHang} icon={<i className='tabler-shopping-cart' />}>
+          <MenuItem href={`/${locale}/demo/yeucaubaogia`} icon={<i className='tabler-file-text' />}>
+            {dictionary['navigation'].txuYeuCauBaoGia}
+          </MenuItem>
+        </SubMenu>
+        <SubMenu label={dictionary['navigation'].txuBanHang} icon={<i className='tabler-tag' />}>
+          <MenuItem href={`/${locale}/demo/baogia`} icon={<i className='tabler-receipt' />}>
+            {dictionary['navigation'].txuBaoGia}
+          </MenuItem>
+        </SubMenu>
+
         <SubMenu label={dictionary['navigation'].txuAdmin} icon={<i className='eos-icons-admin-outlined' />}>
           <MenuItem href={`/${locale}/admin/account`} icon={<i className='ic-round-supervisor-account' />}>
             {dictionary['navigation'].txuAccount}
@@ -110,6 +219,14 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           </MenuItem>
           <MenuItem href={`/${locale}/user/task`} icon={<i className='fluent-task-list-square-24-regular' />}>
             Task
+          </MenuItem>
+        </SubMenu>
+
+        <SubMenu label={dictionary['navigation'].txuTaiLieu} icon={<i className='tabler-book' />}>
+          {/* VI: Tài liệu mở ở tab trình duyệt mới (target _blank) để không rời màn hình nghiệp vụ đang làm việc.
+              EN: Documentation opens in a new browser tab (target _blank) so the working business screen stays put. */}
+          <MenuItem href={`/${locale}/demo/tailieu`} icon={<i className='tabler-book-2' />} target='_blank'>
+            {dictionary['navigation'].txuHuongDanSuDung}
           </MenuItem>
         </SubMenu>
 

@@ -231,7 +231,11 @@ const MailDetails = (props: Props) => {
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      // VI: Cast qua any vì @tiptap/starter-kit và @tiptap/react đang resolve hai bản core khác nhau
+      //     khiến type Extension không khớp AnyExtension (lỗi build type-check có từ trước ở template).
+      // EN: Cast through any because @tiptap/starter-kit and @tiptap/react resolve different core copies,
+      //     making Extension not assignable to AnyExtension (pre-existing template build type error).
+      StarterKit as any,
       Placeholder.configure({
         placeholder: 'Write your message...'
       }),

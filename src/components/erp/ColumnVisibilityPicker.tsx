@@ -14,7 +14,7 @@ import TableCell from '@mui/material/TableCell'
 import type { TableCellProps } from '@mui/material/TableCell'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import type { SxProps, Theme } from '@mui/material/styles'
+import type { CSSObject, SxProps, Theme } from '@mui/material/styles'
 
 export type ColumnVisibilityOptionType = {
 
@@ -65,7 +65,12 @@ type ColumnVisibilityPickerCellProps = {
   lockedOptions?: readonly ColumnVisibilityOptionType[]
   isColumnVisible: (key: string) => boolean
   onToggleColumnVisible: (key: string, visible: boolean) => void
-  popoverTextSx?: SxProps<Theme>
+
+  // VI: Style chữ thuần (font chữ/cỡ) áp vào Typography + nhãn checkbox trong popover qua selector lồng nhau —
+  //     phải là object thường vì selector lồng trong sx không nhận mảng/callback như sx ở gốc.
+  // EN: Plain text style (font family/size) applied to the popover's Typography + checkbox labels via a nested
+  //     selector — must be a plain object because nested sx selectors do not accept arrays/callbacks like root sx.
+  popoverTextSx?: CSSObject
 }
 
 export const ColumnVisibilityPickerCell = ({

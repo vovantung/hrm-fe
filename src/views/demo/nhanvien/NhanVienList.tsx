@@ -46,6 +46,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Số nhân viên hiển thị trên mỗi trang (theo yêu cầu: max 3/trang); đồng thời là limit gửi BE cho mỗi lần gọi
 //     nên mỗi lần chỉ tải đúng 3 bản ghi bất kể danh sách dài tới đâu.
@@ -90,6 +91,12 @@ const NhanVienList = () => {
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
   const [employees, setEmployees] = useState<EmployeeType[]>([])
   const pagination = useServerPagination(PAGE_SIZE)
+
+  // VI: Cột hiển thị của bảng danh sách qua nút chọn cột (STT luôn hiện); ẩn cột chỉ ẩn ô — dữ liệu trong state vẫn nguyên,
+  //     lựa chọn chỉ sống trong phiên trang, không lưu localStorage.
+  // EN: List-table columns shown via the column picker (STT always shown); hiding a column only hides its cells — its data
+  //     in state stays intact, and choices live only for this page session (never persisted to localStorage).
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Cache các trang đã tải (tối đa 20 trang LRU, hết hạn theo TTL) để quay lại trang cũ/prefetch hiển thị ngay không gọi lại BE.
   // EN: Cache of loaded pages (at most 20 LRU pages, TTL expiry) so revisiting a page/prefetched page renders instantly without refetching.
@@ -488,6 +495,18 @@ const NhanVienList = () => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem — cùng đợt tăng cỡ chữ 0.8rem → 0.85rem cho nhóm
                 //     trang Nhân viên) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
                 // EN: Table cells use the Odoo font (system-sans, 0.85rem — same 0.8rem → 0.85rem raise rolled out
@@ -503,15 +522,29 @@ const NhanVienList = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Họ tên</TableCell>
-                  <TableCell>Email công việc</TableCell>
-                  <TableCell>Điện thoại</TableCell>
-                  <TableCell>Chức danh</TableCell>
-                  <TableCell>Phòng ban</TableCell>
-                  <TableCell>Trạng thái</TableCell>
-                  <TableCell>Chấm công</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('name') && <TableCell>Họ tên</TableCell>}
+                  {isColumnVisible('workEmail') && <TableCell>Email công việc</TableCell>}
+                  {isColumnVisible('workPhone') && <TableCell>Điện thoại</TableCell>}
+                  {isColumnVisible('jobTitle') && <TableCell>Chức danh</TableCell>}
+                  {isColumnVisible('department') && <TableCell>Phòng ban</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
+                  {isColumnVisible('attendance') && <TableCell>Chấm công</TableCell>}
                   <TableCell align='center'>Thao tác</TableCell>
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'name', label: 'Họ tên' },
+                      { key: 'workEmail', label: 'Email công việc' },
+                      { key: 'workPhone', label: 'Điện thoại' },
+                      { key: 'jobTitle', label: 'Chức danh' },
+                      { key: 'department', label: 'Phòng ban' },
+                      { key: 'status', label: 'Trạng thái' },
+                      { key: 'attendance', label: 'Chấm công' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -530,22 +563,30 @@ const NhanVienList = () => {
                     onClick={() => openDetail(employee.id)}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell align='center'>{pagination.rowNumber(employeeIndex)}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{employee.name ?? '—'}</TableCell>
-                    <TableCell>{employee.work_email ?? '—'}</TableCell>
-                    <TableCell>{employee.work_phone ?? '—'}</TableCell>
-                    <TableCell>{employee.job_title ?? '—'}</TableCell>
-                    <TableCell>
-                      {employee.department_id != null
-                        ? (departmentNames[employee.department_id] ?? `Phòng ban #${employee.department_id}`)
-                        : '—'}
-                    </TableCell>
-                    <TableCell>
-                      {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn và không suy diễn từ active_employee ở cột này.
-                          EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping and no derivation from active_employee in this column. */}
-                      <ListStatusWordmark value={employee.active} ariaLabelPrefix='Trạng thái nhân viên' />
-                    </TableCell>
-                    <TableCell>{employee.attendance_state ?? '—'}</TableCell>
+                    <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(employeeIndex)}</TableCell>
+                    {isColumnVisible('name') && (
+                      <TableCell sx={{ fontWeight: 500 }}>{employee.name ?? '—'}</TableCell>
+                    )}
+                    {isColumnVisible('workEmail') && <TableCell>{employee.work_email ?? '—'}</TableCell>}
+                    {isColumnVisible('workPhone') && <TableCell>{employee.work_phone ?? '—'}</TableCell>}
+                    {isColumnVisible('jobTitle') && <TableCell>{employee.job_title ?? '—'}</TableCell>}
+                    {isColumnVisible('department') && (
+                      <TableCell>
+                        {employee.department_id != null
+                          ? (departmentNames[employee.department_id] ?? `Phòng ban #${employee.department_id}`)
+                          : '—'}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('status') && (
+                      <TableCell>
+                        {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn và không suy diễn từ active_employee ở cột này.
+                            EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping and no derivation from active_employee in this column. */}
+                        <ListStatusWordmark value={employee.active} ariaLabelPrefix='Trạng thái nhân viên' />
+                      </TableCell>
+                    )}
+                    {isColumnVisible('attendance') && (
+                      <TableCell>{employee.attendance_state ?? '—'}</TableCell>
+                    )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
                       <Tooltip title='Xóa (lưu trữ) nhân viên'>
                         <IconButton
@@ -558,11 +599,12 @@ const NhanVienList = () => {
                         </IconButton>
                       </Tooltip>
                     </TableCell>
+                    <TableCell />
                   </TableRow>
                 ))}
                 {employees.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có nhân viên nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>

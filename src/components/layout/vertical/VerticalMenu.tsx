@@ -160,12 +160,57 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
           <MenuItem href={`/${locale}/hr/employees`} icon={<i className='tabler-users' />}>
             {dictionary['navigation'].txuNhanVien}
           </MenuItem>
+          <MenuItem href={`/${locale}/hr/employee-types`} icon={<i className='tabler-user-check' />}>
+            {dictionary['navigation'].txuLoaiNhanVien}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/job-positions`} icon={<i className='tabler-briefcase' />}>
+            {dictionary['navigation'].txuViTriCongViec}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/departments`} icon={<i className='tabler-building' />}>
+            {dictionary['navigation'].txuPhongBan}
+          </MenuItem>
+        </SubMenu>
+        {/* VI: Menu gốc Bảng lương (theo yêu cầu người dùng 2026-12-19): các trang nghiệp vụ chấm công/nghỉ/phiếu lương
+            nằm trực tiếp trong Bảng lương; 5 trang cấu hình gom vào nhóm con Cấu hình bảng lương ở cuối.
+            EN: Payroll root menu (per the user's 2026-12-19 request): timesheet/leave/payslip pages sit directly under
+            Payroll; the 5 configuration pages group into the trailing Payroll Configuration subgroup. */}
+        <SubMenu label={dictionary['navigation'].txuBangLuong} icon={<i className='tabler-cash-bank' />}>
           <MenuItem href={`/${locale}/hr/chamcong`} icon={<i className='tabler-calendar-check' />}>
             {dictionary['navigation'].txuBangChamCong}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/leaves`} icon={<i className='tabler-calendar-off' />}>
+            {dictionary['navigation'].txuNghiPhep}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/time-off`} icon={<i className='tabler-calendar-month' />}>
+            {dictionary['navigation'].txuTongQuanNghiPhep}
+          </MenuItem>
+          <MenuItem href={`/${locale}/hr/leave-allocations`} icon={<i className='tabler-calendar-plus' />}>
+            {dictionary['navigation'].txuPhanBoNghiPhep}
           </MenuItem>
           <MenuItem href={`/${locale}/hr/payslips`} icon={<i className='tabler-cash' />}>
             {dictionary['navigation'].txuPhieuLuong}
           </MenuItem>
+          <SubMenu
+            label={dictionary['navigation'].txuBangLuongCauHinh}
+            icon={<i className='tabler-settings' />}
+            className='txu-group-submenu'
+          >
+            <MenuItem href={`/${locale}/hr/time-types`} icon={<i className='tabler-clock' />}>
+              {dictionary['navigation'].txuLoaiThoiGian}
+            </MenuItem>
+            <MenuItem href={`/${locale}/hr/working-schedules`} icon={<i className='tabler-calendar-time' />}>
+              {dictionary['navigation'].txuLichLamViec}
+            </MenuItem>
+            <MenuItem href={`/${locale}/hr/payroll-structures`} icon={<i className='tabler-sitemap' />}>
+              {dictionary['navigation'].txuCauTrucLuong}
+            </MenuItem>
+            <MenuItem href={`/${locale}/hr/salary-rules`} icon={<i className='tabler-list-check' />}>
+              {dictionary['navigation'].txuQuyTacLuong}
+            </MenuItem>
+            <MenuItem href={`/${locale}/hr/salary-rule-categories`} icon={<i className='tabler-tag' />}>
+              {dictionary['navigation'].txuNhomQuyTacLuong}
+            </MenuItem>
+          </SubMenu>
         </SubMenu>
         <SubMenu label={dictionary['navigation'].txuKho} icon={<i className='tabler-box' />}>
           <MenuItem href={`/${locale}/demo/danhmuc`} icon={<i className='tabler-category' />}>
@@ -221,6 +266,13 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
               EN: Documentation opens in a new browser tab (target _blank) so the working business screen stays put. */}
           <MenuItem href={`/${locale}/demo/tailieu`} icon={<i className='tabler-book-2' />} target='_blank'>
             {dictionary['navigation'].txuHuongDanSuDung}
+          </MenuItem>
+          {/* VI: Trang chạy kiểm thử nằm trong dashboard (không tab mới) để theo dõi run nền và đối chiếu
+              số liệu trên các trang nghiệp vụ ngay trong ứng dụng.
+              EN: The test-runs page lives inside the dashboard (no new tab) so background runs can be
+              followed and figures checked on the business pages within the app. */}
+          <MenuItem href={`/${locale}/demo/chaykiemthu`} icon={<i className='tabler-flask-2' />}>
+            {dictionary['navigation'].txuChayKiemThu}
           </MenuItem>
         </SubMenu>
 

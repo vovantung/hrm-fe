@@ -10,7 +10,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
-import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Dialog from '@mui/material/Dialog'
@@ -18,12 +17,10 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import FormControl from '@mui/material/FormControl'
-import FormControlLabel from '@mui/material/FormControlLabel'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
 import MenuItem from '@mui/material/MenuItem'
-import Popover from '@mui/material/Popover'
 import Select from '@mui/material/Select'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -35,7 +32,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-import { alpha, useTheme, type Theme } from '@mui/material/styles'
+import { alpha, darken, useTheme, type Theme } from '@mui/material/styles'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
@@ -46,6 +43,12 @@ import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPa
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
+import {
+  ColumnVisibilityPickerCell,
+  ResizableTableCell,
+  useColumnVisibility,
+  useResizableColumnWidths
+} from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Chuẩn font duy nhất của trang chi tiết bút toán: một họ font (chuỗi system-sans kiểu Odoo) và một cỡ chữ
 //     0.85rem áp cho mọi thành phần text trên trang (ô nhập/nhãn, ô bảng, wordmark, dải băng, tab, hộp thoại,
@@ -77,6 +80,12 @@ type JournalOptionType = {
   id: number
   name?: string | null
   code?: string | null
+
+  // VI: Loại sổ (general/bank/cash/…) từ /api/config/journals — để lọc miền sổ như Odoo
+  //     (suitable_journal_ids): bút toán tay chỉ sổ general, bút toán thanh toán có sẵn giữ sổ bank/cash.
+  // EN: Journal type (general/bank/cash/…) from /api/config/journals — to mirror Odoo's journal domain
+  //     (suitable_journal_ids): manual entries only on general journals, existing payment entries keep bank/cash.
+  type?: string | null
 }
 
 type AccountOptionType = {
@@ -84,6 +93,52 @@ type AccountOptionType = {
   code?: string | null
   name?: string | null
   active?: boolean | null
+}
+
+// VI: Lựa chọn sản phẩm/thuế cho lưới sửa dòng hoá đơn nháp (tải từ /api/config/{products,taxes},
+//     item là Map cột snake_case như các trang cấu hình khác).
+// EN: Product/tax options for the draft-invoice line editor (loaded from /api/config/{products,taxes},
+//     whose items are snake_case column maps like the other config pages).
+type InvoiceProductOptionType = {
+  id: number
+  name?: string | null
+  display_name?: string | null
+
+  // VI: Giá bán niêm yết trên item danh mục sản phẩm — tự điền đơn giá khi chọn sản phẩm trên INV
+  //     (phía BILL giá mua do BE resolve giá NCC/giá chuẩn khi lưu, FE không điền sẵn ở đây).
+  // EN: List sale price on the product catalog item — auto-fills the unit price when picking a
+  //     product on INV (BILL purchase prices are resolved by the BE from supplier/standard cost).
+  list_price?: number | string | null
+  standard_price?: number | string | null
+}
+
+type InvoiceTaxOptionType = {
+  id: number
+  name?: string | null
+  display_name?: string | null
+  type_tax_use?: string | null
+  amount?: number | string | null
+  amount_type?: string | null
+  price_include?: boolean | null
+}
+
+// VI: Một dòng hàng hoá đang sửa ở tab Chi tiết hoá đơn (hoá đơn nháp) — `key` ổn định cho React
+//     khi thêm dòng mới chưa có lineId; các trường còn lại gửi thẳng lên BE khi lưu.
+// EN: One product line being edited on the Invoice-details tab (draft invoice) — a stable React
+//     `key` for newly added lines without a lineId yet; the remaining fields go to the BE on save.
+type EditableInvoiceLineType = {
+  key: string
+  lineId: number | null
+  productId: string
+  name: string
+  quantity: string
+  priceUnit: string
+
+  // VI: null = chưa xác định — BE tự điền thuế đã gán trên sản phẩm khi lưu (dòng mới/đổi sản phẩm
+  //     mà chưa tải được thuế từ endpoint; [] tường minh = không thuế như người dùng chủ động xóa).
+  // EN: null = undetermined — the BE auto-fills the product's assigned taxes on save (new/changed
+  //     lines whose taxes could not load yet; explicit [] = no taxes as the user cleared them).
+  taxIds: number[] | null
 }
 
 type PartnerOptionType = {
@@ -111,9 +166,18 @@ type JournalEntryLineRecordType = {
   paymentId?: number | null
   reconciled?: boolean | null
 
-  // VI: Các trường dòng hoá đơn cho tab Chi tiết hoá đơn (product/tax/payment_term…) — chỉ đọc.
-  // EN: Invoice-line fields for the Invoice-details tab (product/tax/payment_term…) — read-only.
+  // VI: Các trường dòng hoá đơn cho tab Chi tiết hoá đơn (product/tax/payment_term…).
+  // EN: Invoice-line fields for the Invoice-details tab (product/tax/payment_term…).
   displayType?: string | null
+
+  // VI: Id thật của dòng + sản phẩm + các thuế áp dụng — FE dùng khi sửa dòng hoá đơn nháp
+  //     ở tab Chi tiết hoá đơn (PUT /api/invoices/{id}/lines từ 2026-12-22).
+  // EN: The line's real id + product + applied taxes — the FE uses them when editing draft
+  //     invoice lines on the Invoice-details tab (PUT /api/invoices/{id}/lines since 2026-12-22).
+  lineId?: number | null
+  productId?: number | null
+  taxIds?: number[] | null
+
   productName?: string | null
   quantity?: number | string | null
   uomName?: string | null
@@ -142,9 +206,10 @@ type JournalEntryRecordType = {
   lines?: JournalEntryLineRecordType[] | null
 
   // VI: Số liệu thanh toán + liên quan của hoá đơn (BE chỉ điền ý nghĩa với loại hoá đơn; trang này hiện
-  //     khối INV ở bước hiện tại).
+  //     khối INV ở bước hiện tại). relatedPayments tính cho mọi loại bút toán có phần thanh toán từ 2026-12-21.
   // EN: Payment figures + relations of an invoice (BE only fills meaningfully for invoice types; this page
-  //     renders the INV block at this step).
+  //     renders the INV block at this step). relatedPayments is computed for every entry type with a payment
+  //     part since 2026-12-21.
   paymentState?: string | null
   amountTotal?: number | string | null
   amountResidual?: number | string | null
@@ -166,6 +231,37 @@ type JournalEntryRecordType = {
   // VI: Đơn mua liên quan của BILL (tra qua invoice_origin) — FE trỏ về chi tiết Yêu cầu báo giá.
   // EN: A BILL's related purchase orders (resolved via invoice_origin) — linked to the RFQ detail page.
   relatedPurchaseOrders?: RelatedOrderRecordType[] | null
+
+  // VI: Khối riêng của bút toán lương (BE chỉ điền với bút toán có phiếu gắn move_id): phiếu liên quan +
+  //     hạng mục đối chiếu; relatedPayments tính cho mọi loại bút toán có thanh toán (khối phiếu lương chỉ là
+  //     một trong ba ngữ cảnh FE hiện bảng đó).
+  // EN: Payroll-entry-only fields (BE fills them only for entries with an attached payslip): related payslips +
+  //     reconciliation items; relatedPayments is computed for every entry type with a payment part (the payroll
+  //     block is just one of the three FE contexts rendering that table).
+  relatedPayslips?: RelatedPayslipRecordType[] | null
+  reconciledItems?: ReconciledItemRecordType[] | null
+
+  // VI: Cảnh báo chênh lệch lượng hoá đơn so với đơn gốc/phiếu nhập-xuất (BE tính lúc đọc từ 2026-12-23 —
+  //     tính năng bổ sung của ERP, Odoo không có; thuần hiển thị, không chặn ghi sổ).
+  // EN: Invoice-vs-origin/picking quantity-mismatch warnings (BE-computed at read time since 2026-12-23 —
+  // an ERP addition, Odoo has none; display-only, never blocks posting).
+  quantityWarnings?: QuantityWarningRecordType[] | null
+}
+
+type QuantityWarningRecordType = {
+  code?: string | null
+  severity?: string | null
+  productId?: number | null
+  productName?: string | null
+  orderId?: number | null
+  orderName?: string | null
+  orderedQty?: number | string | null
+  fulfilledQty?: number | string | null
+  invoicedQty?: number | string | null
+  invoiceQty?: number | string | null
+  excessQty?: number | string | null
+  uomName?: string | null
+  message?: string | null
 }
 
 type RelatedPaymentRecordType = {
@@ -176,6 +272,45 @@ type RelatedPaymentRecordType = {
   amount?: number | string | null
   state?: string | null
   reconciledAmount?: number | string | null
+}
+
+// VI: Phiếu lương liên quan tới bút toán lương này (BE trả theo hr_payslip.move_id; bút toán thường/hoá đơn
+//     trả rỗng) — khối riêng của bút toán phiếu lương ở tab Thông tin chung, đối xứng khối hoá đơn của INV/BILL.
+// EN: Payslip related to this payroll entry (BE returns it by hr_payslip.move_id; ordinary/invoice entries
+//     return empty) — the payroll-entry block on the General tab, mirrored against the INV/BILL invoice block.
+type RelatedPayslipRecordType = {
+  payslipId?: number | null
+  name?: string | null
+  employeeId?: number | null
+  employeeName?: string | null
+  dateFrom?: string | null
+  dateTo?: string | null
+  netWage?: number | string | null
+  state?: string | null
+}
+
+// VI: Một hạng mục đối soát của bút toán (mọi loại chứng từ có đối soát từ 2026-12-21): MỘT DÒNG bút toán
+//     (`account.move.line`) tham gia các partial chạm tới bút toán này — mirror nút stat “Hạng mục đã đối chiếu” (`open_reconcile_view`) của Odoo
+//     txu3 (đối chiếu 2026-12-21: entry 2488 liệt kê 3 dòng [6223, 6226, 6228] gồm dòng đối tác phía chứng từ
+//     thanh toán, trong khi bản cặp-Nợ/Có trước đó của ERP chỉ 2 dòng theo partial). Hai trường BE trả
+//     `reconciledAmount`/`fullReconcileIds` không hiện thành cột theo yêu cầu người dùng cùng ngày (danh sách
+//     dòng của Odoo cũng không có hai cột này) nên type không khai báo nữa.
+// EN: One reconciled item of a journal entry (every document type with reconciliations since 2026-12-21): ONE journal line (`account.move.line`) taking part in
+//     partials touching this entry — mirroring Odoo txu3's "Reconciled Entries" stat button
+//     (`open_reconcile_view`; reconciled against it 2026-12-21: entry 2488 lists 3 lines [6223, 6226, 6228]
+//     including the counterpart line on the payment entry, while ERP's earlier debit/credit-pair version had
+//     only 2 rows, one per partial). The BE's `reconciledAmount`/`fullReconcileIds` fields are not shown as
+//     columns per the user's same-day request (Odoo's line list has neither), so they are not declared here.
+type ReconciledItemRecordType = {
+  lineId?: number | null
+  moveId?: number | null
+  moveName?: string | null
+  accountCode?: string | null
+  accountName?: string | null
+  lineName?: string | null
+  partnerName?: string | null
+  debit?: number | string | null
+  credit?: number | string | null
 }
 
 type RelatedOrderRecordType = {
@@ -497,6 +632,7 @@ const formatMoney = (value: number) =>
 const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
+  const theme = useTheme()
 
   // VI: Sau khi lưu lần đầu ở chế độ tạo mới, id bút toán vừa tạo được giữ tại đây để nút Ghi sổ đăng tiếp trên
   //     cùng trang mà không cần điều hướng — chế độ tạo mới suy ra từ cả entryId của route lẫn id đã lưu này.
@@ -553,7 +689,183 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     credit: true
   })
 
-  const [columnPickerAnchorEl, setColumnPickerAnchorEl] = useState<HTMLElement | null>(null)
+  // VI: Cột hiển thị của bảng Thanh toán liên quan (Chứng từ thanh toán luôn hiện; cột mở chi tiết cuối dòng
+  //     không vào picker). EN: Visible columns of the Related Payments table (payment document always shown;
+  //     the trailing open-detail icon column is not part of the picker).
+  const relatedPaymentsCols = useColumnVisibility()
+
+  // VI: Cột hiển thị của bảng Đơn liên quan (số đơn luôn hiện; cột mở chi tiết cuối dòng không vào picker).
+  // EN: Visible columns of the Related Orders table (order number always shown; the trailing open-detail
+  //     icon column is not part of the picker).
+  const relatedOrdersCols = useColumnVisibility()
+
+  // VI: Cột hiển thị của bảng dòng hàng hoá ở tab Chi tiết hoá đơn (Sản phẩm / Diễn giải luôn hiện).
+  // EN: Visible columns of the product-lines table on the Invoice-details tab (Product / Label always shown).
+  const invoiceProductLinesCols = useColumnVisibility()
+
+  // VI: Cột hiển thị của các bảng khối bút toán phiếu lương + Hạng mục đối soát ở tab Thông tin chung (cột đầu mỗi
+  //     bảng luôn hiện; cột chọn-cột cuối không có icon/mô tả ở thân cột) — cùng mẫu các bảng liên quan INV ở cùng tab.
+  // EN: Visible columns of the payroll-block + Reconciled Items tables on the General tab (each table's first column
+  //     always shows; the trailing picker column carries no icon/description in its body) — the same pattern as the INV related tables.
+  const relatedPayslipsCols = useColumnVisibility()
+  const payrollPaymentsCols = useColumnVisibility()
+  const reconciledItemsCols = useColumnVisibility()
+
+  // VI: Độ rộng cột kéo-được của các cột dữ liệu ở trang chi tiết (kéo mép phải ô tiêu đề, lưu localStorage như panel
+  //     lịch sử; riêng cột chọn-cột cuối khóa trong fixedColumnKeys + colgroup phát px 48px nên không resize được).
+  // EN: Resizable data-column widths of the detail-page tables (drag a header cell's right edge, persisted to
+  //     localStorage like the history panel; only the trailing column-picker column is locked via fixedColumnKeys
+  //     and emitted as fixed 48px by the colgroup, so it never resizes).
+  const linesColumnWidths = useResizableColumnWidths('txu-buttoan-lines-column-widths-v2', {
+    account: 300,
+    name: 250,
+    partner: 210,
+    dateMaturity: 160,
+    debit: 180,
+    credit: 180,
+    actions: 85,
+    picker: 48
+  }, ['picker'])
+
+  const relatedPaymentsColumnWidths = useResizableColumnWidths('txu-buttoan-related-payments-column-widths-v2', {
+    paymentName: 210,
+    date: 115,
+    journalName: 170,
+    amount: 155,
+    reconciledAmount: 210,
+    state: 135,
+    picker: 48
+  }, ['picker'])
+
+  const relatedOrdersColumnWidths = useResizableColumnWidths('txu-buttoan-related-orders-column-widths-v2', {
+    orderName: 170,
+    dateOrder: 135,
+    partnerName: 230,
+    amountTotal: 155,
+    state: 135,
+    picker: 48
+  }, ['picker'])
+
+  const invoiceLinesColumnWidths = useResizableColumnWidths('txu-buttoan-invoice-lines-column-widths-v2', {
+    productName: 360,
+    quantity: 125,
+    uomName: 115,
+    priceUnit: 155,
+    taxNames: 190,
+    priceSubtotal: 200,
+    picker: 48
+  }, ['picker'])
+
+  // VI: Độ rộng cột kéo-được của ba bảng khối bút toán phiếu lương (cùng mẫu bảng Thanh toán liên quan của INV;
+  //     bảng Chứng từ thanh toán dùng lại bộ bề rộng mặc định của bảng thanh toán hoá đơn).
+  // EN: Resizable column widths of the three payroll-block tables (same pattern as the INV related-payments table;
+  //     the payments table reuses that table's default widths).
+  const relatedPayslipsColumnWidths = useResizableColumnWidths('txu-buttoan-related-payslips-column-widths-v1', {
+    payslipName: 320,
+    employeeName: 190,
+    period: 230,
+    netWage: 155,
+    state: 135,
+    picker: 48
+  }, ['picker'])
+
+  const payrollPaymentsColumnWidths = useResizableColumnWidths('txu-buttoan-payroll-payments-column-widths-v1', {
+    paymentName: 210,
+    date: 115,
+    journalName: 170,
+    amount: 155,
+    reconciledAmount: 215,
+    state: 135,
+    picker: 48
+  }, ['picker'])
+
+  // VI: Cột chọn-cột đứng cuối bảng đối chiếu có bề rộng CỐ ĐỊNH 48px (nút chọn cột 32px + đệm trái ô 16px) —
+  //     khóa trong fixedColumnKeys để không kéo được và không đọc bề rộng đã lưu; colgroup của bảng đặt riêng
+  //     cột này theo px cố định thay vì tỷ lệ % như các cột còn lại (xem chỗ render colgroup).
+  // EN: The trailing column-picker column of the reconciled-items table has a FIXED 48px width (the 32px picker
+  //     button plus the cell's 16px left padding) — locked via fixedColumnKeys so it cannot be dragged and
+  //     ignores stored widths; the table's colgroup emits this column in fixed px instead of a percentage
+  //     like the rest (see the colgroup render site).
+  const reconciledItemsColumnWidths = useResizableColumnWidths(
+    'txu-buttoan-reconciled-items-column-widths-v1',
+    {
+      moveName: 210,
+      account: 240,
+      lineName: 190,
+      partnerName: 165,
+      debit: 140,
+      credit: 140,
+      picker: 48
+    },
+    ['picker']
+  )
+
+  const visibleRelatedPaymentsKeys = [
+    'paymentName',
+    ...(relatedPaymentsCols.isColumnVisible('date') ? ['date'] : []),
+    ...(relatedPaymentsCols.isColumnVisible('journalName') ? ['journalName'] : []),
+    ...(relatedPaymentsCols.isColumnVisible('amount') ? ['amount'] : []),
+    ...(relatedPaymentsCols.isColumnVisible('reconciledAmount') ? ['reconciledAmount'] : []),
+    ...(relatedPaymentsCols.isColumnVisible('state') ? ['state'] : [])
+  ]
+
+  const visibleRelatedOrdersKeys = [
+    'orderName',
+    ...(relatedOrdersCols.isColumnVisible('dateOrder') ? ['dateOrder'] : []),
+    ...(relatedOrdersCols.isColumnVisible('partnerName') ? ['partnerName'] : []),
+    ...(relatedOrdersCols.isColumnVisible('amountTotal') ? ['amountTotal'] : []),
+    ...(relatedOrdersCols.isColumnVisible('state') ? ['state'] : [])
+  ]
+
+  const visibleInvoiceLinesKeys = [
+    'productName',
+    ...(invoiceProductLinesCols.isColumnVisible('quantity') ? ['quantity'] : []),
+    ...(invoiceProductLinesCols.isColumnVisible('uomName') ? ['uomName'] : []),
+    ...(invoiceProductLinesCols.isColumnVisible('priceUnit') ? ['priceUnit'] : []),
+    ...(invoiceProductLinesCols.isColumnVisible('taxNames') ? ['taxNames'] : []),
+    ...(invoiceProductLinesCols.isColumnVisible('priceSubtotal') ? ['priceSubtotal'] : [])
+  ]
+
+  // VI: Các cột đang hiện của ba bảng khối bút toán phiếu lương (cột đầu luôn hiện, đứng đầu danh sách colgroup).
+  // EN: Visible columns of the three payroll-block tables (each table's first column always shows, first in the colgroup list).
+  const visibleRelatedPayslipsKeys = [
+    'payslipName',
+    ...(relatedPayslipsCols.isColumnVisible('employeeName') ? ['employeeName'] : []),
+    ...(relatedPayslipsCols.isColumnVisible('period') ? ['period'] : []),
+    ...(relatedPayslipsCols.isColumnVisible('netWage') ? ['netWage'] : []),
+    ...(relatedPayslipsCols.isColumnVisible('state') ? ['state'] : [])
+  ]
+
+  const visiblePayrollPaymentsKeys = [
+    'paymentName',
+    ...(payrollPaymentsCols.isColumnVisible('date') ? ['date'] : []),
+    ...(payrollPaymentsCols.isColumnVisible('journalName') ? ['journalName'] : []),
+    ...(payrollPaymentsCols.isColumnVisible('amount') ? ['amount'] : []),
+    ...(payrollPaymentsCols.isColumnVisible('reconciledAmount') ? ['reconciledAmount'] : []),
+    ...(payrollPaymentsCols.isColumnVisible('state') ? ['state'] : [])
+  ]
+
+  const visibleReconciledItemsKeys = [
+    'moveName',
+    ...(reconciledItemsCols.isColumnVisible('account') ? ['account'] : []),
+    ...(reconciledItemsCols.isColumnVisible('lineName') ? ['lineName'] : []),
+    ...(reconciledItemsCols.isColumnVisible('partnerName') ? ['partnerName'] : []),
+    ...(reconciledItemsCols.isColumnVisible('debit') ? ['debit'] : []),
+    ...(reconciledItemsCols.isColumnVisible('credit') ? ['credit'] : [])
+  ]
+
+  // VI: Cột đang hiện cuối cùng nằm ngay trước cột chọn-cột — không có đường kéo độ rộng tại ranh giới này
+  //     (cột đó vẫn tham gia bù bề rộng khi kéo các cột khác, chỉ không tự kéo trực tiếp được qua mép sát cột
+  //     chọn-cột — nếu không người dùng vẫn nắm được ranh giới của cột chọn-cột để resize).
+  // EN: The last visible column sits right before the column-picker column — no resize divider at this boundary
+  //     (it still takes part in the width compensation when other columns are dragged, it just cannot be dragged
+  //     directly through the edge next to the picker column — otherwise that edge still grabs/resizes).
+  const invoiceLinesPickerBoundaryKey = visibleInvoiceLinesKeys[visibleInvoiceLinesKeys.length - 1]
+  const relatedPaymentsPickerBoundaryKey = visibleRelatedPaymentsKeys[visibleRelatedPaymentsKeys.length - 1]
+  const relatedOrdersPickerBoundaryKey = visibleRelatedOrdersKeys[visibleRelatedOrdersKeys.length - 1]
+  const relatedPayslipsPickerBoundaryKey = visibleRelatedPayslipsKeys[visibleRelatedPayslipsKeys.length - 1]
+  const payrollPaymentsPickerBoundaryKey = visiblePayrollPaymentsKeys[visiblePayrollPaymentsKeys.length - 1]
+  const reconciledItemsPickerBoundaryKey = visibleReconciledItemsKeys[visibleReconciledItemsKeys.length - 1]
 
   // VI: Danh sách lựa chọn cho các select (sổ nhật ký/tài khoản/đối tác) tải một lần lúc mở trang.
   // EN: Option lists for the selects (journals/accounts/partners) loaded once when the page opens.
@@ -561,20 +873,55 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   const [accounts, setAccounts] = useState<AccountOptionType[]>([])
   const [partners, setPartners] = useState<PartnerOptionType[]>([])
 
+  // VI: Danh mục sản phẩm/thuế cho lưới sửa dòng hoá đơn nháp + bản sao dòng hàng hoá đang sửa
+  //     (`supplierTaxIds` trên Sản phẩm dùng đúng cơ chế options này) — chỉ nạp khi mở hoá đơn/bill
+  //     (trang khác không cần mà vẫn tải sẽ lãng phí); cờ dirty để nút Lưu dòng/Ghi sổ biết phải lưu
+  //     dòng trước khi ghi sổ.
+  // EN: Product/tax catalogs for the draft-invoice line editor + the editable copy of the product
+  //     lines (same options mechanism as product taxes on the Products page) — loaded only when an
+  //     invoice/bill opens; the dirty flag tells the Save-lines/Post buttons to save lines first.
+  const [invoiceProducts, setInvoiceProducts] = useState<InvoiceProductOptionType[]>([])
+  const [invoiceTaxes, setInvoiceTaxes] = useState<InvoiceTaxOptionType[]>([])
+  const [invoiceEditLines, setInvoiceEditLines] = useState<EditableInvoiceLineType[]>([])
+  const [invoiceLinesDirty, setInvoiceLinesDirty] = useState(false)
+
+  // VI: Hoá đơn đã ghi sổ còn nợ có payment cũ đủ điều kiện đối soát lại hay không (BE chế độ ứng
+  //     viên open-items?invoiceId=, mirror nút Đối soát của phiếu lương) — quyết định hiện nút Đối soát.
+  // EN: Whether a posted invoice still owing has an eligible old payment to re-reconcile with (BE
+  //     candidate mode open-items?invoiceId=, mirroring the payslip Reconcile button) — gates the button.
+  const [hasInvoiceReconcileCandidate, setHasInvoiceReconcileCandidate] = useState(false)
+
   // VI: Bút toán đã ghi sổ/huỷ là chỉ đọc (đúng Odoo: phải đưa về nháp mới sửa được). Chứng từ không phải
-  //     bút toán tay (hoá đơn/bill — moveType khác 'entry') luôn chỉ đọc ở trang này: sửa/ghi sổ/huỷ/xoá
-  //     thuộc luồng nghiệp vụ hoá đơn, endpoint journal-entries chỉ xử lý 'entry' cho các thao tác đó;
-  //     riêng Đưa về nháp đi qua endpoint reset mọi loại chứng từ (chỉ rào theo trạng thái như Odoo).
+  //     bút toán tay (hoá đơn/bill — moveType khác 'entry'): header + tab Hạng mục bút toán luôn chỉ đọc ở
+  //     trang này, riêng tab Chi tiết hoá đơn SỬA ĐƯỢC khi nháp từ 2026-12-22 (thêm/sửa/xoá dòng sản phẩm
+  //     qua PUT /api/invoices/{id}/lines như form hoá đơn Odoo ở draft); Đưa về nháp đi qua endpoint reset
+  //     mọi loại và từ 2026-12-22 gỡ đối soát thanh toán liên quan cho INV/BILL đã ghi sổ như phiếu lương.
   //     Bút toán thanh toán (entry gắn payment, đã đối soát) sửa được như bút toán tay thường ở trạng
   //     thái nháp: BE tự gỡ đối soát khi đổi tài khoản/số tiền/ngày của dòng đã đối soát (đúng Odoo).
   // EN: Posted/cancelled entries are read-only (as in Odoo: reset to draft before editing again).
-  //     Non-manual documents (invoices/bills — moveType other than 'entry') are always read-only here:
-  //     edit/post/cancel/delete belong to the invoice flows and the journal-entries endpoints only handle
-  //     'entry' for those; only Reset-to-draft goes through the all-types reset endpoint (state-guarded
-  //     like Odoo). Payment entries (payment-tied, reconciled entries) edit like ordinary manual entries
-  //     in draft: the BE unreconciles itself when account/amount/date on a reconciled line changes (as Odoo).
+  //     Non-manual documents (invoices/bills — moveType other than 'entry'): the header + Journal Items
+  //     tab stay read-only here, while the Invoice-details tab became editable in draft since 2026-12-22
+  //     (add/edit/remove product lines via PUT /api/invoices/{id}/lines like Odoo's draft invoice form);
+  //     Reset-to-draft goes through the all-types reset endpoint and since 2026-12-22 removes payment
+  //     reconciliations for posted INV/BILL like payslips. Payment entries (payment-tied, reconciled
+  //     entries) edit like ordinary manual entries in draft: the BE unreconciles itself when
+  //     account/amount/date on a reconciled line changes (as Odoo).
   const isManualEntry = record?.moveType == null || record.moveType === 'entry'
   const isReadonly = !isCreate && record != null && (record.state !== 'draft' || !isManualEntry)
+
+  const visibleLinesKeys = [
+    'account',
+    ...(visibleLineColumns.name ? ['name'] : []),
+    ...(visibleLineColumns.partner ? ['partner'] : []),
+    ...(visibleLineColumns.dateMaturity ? ['dateMaturity'] : []),
+    ...(visibleLineColumns.debit ? ['debit'] : []),
+    ...(visibleLineColumns.credit ? ['credit'] : []),
+    ...(!isReadonly ? ['actions'] : [])
+  ]
+
+  // VI: Cột đang hiện cuối cùng nằm ngay trước cột chọn-cột — không có đường kéo độ rộng tại ranh giới này.
+  // EN: The last visible column sits right before the column-picker column — no resize divider at this boundary.
+  const linesPickerBoundaryKey = visibleLinesKeys[visibleLinesKeys.length - 1]
 
   // VI: Bản ghi đang mở có dòng gắn payment hoặc đã đối soát (chỉ hiện dòng cảnh báo ở trạng thái nháp sửa
   //     được — xem khối hint ngay dưới header).
@@ -595,6 +942,18 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   const isCustomerInvoice = record?.moveType === 'out_invoice'
   const isVendorBill = record?.moveType === 'in_invoice'
   const isInvoice = isCustomerInvoice || isVendorBill
+
+  // VI: Bút toán lương được nhận diện bằng phiếu liên quan BE trả về (hr_payslip.move_id) thay vì suy từ tên
+  //     chứng từ — khối phiếu lương liên quan + chứng từ thanh toán chỉ hiện với bút toán lương, đối xứng khối
+  //     hoá đơn của INV/BILL ở cùng tab; bảng Hạng mục đối soát phía dưới khối này dùng chung mọi bút toán có
+  //     đối soát (mở rộng 2026-12-21), và bảng Thanh toán liên quan dùng chung ngay phía trên nó hiện với mọi
+  //     bút toán ngoài hai khối trên có relatedPayments (cùng đợt mở rộng).
+  // EN: A payroll entry is identified by the related payslips the BE returns (hr_payslip.move_id) rather than by
+  //     document-name guessing — the related-payslips + payments block shows only for payroll entries,
+  //     mirroring the INV/BILL invoice block on the same tab; the Reconciled Items table below it is shared by
+  //     every entry with reconciliations (widened 2026-12-21), as is the shared Related Payments table right
+  //     above it for every other entry carrying relatedPayments (same widening).
+  const isPayrollEntry = (record?.relatedPayslips?.length ?? 0) > 0
 
   // VI: Nhãn số còn nợ theo phía hoá đơn: INV là khoản phải thu, BILL là khoản phải trả.
   // EN: The open-residual label by invoice side: a receivable for INV, a payable for BILL.
@@ -622,11 +981,75 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     router.push(`${localePrefix}/accounting/customer-payments/${paymentId}`)
   }
 
+  // VI: Mở chi tiết phiếu lương của một phiếu trong bảng Phiếu lương liên quan (trang Phiếu lương).
+  // EN: Opens the payslip detail of a related payslip (Payslips page).
+  const openPayslip = (payslipId: number) => {
+    router.push(`${localePrefix}/hr/payslips/${payslipId}`)
+  }
+
   // VI: Đổ một bản ghi BE vào toàn bộ state của form (dùng chung sau tải trang/sửa/ghi sổ/đưa về nháp).
   // EN: Applies a BE record to all form state (shared after load/save/post/reset).
   const applyRecord = (entry: JournalEntryRecordType) => {
     setSaveError('')
     setRecord(entry)
+
+    // VI: Đổ dòng hàng hoá (trừ dòng chênh lệch giá BILL — BE tự tái sinh khi lưu) vào lưới sửa của
+    //     tab Chi tiết hoá đơn và xoá cờ dirty; đồng thời kiểm tra payment cũ đủ điều kiện đối soát
+    //     lại cho nút Đối soát (chỉ hoá đơn đã ghi sổ còn nợ — lỗi nguồn phụ chỉ ẩn nút, không chặn trang).
+    // EN: Pours product lines (excluding BILL price-difference lines — the BE regenerates them on
+    //     save) into the Invoice-details editor grid and clears dirty; also checks for an eligible
+    //     old payment for the Reconcile button (posted invoices still owing only — an auxiliary-source
+    //     failure merely hides the button, never blocks the page).
+    setInvoiceEditLines(
+      (entry.lines ?? [])
+        .filter(
+          line =>
+            line.displayType === 'product' &&
+            !(line.name?.startsWith('Purchase Price Difference - ') && (line.taxIds?.length ?? 0) === 0)
+        )
+        .map((line, index) => ({
+          key: `invoice-line-${line.lineId ?? index}`,
+          lineId: line.lineId ?? null,
+          productId: line.productId != null ? String(line.productId) : '',
+          name: line.name ?? '',
+          quantity: line.quantity != null ? String(line.quantity) : '1',
+          priceUnit: line.priceUnit != null ? String(line.priceUnit) : '',
+          taxIds: line.taxIds ?? []
+        }))
+    )
+    setInvoiceLinesDirty(false)
+
+    const entryIsInvoice = entry.moveType === 'out_invoice' || entry.moveType === 'in_invoice'
+    const entryOwes = Number(entry.amountResidual ?? 0) > 0
+
+    if (entryIsInvoice && entry.state === 'posted' && entryOwes) {
+      void (async () => {
+        try {
+          const res = await fetch(`${erpUrl}/api/payments/reconcile/open-items?invoiceId=${entry.id}&limit=200&offset=0`, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+          })
+
+          if (!res.ok) return
+
+          const json = await res.json().catch(() => null)
+
+          if (json?.success === false) return
+
+          const items = (json?.data?.items ?? []) as unknown[]
+
+          // VI: Ứng viên đủ khi có cả dòng kỳ hạn của hoá đơn lẫn dòng công nợ của payment đối tác.
+          // EN: A candidate exists when both the invoice term line and a counterpart payment line are present.
+          setHasInvoiceReconcileCandidate(items.length >= 2)
+        } catch {
+          // VI: Nguồn phụ hỏng chỉ ẩn nút Đối soát — người dùng vẫn đối soát tay được ở màn Đối soát.
+          // EN: A broken auxiliary source merely hides the Reconcile button — manual reconciliation stays available.
+        }
+      })()
+    } else {
+      setHasInvoiceReconcileCandidate(false)
+    }
+
     setJournalId(entry.journalId != null ? String(entry.journalId) : '')
     setDate(entry.date ? String(entry.date).slice(0, 10) : new Date().toISOString().slice(0, 10))
     setRef(entry.ref ?? '')
@@ -674,15 +1097,24 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
 
 
     try {
-      const [journalOptions, accountOptions, partnerOptions] = await Promise.all([
+      const [journalOptions, accountOptions, partnerOptions, productOptions, taxOptions] = await Promise.all([
         loadOptions('/api/config/journals?limit=100&offset=0'),
         loadOptions('/api/config/accounts?limit=500&offset=0') as Promise<AccountOptionType[]>,
-        loadOptions('/api/config/partners?limit=500&offset=0') as Promise<PartnerOptionType[]>
+        loadOptions('/api/config/partners?limit=500&offset=0') as Promise<PartnerOptionType[]>,
+
+        // VI: Sản phẩm/thuế cho lưới sửa dòng hoá đơn nháp (chỉ dùng khi bản ghi là INV/BILL nháp;
+        //     trang không phải hoá đơn tải thừa vẫn vô hại như các nguồn phụ khác của trang này).
+        // EN: Products/taxes for the draft-invoice line editor (used only for draft INV/BILL records;
+        //     loading them on other entries is harmless like this page's other auxiliary sources).
+        loadOptions('/api/config/products?limit=500&offset=0') as Promise<InvoiceProductOptionType[]>,
+        loadOptions('/api/config/taxes?limit=500&offset=0') as Promise<InvoiceTaxOptionType[]>
       ])
 
       setJournals(journalOptions)
       setAccounts(accountOptions)
       setPartners(partnerOptions)
+      setInvoiceProducts(productOptions)
+      setInvoiceTaxes(taxOptions)
 
       // VI: Chế độ tạo mới không tải bản ghi — form trống với 2 dòng trắng chờ nhập.
       // EN: Create mode loads no record — an empty form with 2 blank lines ready to fill.
@@ -721,6 +1153,127 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     setLines(prev => prev.map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)))
   }
 
+  // VI: Sửa một dòng hàng hoá trên lưới hoá đơn nháp — mọi sửa đổi đều đánh dấu dirty để nút
+  //     Lưu/Ghi sổ lưu dòng trước khi ghi sổ (BE tính lại thuế/tổng/COGS-152 khi lưu).
+  // EN: Edits one product line on the draft-invoice grid — every change marks dirty so Save/Post
+  //     persists the lines before posting (the BE recomputes taxes/totals/COGS-152 on save).
+  const updateInvoiceEditLine = (key: string, patch: Partial<EditableInvoiceLineType>) => {
+    setInvoiceEditLines(prev => prev.map(line => (line.key === key ? { ...line, ...patch } : line)))
+    setInvoiceLinesDirty(true)
+  }
+
+  const addInvoiceEditLine = () => {
+    setInvoiceEditLines(prev => [
+      ...prev,
+      {
+        key: `invoice-line-new-${Date.now()}-${prev.length}`,
+        lineId: null,
+        productId: '',
+        name: '',
+        quantity: '1',
+        priceUnit: '',
+        taxIds: null
+      }
+    ])
+    setInvoiceLinesDirty(true)
+  }
+
+  const removeInvoiceEditLine = (key: string) => {
+    setInvoiceEditLines(prev => prev.filter(line => line.key !== key))
+    setInvoiceLinesDirty(true)
+  }
+
+  // VI: Lưu tập dòng hàng hoá của hoá đơn/bill NHÁP (PUT /api/invoices/{id}/lines) — validate phía FE
+  //     tối thiểu trước khi gửi (mỗi dòng có sản phẩm, số lượng > 0, đơn giá >= 0), lỗi BE hiện
+  //     nguyên văn ở dòng lỗi dưới header như các thao tác lưu khác của trang này. Thành công thì
+  //     nạp lại chi tiết bút toán từ BE (số liệu chính thức sau tính lại) thay vì tự suy tại FE.
+  // EN: Saves the product-line set of a DRAFT invoice/bill (PUT /api/invoices/{id}/lines) — minimal
+  //     FE validation before sending (product chosen, quantity > 0, unit price >= 0); BE errors show
+  //     verbatim on the error line under the header like this page's other saves. On success the
+  //     journal detail reloads from the BE (official recomputed figures) instead of FE derivation.
+  async function saveInvoiceLines(): Promise<boolean> {
+    if (!record || !isInvoice || record.state !== 'draft') return false
+
+    if (invoiceEditLines.length === 0) {
+      setSaveError('Hoá đơn phải có ít nhất một dòng hàng hoá.')
+
+      return false
+    }
+
+    for (const line of invoiceEditLines) {
+      const quantity = Number(line.quantity)
+      const priceUnit = Number(line.priceUnit)
+
+      if (!line.productId && line.lineId == null) {
+        setSaveError('Mỗi dòng hàng hoá thêm mới phải chọn sản phẩm.')
+
+        return false
+      }
+
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        setSaveError('Số lượng trên mỗi dòng hàng hoá phải lớn hơn 0.')
+
+        return false
+      }
+
+      // VI: Đơn giá trống được phép khi dòng có sản phẩm — BE tự resolve giá bán niêm yết (INV) hoặc
+      //     giá nhà cung cấp/giá chuẩn (BILL) khi lưu, như form hoá đơn Odoo.
+      // EN: An empty unit price is allowed when the line carries a product — the BE resolves the list
+      //     sale price (INV) or supplier/standard price (BILL) on save, like the Odoo invoice form.
+      if (line.priceUnit !== '' && (!Number.isFinite(priceUnit) || priceUnit < 0)) {
+        setSaveError('Đơn giá trên mỗi dòng hàng hoá phải từ 0 trở lên.')
+
+        return false
+      }
+    }
+
+    setActing(true)
+
+    try {
+      const res = await fetch(`${erpUrl}/api/invoices/${record.id}/lines`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lines: invoiceEditLines.map(line => ({
+            lineId: line.lineId,
+            productId: line.productId ? Number(line.productId) : null,
+            name: line.name || null,
+            quantity: Number(line.quantity),
+            priceUnit: line.priceUnit === '' ? null : Number(line.priceUnit),
+            taxIds: line.taxIds
+          }))
+        })
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+      }
+
+      const detailRes = await fetch(`${erpUrl}/acc/journal-entries/${record.id}`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      })
+
+      const detailJson = await detailRes.json().catch(() => null)
+
+      if (!detailRes.ok || detailJson?.success === false) {
+        throw new Error(detailJson?.message || `ERP API trả về HTTP ${detailRes.status}`)
+      }
+
+      applyRecord(detailJson?.data as JournalEntryRecordType)
+
+      return true
+    } catch (exception) {
+      setSaveError(exception instanceof Error ? exception.message : 'Lưu dòng hoá đơn thất bại.')
+
+      return false
+    } finally {
+      setActing(false)
+    }
+  }
+
   // VI: Tổng Nợ/Có suy từ các dòng đang sửa trên form (để hiện chân bảng + kiểm tra cân bằng trước khi lưu,
   //     đúng quy tắc BE: tối thiểu 2 dòng, mỗi dòng một phía dương, tổng Nợ = tổng Có tuyệt đối).
   // EN: Debit/credit totals derived from the lines being edited (shown in the footer + checked before acting,
@@ -750,6 +1303,33 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     //     button appeared and no new row showed in the list.
     if (!journalId) {
       setSaveError('Chưa chọn sổ nhật ký.')
+
+      return null
+    }
+
+    // VI: Rào loại sổ như Odoo (suitable_journal_ids/_get_valid_journal_types, đo live txu3 2026-12-21):
+    //     bút toán tay chỉ vào sổ general; sổ tiền mặt/ngân hàng chỉ dành cho bút toán sinh từ chứng từ
+    //     thanh toán. Bút toán thanh toán có sẵn (dòng gắn payment) giữ sổ bank/cash của nó khi sửa.
+    //     BE kiểm lại rào này ở JournalEntryService.assertManualEntryJournalType — đây là chặn sớm phía FE.
+    // EN: Journal-type guard as in Odoo (suitable_journal_ids/_get_valid_journal_types, live-measured
+    //     txu3 2026-12-21): manual entries may only use general journals; cash/bank journals are reserved
+    //     for entries born from payment documents. An existing payment entry (lines tied to a payment)
+    //     keeps its bank/cash journal when edited. The BE re-checks this guard in
+    //     JournalEntryService.assertManualEntryJournalType — this is the FE-side early block.
+    const selectedJournal = journals.find(journal => String(journal.id) === journalId)
+    const isPaymentOriginEntry = (record?.lines ?? []).some(line => line.paymentId != null)
+    const selectedJournalType = selectedJournal?.type?.toLowerCase() ?? null
+
+    if (selectedJournalType && isPaymentOriginEntry && selectedJournalType !== 'bank' && selectedJournalType !== 'cash') {
+      setSaveError('Bút toán thanh toán chỉ dùng sổ ngân hàng hoặc tiền mặt.')
+
+      return null
+    }
+
+    if (selectedJournalType && !isPaymentOriginEntry && selectedJournalType !== 'general') {
+      setSaveError(
+        'Bút toán tay chỉ dùng sổ nhật ký loại Chung (general). Muốn ghi tiền mặt/ngân hàng hãy tạo Chứng từ thanh toán mới.'
+      )
 
       return null
     }
@@ -878,6 +1458,16 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     //     direct POST /post is safe and symmetric with Reset-to-Draft.
     if (!isCreate && !isManualEntry) {
       if (acting || record?.state !== 'draft') return
+
+      // VI: Hoá đơn/bill nháp có sửa dòng hàng hoá chưa lưu thì lưu dòng trước (BE tính lại
+      //     thuế/tổng/COGS-152), đạt mới ghi sổ — như nhánh bút toán tay tự lưu trước khi ghi sổ.
+      // EN: A draft invoice/bill with unsaved product-line edits saves its lines first (the BE
+      //     recomputes taxes/totals/COGS-152), then posts — like the manual-entry branch auto-saving.
+      if (isInvoice && invoiceLinesDirty) {
+        const linesSaved = await saveInvoiceLines()
+
+        if (!linesSaved) return
+      }
 
       setActing(true)
 
@@ -1065,10 +1655,32 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     để form không mất giá trị khi lưu (nhãn lấy từ journalName BE trả về nếu có).
   // EN: A record's journal may be archived/outside the first 100 — add that very journal to the select so
   //     acting never loses the value (label from the BE-returned journalName when present).
-  const journalOptions =
+  const journalOptionsWithCurrent =
     record?.journalId != null && !journals.some(journal => journal.id === record.journalId)
       ? [...journals, { id: record.journalId, name: record.journalName ?? null, code: null }]
       : journals
+
+  // VI: Miền sổ nhật ký như Odoo (suitable_journal_ids đo live txu3 2026-12-21): tạo/sửa bút toán tay
+  //     chỉ liệt kê sổ general; bút toán thanh toán có sẵn (dòng gắn payment) chỉ liệt kê sổ bank/cash.
+  //     Sổ hiện tại của bản ghi luôn giữ trong danh sách (kể cả loại không hợp lệ như bút toán tay cũ ở sổ
+  //     ngân hàng) để form không mất giá trị — BE từ chối khi lưu kèm thông điệp rõ ràng, xem
+  //     JournalEntryService.assertManualEntryJournalType.
+  // EN: Journal domain as in Odoo (suitable_journal_ids, live-measured txu3 2026-12-21): creating/editing a
+  //     manual entry lists only general journals; an existing payment entry (lines tied to a payment) lists
+  //     only bank/cash journals. The record's current journal always stays listed (even an invalid type such
+  //     as a legacy manual entry on a bank journal) so the form never loses its value — the BE refuses on
+  //     save with a clear message, see JournalEntryService.assertManualEntryJournalType.
+  const isPaymentOriginEntryOptions = (record?.lines ?? []).some(line => line.paymentId != null)
+
+  const journalOptions = journalOptionsWithCurrent.filter(journal => {
+    if (record?.journalId != null && journal.id === record.journalId) return true
+
+    const type = journal.type?.toLowerCase() ?? null
+
+    if (!type) return false
+
+    return isPaymentOriginEntryOptions ? type === 'bank' || type === 'cash' : type === 'general'
+  })
 
   // VI: Tài khoản để chọn trên dòng: chỉ tài khoản đang dùng cho dòng mới; tài khoản của dòng cũ đã lưu trữ
   //     (không có trong danh sách đang dùng) được bổ sung làm lựa chọn riêng để không mất giá trị khi lưu.
@@ -1145,11 +1757,35 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     inputs/labels and every other text on the page; see the JOURNAL_TEXT_* constants at the top) in the
   //     strongest text color.
   const invoiceTableSx = (theme: Theme) => ({
+    // VI: tableLayout cố định để colgroup theo tỷ lệ phần trăm quyết định bề rộng cột (kéo-độ-rộng ở hàng tiêu đề).
+    // EN: Fixed layout so the percentage colgroup decides column widths (header-row column resizing).
+    tableLayout: 'fixed',
+    width: '100%',
+
+    // VI: Nét chấm mịn dọc phân cách từng cột như lưới Chấm công, màu nhạt hơn đường kẻ dòng mặc định (divider
+    //     alpha 0.12; chấm dùng 0.08 — áp chung cho ba bảng chỉ đọc dùng style này): borderCollapse separate để
+    //     viền chấm hiển thị đúng như khai báo. Ngoại lệ cột đứng ngay trước cột nút "Chọn cột hiển thị" (ô cuối
+    //     bảng) không có nét chấm ở ranh giới này — selector loại trừ ô áp chót đang render nên tự thích ứng khi
+    //     ẩn/hiện cột. Gạch ngang trên cùng đúng định dạng đường kẻ dòng (1px solid divider); hai đầu trái/phải
+    //     không đóng bằng gạch dọc.
+    // EN: Fine dotted vertical separators between columns like the attendance grid, in a color lighter than the
+    //     default row lines (divider alpha 0.12; dots use 0.08 — shared by the three read-only tables using this
+    //     style): borderCollapse separate so the dotted borders render as declared. Exception: the column right
+    //     before the "Choose displayed columns" button column (the table's last cell) gets no dotted line at that
+    //     boundary — the selector excludes the rendered penultimate cell, so it adapts as columns are hidden/shown.
+    //     The top rule matches the row-line format (1px solid divider); neither end is closed with a vertical rule.
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    borderTop: `1px solid ${theme.palette.divider}`,
+    '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+      borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+    },
     '& .MuiTableCell-root': {
       fontSize: JOURNAL_TEXT_FONT_SIZE,
       fontFamily:
         JOURNAL_TEXT_FONT_FAMILY,
-      color: theme.palette.mode === 'light' ? '#000000' : '#ffffff'
+      color: theme.palette.mode === 'light' ? '#000000' : '#ffffff',
+      overflow: 'hidden'
     }
   })
 
@@ -1293,15 +1929,104 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           </Typography>
           {(record?.relatedPayments?.length ?? 0) > 0 ? (
             <Table size='small' sx={invoiceTableSx}>
+              {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+              <colgroup>
+                {[...visibleRelatedPaymentsKeys].map(key => (
+                  <col
+                    key={key}
+                    style={{ width: `${relatedPaymentsColumnWidths.getColumnPercent(key, [...visibleRelatedPaymentsKeys, 'picker'])}%` }}
+                  />
+                ))}
+                <col style={{ width: 48 }} />
+              </colgroup>
               <TableHead>
                 <TableRow>
-                  <TableCell>Chứng từ thanh toán</TableCell>
-                  <TableCell>Ngày</TableCell>
-                  <TableCell>Sổ nhật ký</TableCell>
-                  <TableCell align='right'>Số tiền</TableCell>
-                  <TableCell align='right'>Đã đối soát với hoá đơn này</TableCell>
-                  <TableCell>Trạng thái</TableCell>
-                  <TableCell sx={{ width: 40 }} />
+                  <ResizableTableCell
+                    columnKey='paymentName'
+                    hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'paymentName'}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+                    onResizePointerDown={(event, key) =>
+                      relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                    }
+                  >
+                    Chứng từ thanh toán
+                  </ResizableTableCell>
+                  {relatedPaymentsCols.isColumnVisible('date') && (
+                    <ResizableTableCell
+                      columnKey='date'
+                      hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'date'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                      onResizePointerDown={(event, key) =>
+                        relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                      }
+                    >
+                      Ngày
+                    </ResizableTableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('journalName') && (
+                    <ResizableTableCell
+                      columnKey='journalName'
+                      hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'journalName'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                      onResizePointerDown={(event, key) =>
+                        relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                      }
+                    >
+                      Sổ nhật ký
+                    </ResizableTableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('amount') && (
+                    <ResizableTableCell
+                      columnKey='amount'
+                      hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'amount'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+                      onResizePointerDown={(event, key) =>
+                        relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                      }
+                    >
+                      Số tiền
+                    </ResizableTableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('reconciledAmount') && (
+                    <ResizableTableCell
+                      columnKey='reconciledAmount'
+                      hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'reconciledAmount'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với hoá đơn này'
+                      onResizePointerDown={(event, key) =>
+                        relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                      }
+                    >
+                      Đã đối soát với hoá đơn này
+                    </ResizableTableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('state') && (
+                    <ResizableTableCell
+                      columnKey='state'
+                      hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'state'}
+                      align='center'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      onResizePointerDown={(event, key) =>
+                        relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                      }
+                    >
+                      Trạng thái
+                    </ResizableTableCell>
+                  )}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'paymentName', label: 'Chứng từ thanh toán' }]}
+                    options={[
+                      { key: 'date', label: 'Ngày' },
+                      { key: 'journalName', label: 'Sổ nhật ký' },
+                      { key: 'amount', label: 'Số tiền' },
+                      { key: 'reconciledAmount', label: 'Đã đối soát với hoá đơn này' },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={relatedPaymentsCols.isColumnVisible}
+                    onToggleColumnVisible={relatedPaymentsCols.toggleColumnVisible}
+                    popoverTextSx={journalTextSx}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -1314,20 +2039,29 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
                   >
                     <TableCell>{payment.name ?? `Payment #${payment.paymentId ?? ''}`}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {payment.date ? String(payment.date).slice(0, 10) : '—'}
-                    </TableCell>
-                    <TableCell>{payment.journalName ?? '—'}</TableCell>
-                    <TableCell align='right'>
-                      {payment.amount != null ? formatMoney(Number(payment.amount)) : '—'}
-                    </TableCell>
-                    <TableCell align='right'>
-                      {payment.reconciledAmount != null ? formatMoney(Number(payment.reconciledAmount)) : '—'}
-                    </TableCell>
-                    <TableCell>{paymentDocumentStateLabel(payment.state)}</TableCell>
-                    <TableCell align='center' sx={{ color: 'text.secondary' }}>
-                      {payment.paymentId != null ? <i className='tabler-external-link' aria-hidden /> : null}
-                    </TableCell>
+                    {relatedPaymentsCols.isColumnVisible('date') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {payment.date ? String(payment.date).slice(0, 10) : '—'}
+                      </TableCell>
+                    )}
+                    {relatedPaymentsCols.isColumnVisible('journalName') && (
+                      <TableCell>{payment.journalName ?? '—'}</TableCell>
+                    )}
+                    {relatedPaymentsCols.isColumnVisible('amount') && (
+                      <TableCell align='right'>
+                        {payment.amount != null ? formatMoney(Number(payment.amount)) : '—'}
+                      </TableCell>
+                    )}
+                    {relatedPaymentsCols.isColumnVisible('reconciledAmount') && (
+                      <TableCell align='right'>
+                        {payment.reconciledAmount != null ? formatMoney(Number(payment.reconciledAmount)) : '—'}
+                      </TableCell>
+                    )}
+                    {relatedPaymentsCols.isColumnVisible('state') && (
+                      <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+                    )}
+                    {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                    <TableCell />
                   </TableRow>
                 ))}
               </TableBody>
@@ -1356,14 +2090,90 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           </Typography>
           {relatedOrdersForInvoice.length > 0 ? (
             <Table size='small' sx={invoiceTableSx}>
+              {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+              <colgroup>
+                {[...visibleRelatedOrdersKeys].map(key => (
+                  <col
+                    key={key}
+                    style={{ width: `${relatedOrdersColumnWidths.getColumnPercent(key, [...visibleRelatedOrdersKeys, 'picker'])}%` }}
+                  />
+                ))}
+                <col style={{ width: 48 }} />
+              </colgroup>
               <TableHead>
                 <TableRow>
-                  <TableCell>{relatedOrderNumberLabel}</TableCell>
-                  <TableCell>Ngày đặt hàng</TableCell>
-                  <TableCell>{relatedOrderPartnerLabel}</TableCell>
-                  <TableCell align='right'>Tổng tiền</TableCell>
-                  <TableCell>Trạng thái</TableCell>
-                  <TableCell sx={{ width: 40 }} />
+                  <ResizableTableCell
+                    columnKey='orderName'
+                    hideResizeHandle={relatedOrdersPickerBoundaryKey === 'orderName'}
+                    resizeAriaLabel={`Kéo để thay đổi độ rộng cột ${relatedOrderNumberLabel}`}
+                    onResizePointerDown={(event, key) =>
+                      relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
+                    }
+                  >
+                    {relatedOrderNumberLabel}
+                  </ResizableTableCell>
+                  {relatedOrdersCols.isColumnVisible('dateOrder') && (
+                    <ResizableTableCell
+                      columnKey='dateOrder'
+                      hideResizeHandle={relatedOrdersPickerBoundaryKey === 'dateOrder'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày đặt hàng'
+                      onResizePointerDown={(event, key) =>
+                        relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
+                      }
+                    >
+                      Ngày đặt hàng
+                    </ResizableTableCell>
+                  )}
+                  {relatedOrdersCols.isColumnVisible('partnerName') && (
+                    <ResizableTableCell
+                      columnKey='partnerName'
+                      hideResizeHandle={relatedOrdersPickerBoundaryKey === 'partnerName'}
+                      resizeAriaLabel={`Kéo để thay đổi độ rộng cột ${relatedOrderPartnerLabel}`}
+                      onResizePointerDown={(event, key) =>
+                        relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
+                      }
+                    >
+                      {relatedOrderPartnerLabel}
+                    </ResizableTableCell>
+                  )}
+                  {relatedOrdersCols.isColumnVisible('amountTotal') && (
+                    <ResizableTableCell
+                      columnKey='amountTotal'
+                      hideResizeHandle={relatedOrdersPickerBoundaryKey === 'amountTotal'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Tổng tiền'
+                      onResizePointerDown={(event, key) =>
+                        relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
+                      }
+                    >
+                      Tổng tiền
+                    </ResizableTableCell>
+                  )}
+                  {relatedOrdersCols.isColumnVisible('state') && (
+                    <ResizableTableCell
+                      columnKey='state'
+                      hideResizeHandle={relatedOrdersPickerBoundaryKey === 'state'}
+                      align='center'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      onResizePointerDown={(event, key) =>
+                        relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
+                      }
+                    >
+                      Trạng thái
+                    </ResizableTableCell>
+                  )}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'orderName', label: relatedOrderNumberLabel }]}
+                    options={[
+                      { key: 'dateOrder', label: 'Ngày đặt hàng' },
+                      { key: 'partnerName', label: relatedOrderPartnerLabel },
+                      { key: 'amountTotal', label: 'Tổng tiền' },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={relatedOrdersCols.isColumnVisible}
+                    onToggleColumnVisible={relatedOrdersCols.toggleColumnVisible}
+                    popoverTextSx={journalTextSx}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -1387,17 +2197,24 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
                         {order.name ?? (order.orderId != null ? `#${order.orderId}` : '—')}
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {order.dateOrder ? String(order.dateOrder).slice(0, 10) : '—'}
-                      </TableCell>
-                      <TableCell>{order.partnerName ?? '—'}</TableCell>
-                      <TableCell align='right'>
-                        {order.amountTotal != null ? formatMoney(Number(order.amountTotal)) : '—'}
-                      </TableCell>
-                      <TableCell>{relatedOrderStateLabelFn(order.state)}</TableCell>
-                      <TableCell align='center' sx={{ color: 'text.secondary' }}>
-                        {hasLink ? <i className='tabler-external-link' aria-hidden /> : null}
-                      </TableCell>
+                      {relatedOrdersCols.isColumnVisible('dateOrder') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {order.dateOrder ? String(order.dateOrder).slice(0, 10) : '—'}
+                        </TableCell>
+                      )}
+                      {relatedOrdersCols.isColumnVisible('partnerName') && (
+                        <TableCell>{order.partnerName ?? '—'}</TableCell>
+                      )}
+                      {relatedOrdersCols.isColumnVisible('amountTotal') && (
+                        <TableCell align='right'>
+                          {order.amountTotal != null ? formatMoney(Number(order.amountTotal)) : '—'}
+                        </TableCell>
+                      )}
+                      {relatedOrdersCols.isColumnVisible('state') && (
+                        <TableCell align='center'>{relatedOrderStateLabelFn(order.state)}</TableCell>
+                      )}
+                      {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                      <TableCell />
                     </TableRow>
                   )
                 })}
@@ -1409,6 +2226,666 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             </Typography>
           )}
         </Box>
+      )}
+
+      {/* VI: Khối riêng của bút toán phiếu lương trên tab Thông tin chung — đối xứng khối hoá đơn của INV/BILL
+          ở trên nhưng với đặc thù của phiếu lương: bảng Phiếu lương liên quan (phiếu sinh ra bút toán này) và
+          bảng Chứng từ thanh toán của bút toán (các payment đang đối soát thật với dòng phải trả của bút toán,
+          suy từ partial như relatedPayments của hoá đơn). Bảng Hạng mục đối soát phía dưới khối này dùng chung
+          cho MỌI bút toán có đối soát (mở rộng 2026-12-21 theo yêu cầu người dùng, trước đó chỉ trong khối lương).
+          EN: Payroll-entry block on the General tab — mirrored against the INV/BILL invoice block above but with
+          payslip specifics: the Related Payslips table (the payslip that generated this entry) and this entry's
+          payment documents (payments really reconciled with its payable lines, from partials like invoice
+          relatedPayments). The Reconciled Items table below this block is shared by EVERY entry that has
+          reconciliations (widened 2026-12-21 per user request; previously payroll-block only). */}
+      {isPayrollEntry && (
+        <Box sx={{ mt: 3 }}>
+          <Typography
+            variant='subtitle2'
+            sx={{ fontWeight: 600, mt: 3, mb: 1, fontSize: JOURNAL_TEXT_FONT_SIZE, fontFamily: JOURNAL_TEXT_FONT_FAMILY }}
+          >
+            Phiếu lương liên quan
+          </Typography>
+          <Table size='small' sx={invoiceTableSx}>
+            {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+            <colgroup>
+              {[...visibleRelatedPayslipsKeys].map(key => (
+                <col
+                  key={key}
+                  style={{ width: `${relatedPayslipsColumnWidths.getColumnPercent(key, [...visibleRelatedPayslipsKeys, 'picker'])}%` }}
+                />
+              ))}
+              <col style={{ width: 48 }} />
+            </colgroup>
+            <TableHead>
+              <TableRow>
+                <ResizableTableCell
+                  columnKey='payslipName'
+                  hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'payslipName'}
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Phiếu lương'
+                  onResizePointerDown={(event, key) =>
+                    relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
+                  }
+                >
+                  Phiếu lương
+                </ResizableTableCell>
+                {relatedPayslipsCols.isColumnVisible('employeeName') && (
+                  <ResizableTableCell
+                    columnKey='employeeName'
+                    hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'employeeName'}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Nhân viên'
+                    onResizePointerDown={(event, key) =>
+                      relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
+                    }
+                  >
+                    Nhân viên
+                  </ResizableTableCell>
+                )}
+                {relatedPayslipsCols.isColumnVisible('period') && (
+                  <ResizableTableCell
+                    columnKey='period'
+                    hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'period'}
+                    sx={{ whiteSpace: 'nowrap' }}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Kỳ lương'
+                    onResizePointerDown={(event, key) =>
+                      relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
+                    }
+                  >
+                    Kỳ lương
+                  </ResizableTableCell>
+                )}
+                {relatedPayslipsCols.isColumnVisible('netWage') && (
+                  <ResizableTableCell
+                    columnKey='netWage'
+                    hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'netWage'}
+                    align='right'
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Thực nhận'
+                    onResizePointerDown={(event, key) =>
+                      relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
+                    }
+                  >
+                    Thực nhận
+                  </ResizableTableCell>
+                )}
+                {relatedPayslipsCols.isColumnVisible('state') && (
+                  <ResizableTableCell
+                    columnKey='state'
+                    hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'state'}
+                    align='center'
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                    onResizePointerDown={(event, key) =>
+                      relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
+                    }
+                  >
+                    Trạng thái
+                  </ResizableTableCell>
+                )}
+                <ColumnVisibilityPickerCell
+                  lockedOptions={[{ key: 'payslipName', label: 'Phiếu lương' }]}
+                  options={[
+                    { key: 'employeeName', label: 'Nhân viên' },
+                    { key: 'period', label: 'Kỳ lương' },
+                    { key: 'netWage', label: 'Thực nhận' },
+                    { key: 'state', label: 'Trạng thái' }
+                  ]}
+                  isColumnVisible={relatedPayslipsCols.isColumnVisible}
+                  onToggleColumnVisible={relatedPayslipsCols.toggleColumnVisible}
+                  popoverTextSx={journalTextSx}
+                />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {(record?.relatedPayslips ?? []).map(payslip => (
+                <TableRow
+                  key={payslip.payslipId ?? payslip.name}
+                  hover={payslip.payslipId != null}
+                  title={payslip.payslipId != null ? 'Mở chi tiết phiếu lương này' : undefined}
+                  onClick={payslip.payslipId != null ? () => openPayslip(payslip.payslipId as number) : undefined}
+                  sx={{ cursor: payslip.payslipId != null ? 'pointer' : 'default' }}
+                >
+                  <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                    {payslip.name ?? (payslip.payslipId != null ? `#${payslip.payslipId}` : '—')}
+                  </TableCell>
+                  {relatedPayslipsCols.isColumnVisible('employeeName') && (
+                    <TableCell>{payslip.employeeName ?? '—'}</TableCell>
+                  )}
+                  {relatedPayslipsCols.isColumnVisible('period') && (
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {payslip.dateFrom || payslip.dateTo
+                        ? `${payslip.dateFrom ? String(payslip.dateFrom).slice(0, 10) : '—'} → ${
+                            payslip.dateTo ? String(payslip.dateTo).slice(0, 10) : '—'
+                          }`
+                        : '—'}
+                    </TableCell>
+                  )}
+                  {relatedPayslipsCols.isColumnVisible('netWage') && (
+                    <TableCell align='right'>
+                      {payslip.netWage != null ? formatMoney(Number(payslip.netWage)) : '—'}
+                    </TableCell>
+                  )}
+                  {relatedPayslipsCols.isColumnVisible('state') && (
+                    <TableCell align='center'>{payslip.state ?? '—'}</TableCell>
+                  )}
+                  {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                  <TableCell />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <Typography
+            variant='subtitle2'
+            sx={{ fontWeight: 600, mt: 3, mb: 1, fontSize: JOURNAL_TEXT_FONT_SIZE, fontFamily: JOURNAL_TEXT_FONT_FAMILY }}
+          >
+            Chứng từ thanh toán của bút toán
+          </Typography>
+          {(record?.relatedPayments?.length ?? 0) > 0 ? (
+            <Table size='small' sx={invoiceTableSx}>
+              {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+              <colgroup>
+                {[...visiblePayrollPaymentsKeys].map(key => (
+                  <col
+                    key={key}
+                    style={{ width: `${payrollPaymentsColumnWidths.getColumnPercent(key, [...visiblePayrollPaymentsKeys, 'picker'])}%` }}
+                  />
+                ))}
+                <col style={{ width: 48 }} />
+              </colgroup>
+              <TableHead>
+                <TableRow>
+                  <ResizableTableCell
+                    columnKey='paymentName'
+                    hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'paymentName'}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+                    onResizePointerDown={(event, key) =>
+                      payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
+                    }
+                  >
+                    Chứng từ thanh toán
+                  </ResizableTableCell>
+                  {payrollPaymentsCols.isColumnVisible('date') && (
+                    <ResizableTableCell
+                      columnKey='date'
+                      hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'date'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                      onResizePointerDown={(event, key) =>
+                        payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
+                      }
+                    >
+                      Ngày
+                    </ResizableTableCell>
+                  )}
+                  {payrollPaymentsCols.isColumnVisible('journalName') && (
+                    <ResizableTableCell
+                      columnKey='journalName'
+                      hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'journalName'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                      onResizePointerDown={(event, key) =>
+                        payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
+                      }
+                    >
+                      Sổ nhật ký
+                    </ResizableTableCell>
+                  )}
+                  {payrollPaymentsCols.isColumnVisible('amount') && (
+                    <ResizableTableCell
+                      columnKey='amount'
+                      hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'amount'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+                      onResizePointerDown={(event, key) =>
+                        payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
+                      }
+                    >
+                      Số tiền
+                    </ResizableTableCell>
+                  )}
+                  {payrollPaymentsCols.isColumnVisible('reconciledAmount') && (
+                    <ResizableTableCell
+                      columnKey='reconciledAmount'
+                      hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'reconciledAmount'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với bút toán này'
+                      onResizePointerDown={(event, key) =>
+                        payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
+                      }
+                    >
+                      Đã đối soát với bút toán này
+                    </ResizableTableCell>
+                  )}
+                  {payrollPaymentsCols.isColumnVisible('state') && (
+                    <ResizableTableCell
+                      columnKey='state'
+                      hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'state'}
+                      align='center'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      onResizePointerDown={(event, key) =>
+                        payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
+                      }
+                    >
+                      Trạng thái
+                    </ResizableTableCell>
+                  )}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'paymentName', label: 'Chứng từ thanh toán' }]}
+                    options={[
+                      { key: 'date', label: 'Ngày' },
+                      { key: 'journalName', label: 'Sổ nhật ký' },
+                      { key: 'amount', label: 'Số tiền' },
+                      { key: 'reconciledAmount', label: 'Đã đối soát với bút toán này' },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={payrollPaymentsCols.isColumnVisible}
+                    onToggleColumnVisible={payrollPaymentsCols.toggleColumnVisible}
+                    popoverTextSx={journalTextSx}
+                  />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(record?.relatedPayments ?? []).map(payment => (
+                  <TableRow
+                    key={payment.paymentId ?? payment.name}
+                    hover={payment.paymentId != null}
+                    title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+                    onClick={payment.paymentId != null ? () => openPayment(payment.paymentId as number) : undefined}
+                    sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
+                  >
+                    <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                      {payment.name ?? (payment.paymentId != null ? `Payment #${payment.paymentId}` : '—')}
+                    </TableCell>
+                    {payrollPaymentsCols.isColumnVisible('date') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {payment.date ? String(payment.date).slice(0, 10) : '—'}
+                      </TableCell>
+                    )}
+                    {payrollPaymentsCols.isColumnVisible('journalName') && (
+                      <TableCell>{payment.journalName ?? '—'}</TableCell>
+                    )}
+                    {payrollPaymentsCols.isColumnVisible('amount') && (
+                      <TableCell align='right'>
+                        {payment.amount != null ? formatMoney(Number(payment.amount)) : '—'}
+                      </TableCell>
+                    )}
+                    {payrollPaymentsCols.isColumnVisible('reconciledAmount') && (
+                      <TableCell align='right'>
+                        {payment.reconciledAmount != null ? formatMoney(Number(payment.reconciledAmount)) : '—'}
+                      </TableCell>
+                    )}
+                    {payrollPaymentsCols.isColumnVisible('state') && (
+                      <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+                    )}
+                    {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                    <TableCell />
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <Typography variant='body2' sx={{ color: 'text.secondary', ...journalTextSx }}>
+              Chưa có chứng từ thanh toán liên quan.
+            </Typography>
+          )}
+        </Box>
+      )}
+
+      {/* VI: Bảng Thanh toán liên quan dùng chung cho MỌI bút toán CÓ PHẦN THANH TOÁN (mở rộng 2026-12-21 theo
+          yêu cầu người dùng, tương tự bảng Hạng mục đối soát phía dưới): các bút toán ngoài khối hoá đơn INV/BILL
+          và ngoài khối phiếu lương — bút toán thanh toán (PCSH/PBNK tự nó), bút toán tay đã đối soát với payment —
+          hiện bảng đúng mẫu trình bày Thanh toán liên quan của INV/BILL (tiêu đề “Thanh toán liên quan”, các cột
+          Chứng từ thanh toán/Ngày/Sổ nhật ký/Số tiền/Đã đối soát với bút toán này/Trạng thái,
+          bấm cả dòng mở chi tiết Chứng từ thanh toán; colgroup kéo-được các cột dữ liệu + cột chọn-cột cuối cố định 48px như các bảng trên). Chỉ hiện
+          khi BE trả relatedPayments có dòng — bút toán không có thanh toán nào thì khối tự ẩn như Hạng mục đối soát.
+          BE suy danh sách theo tập đối soát bao đóng của bút toán (đính chính 2026-12-21) nên xem từ một bút toán
+          thanh toán vẫn thấy payment anh em cùng trả một hoá đơn (vd entries/11 thấy cả PCSH1 + PBNK1).
+          Bảng dùng chung bộ cột/bề rộng visibleRelatedPayments/relatedPaymentsColumnWidths với bảng thanh toán của
+          INV vì ba ngữ cảnh (hoá đơn/bút toán lương/bút toán thường) không bao giờ cùng xuất hiện trên một chứng từ.
+          EN: The Related Payments table shared by EVERY entry WITH a payment part (widened 2026-12-21 per user
+          request, like the Reconciled Items table below): entries outside the INV/BILL invoice block and the
+          payroll block — payment entries themselves (PCSH/PBNK), manual entries reconciled with a payment —
+          get a table in the INV/BILL Related Payments presentation (the “Thanh toán liên quan” heading, the
+          payment document/date/journal/amount/reconciled-with-this-entry/state columns,
+          whole-row click opening the payment detail; resizable data columns + fixed-48px picker column like the tables above).
+          It shows only when the BE returns relatedPayments rows — entries with no payment part hide it, like
+          Reconciled Items. The BE derives the list over this entry's closure-expanded reconciliation set
+          (corrected 2026-12-21), so a payment entry also shows its sibling payment settling the same invoice
+          (e.g. entries/11 shows both PCSH1 + PBNK1). It shares the INV payments table's column/width state because the three contexts
+          (invoice/payroll/ordinary entry) never co-occur on one document. */}
+      {!isInvoice && !isPayrollEntry && (record?.relatedPayments?.length ?? 0) > 0 && (
+        <Box sx={{ mt: 3 }}>
+          <Typography
+            variant='subtitle2'
+            sx={{ fontWeight: 600, mt: 3, mb: 1, fontSize: JOURNAL_TEXT_FONT_SIZE, fontFamily: JOURNAL_TEXT_FONT_FAMILY }}
+          >
+            Thanh toán liên quan
+          </Typography>
+          <Table size='small' sx={invoiceTableSx}>
+            {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+            <colgroup>
+              {[...visibleRelatedPaymentsKeys].map(key => (
+                <col
+                  key={key}
+                  style={{ width: `${relatedPaymentsColumnWidths.getColumnPercent(key, [...visibleRelatedPaymentsKeys, 'picker'])}%` }}
+                />
+              ))}
+              <col style={{ width: 48 }} />
+            </colgroup>
+            <TableHead>
+              <TableRow>
+                <ResizableTableCell
+                  columnKey='paymentName'
+                  hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'paymentName'}
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+                  onResizePointerDown={(event, key) =>
+                    relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                  }
+                >
+                  Chứng từ thanh toán
+                </ResizableTableCell>
+                {relatedPaymentsCols.isColumnVisible('date') && (
+                  <ResizableTableCell
+                    columnKey='date'
+                    hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'date'}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                    onResizePointerDown={(event, key) =>
+                      relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                    }
+                  >
+                    Ngày
+                  </ResizableTableCell>
+                )}
+                {relatedPaymentsCols.isColumnVisible('journalName') && (
+                  <ResizableTableCell
+                    columnKey='journalName'
+                    hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'journalName'}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                    onResizePointerDown={(event, key) =>
+                      relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                    }
+                  >
+                    Sổ nhật ký
+                  </ResizableTableCell>
+                )}
+                {relatedPaymentsCols.isColumnVisible('amount') && (
+                  <ResizableTableCell
+                    columnKey='amount'
+                    hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'amount'}
+                    align='right'
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+                    onResizePointerDown={(event, key) =>
+                      relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                    }
+                  >
+                    Số tiền
+                  </ResizableTableCell>
+                )}
+                {relatedPaymentsCols.isColumnVisible('reconciledAmount') && (
+                  <ResizableTableCell
+                    columnKey='reconciledAmount'
+                    hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'reconciledAmount'}
+                    align='right'
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với bút toán này'
+                    onResizePointerDown={(event, key) =>
+                      relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                    }
+                  >
+                    Đã đối soát với bút toán này
+                  </ResizableTableCell>
+                )}
+                {relatedPaymentsCols.isColumnVisible('state') && (
+                  <ResizableTableCell
+                    columnKey='state'
+                    hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'state'}
+                    align='center'
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                    onResizePointerDown={(event, key) =>
+                      relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
+                    }
+                  >
+                    Trạng thái
+                  </ResizableTableCell>
+                )}
+                <ColumnVisibilityPickerCell
+                  lockedOptions={[{ key: 'paymentName', label: 'Chứng từ thanh toán' }]}
+                  options={[
+                    { key: 'date', label: 'Ngày' },
+                    { key: 'journalName', label: 'Sổ nhật ký' },
+                    { key: 'amount', label: 'Số tiền' },
+                    { key: 'reconciledAmount', label: 'Đã đối soát với bút toán này' },
+                    { key: 'state', label: 'Trạng thái' }
+                  ]}
+                  isColumnVisible={relatedPaymentsCols.isColumnVisible}
+                  onToggleColumnVisible={relatedPaymentsCols.toggleColumnVisible}
+                  popoverTextSx={journalTextSx}
+                />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {(record?.relatedPayments ?? []).map(payment => (
+                <TableRow
+                  key={payment.paymentId ?? payment.name}
+                  hover={payment.paymentId != null}
+                  title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+                  onClick={payment.paymentId != null ? () => openPayment(payment.paymentId as number) : undefined}
+                  sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
+                >
+                  <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                    {payment.name ?? (payment.paymentId != null ? `Payment #${payment.paymentId}` : '—')}
+                  </TableCell>
+                  {relatedPaymentsCols.isColumnVisible('date') && (
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {payment.date ? String(payment.date).slice(0, 10) : '—'}
+                    </TableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('journalName') && (
+                    <TableCell>{payment.journalName ?? '—'}</TableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('amount') && (
+                    <TableCell align='right'>
+                      {payment.amount != null ? formatMoney(Number(payment.amount)) : '—'}
+                    </TableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('reconciledAmount') && (
+                    <TableCell align='right'>
+                      {payment.reconciledAmount != null ? formatMoney(Number(payment.reconciledAmount)) : '—'}
+                    </TableCell>
+                  )}
+                  {relatedPaymentsCols.isColumnVisible('state') && (
+                    <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+                  )}
+                  {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                  <TableCell />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
+      )}
+
+      {/* VI: Bảng Hạng mục đối soát dùng chung mọi bút toán CÓ ĐỐI SOÁT (mở rộng 2026-12-21 theo yêu cầu người
+          dùng từ phạm vi bút toán lương): mỗi dòng bút toán tham gia đối chiếu một mục — gồm dòng đối tác phía
+          chứng từ thanh toán — mirror danh sách mở từ nút stat “Hạng mục đã đối chiếu” `open_reconcile_view`
+          của Odoo (đối chiếu txu3 entry 2488 ↔ ERP 16 cùng ngày: Odoo hiện 3 dòng). BE mở rộng hạng mục theo
+          NHÓM đối soát đầy đủ (`full_reconcile_id`) chứ không chỉ các partial chạm trực tiếp bút toán này —
+          đính chính 2026-12-21 theo ERP 11 ↔ txu3 2483: hoá đơn trả bằng hai chứng từ thanh toán thì xem từ
+          một chứng từ thanh toán Odoo vẫn hiện đủ 3 dòng cân bằng, FE map thẳng danh sách BE trả (không tự
+          lọc/gom lại) nên tự đúng theo. Bút toán không có đối soát thì khối tự ẩn (BE trả reconciledItems rỗng).
+          EN: The Reconciled Items table shared by EVERY entry WITH reconciliations (widened 2026-12-21 per user
+          request from the payroll-only scope): one row per journal line taking part in the reconciliations —
+          including counterpart lines on payment entries — mirroring the list opened from Odoo's
+          `open_reconcile_view` stat button (reconciled against txu3 entry 2488 ↔ ERP 16 the same day: Odoo
+          shows 3 lines). The BE expands the items by FULL RECONCILE GROUP (`full_reconcile_id`), not only by
+          partials directly touching this entry — corrected 2026-12-21 per ERP 11 ↔ txu3 2483: an invoice
+          settled by two payments shows all 3 balanced lines from either payment on Odoo, and the FE simply
+          renders the BE list as-is (no own filtering/grouping), so it follows automatically. Entries without
+          reconciliations hide the block (the BE returns no reconciled items). */}
+      {(record?.reconciledItems?.length ?? 0) > 0 && (
+        <>
+          <Typography
+            variant='subtitle2'
+            sx={{ fontWeight: 600, mt: 3, mb: 1, fontSize: JOURNAL_TEXT_FONT_SIZE, fontFamily: JOURNAL_TEXT_FONT_FAMILY }}
+          >
+            Hạng mục đối soát
+          </Typography>
+          <Table size='small' sx={invoiceTableSx}>
+              {/* VI: Colgroup riêng của bảng đối chiếu: các cột dữ liệu theo tỷ lệ % như thường lệ, cột chọn-cột
+                  cuối đặt bề rộng px CỐ ĐỊNH 48px vừa nút 32px trên header (không còn cột icon mở ở thân bảng
+                  theo yêu cầu người dùng — bấm cả dòng vẫn mở bút toán chứa dòng).
+                  EN: This table's own colgroup: data columns keep percentage widths as usual, while the
+                  trailing column-picker column is a FIXED 48px fitting the 32px header button (the body
+                  open-icon column is gone per the user's request — whole-row clicks still open the entry). */}
+              <colgroup>
+                {visibleReconciledItemsKeys.map(key => (
+                  <col
+                    key={key}
+                    style={{
+                      width: `${reconciledItemsColumnWidths.getColumnPercent(key, [...visibleReconciledItemsKeys, 'picker'])}%`
+                    }}
+                  />
+                ))}
+                <col style={{ width: 48 }} />
+              </colgroup>
+              <TableHead>
+                <TableRow>
+                  <ResizableTableCell
+                    columnKey='moveName'
+                    hideResizeHandle={reconciledItemsPickerBoundaryKey === 'moveName'}
+                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Số chứng từ'
+                    onResizePointerDown={(event, key) =>
+                      reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
+                    }
+                  >
+                    Số chứng từ
+                  </ResizableTableCell>
+                  {reconciledItemsCols.isColumnVisible('account') && (
+                    <ResizableTableCell
+                      columnKey='account'
+                      hideResizeHandle={reconciledItemsPickerBoundaryKey === 'account'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Tài khoản'
+                      onResizePointerDown={(event, key) =>
+                        reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
+                      }
+                    >
+                      Tài khoản
+                    </ResizableTableCell>
+                  )}
+                  {reconciledItemsCols.isColumnVisible('lineName') && (
+                    <ResizableTableCell
+                      columnKey='lineName'
+                      hideResizeHandle={reconciledItemsPickerBoundaryKey === 'lineName'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Diễn giải'
+                      onResizePointerDown={(event, key) =>
+                        reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
+                      }
+                    >
+                      Diễn giải
+                    </ResizableTableCell>
+                  )}
+                  {reconciledItemsCols.isColumnVisible('partnerName') && (
+                    <ResizableTableCell
+                      columnKey='partnerName'
+                      hideResizeHandle={reconciledItemsPickerBoundaryKey === 'partnerName'}
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đối tác'
+                      onResizePointerDown={(event, key) =>
+                        reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
+                      }
+                    >
+                      Đối tác
+                    </ResizableTableCell>
+                  )}
+                  {reconciledItemsCols.isColumnVisible('debit') && (
+                    <ResizableTableCell
+                      columnKey='debit'
+                      hideResizeHandle={reconciledItemsPickerBoundaryKey === 'debit'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Nợ'
+                      onResizePointerDown={(event, key) =>
+                        reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
+                      }
+                    >
+                      Nợ
+                    </ResizableTableCell>
+                  )}
+                  {reconciledItemsCols.isColumnVisible('credit') && (
+                    <ResizableTableCell
+                      columnKey='credit'
+                      hideResizeHandle={reconciledItemsPickerBoundaryKey === 'credit'}
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Có'
+                      onResizePointerDown={(event, key) =>
+                        reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
+                      }
+                    >
+                      Có
+                    </ResizableTableCell>
+                  )}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'moveName', label: 'Số chứng từ' }]}
+                    options={[
+                      { key: 'account', label: 'Tài khoản' },
+                      { key: 'lineName', label: 'Diễn giải' },
+                      { key: 'partnerName', label: 'Đối tác' },
+                      { key: 'debit', label: 'Nợ' },
+                      { key: 'credit', label: 'Có' }
+                    ]}
+                    isColumnVisible={reconciledItemsCols.isColumnVisible}
+                    onToggleColumnVisible={reconciledItemsCols.toggleColumnVisible}
+                    popoverTextSx={journalTextSx}
+                  />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(record?.reconciledItems ?? []).map((item, index) => {
+                  // VI: Mỗi mục là một dòng bút toán tham gia đối chiếu (mirror danh sách mở từ nút stat
+                  //     "Hạng mục đã đối chiếu" của Odoo): bấm dòng mở bút toán chứa dòng đó — dòng của chính
+                  //     bút toán này mở lại trang hiện tại, dòng đối tác mở chứng từ đối ứng.
+                  // EN: Each item is one journal line taking part in the reconciliations (mirroring the list
+                  //     opened from Odoo's "Reconciled Entries" stat button): clicking a row opens the entry
+                  //     holding that line — own lines reopen this page, counterpart lines open their document.
+                  const accountLabel = (code?: string | null, name?: string | null) =>
+                    [code, name].filter(Boolean).join(' — ') || '—'
+
+                  const sideAmount = (value?: number | string | null) =>
+                    value != null && Number(value) !== 0 ? formatMoney(Number(value)) : '—'
+
+                  return (
+                    <TableRow
+                      key={`${item.lineId ?? 'line'}-${index}`}
+                      hover={item.moveId != null}
+                      title={item.moveId != null ? 'Mở bút toán chứa dòng này' : undefined}
+                      onClick={
+                        item.moveId != null
+                          ? () => router.push(`${localePrefix}/accounting/entries/${item.moveId}`)
+                          : undefined
+                      }
+                      sx={{ cursor: item.moveId != null ? 'pointer' : 'default' }}
+                    >
+                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                        {item.moveName ?? (item.moveId != null ? `#${item.moveId}` : '—')}
+                      </TableCell>
+                      {reconciledItemsCols.isColumnVisible('account') && (
+                        <TableCell>{accountLabel(item.accountCode, item.accountName)}</TableCell>
+                      )}
+                      {reconciledItemsCols.isColumnVisible('lineName') && (
+                        <TableCell>{item.lineName ?? '—'}</TableCell>
+                      )}
+                      {reconciledItemsCols.isColumnVisible('partnerName') && (
+                        <TableCell>{item.partnerName ?? '—'}</TableCell>
+                      )}
+                      {reconciledItemsCols.isColumnVisible('debit') && (
+                        <TableCell align='right'>{sideAmount(item.debit)}</TableCell>
+                      )}
+                      {reconciledItemsCols.isColumnVisible('credit') && (
+                        <TableCell align='right'>{sideAmount(item.credit)}</TableCell>
+                      )}
+                      {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề (cột cố định 48px, không còn icon mở ở thân bảng).
+                          EN: Empty cell matching the header row's column-picker cell (fixed 48px column, no body open icon). */}
+                      <TableCell />
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+          </Table>
+        </>
       )}
 
     </>
@@ -1456,14 +2933,67 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     chân tổng Nợ/Có và dòng kiểm tra cân bằng suy từ dữ liệu đang sửa.
   // EN: Journal Items tab: the Dr/Cr lines table edited inline (mirrors Odoo's Journal Items tab) with Dr/Cr
   //     totals in the footer and a live balance check derived from the lines being edited.
-  // VI: Tab Chi tiết hoá đơn (INV/BILL, chỉ đọc) — bản gọn theo yêu cầu: chỉ bảng dòng hàng hoá (product)
-  //     và khối tổng cộng; dòng COGS (phía INV) nằm ở tab Hạng mục bút toán như journal items phía Odoo. Việc sửa
-  //     dòng hoá đơn thuộc màn hình Hoá đơn riêng (F-15) khi được xây dựng — tab này chỉ trình bày.
-  // EN: Invoice-details tab (INV/BILL, read-only) — trimmed per request: only the product-lines table and
-  //     the totals block; COGS lines stay on the Journal Items tab like Odoo's journal items. Editing
-  //     invoice lines belongs to the dedicated Invoices screen (F-15) once built — this tab only presents.
+  // VI: Tab Chi tiết hoá đơn (INV/BILL) — bản gọn theo yêu cầu: chỉ bảng dòng hàng hoá (product)
+  //     và khối tổng cộng; dòng COGS (phía INV) nằm ở tab Hạng mục bút toán như journal items phía Odoo.
+  //     Từ 2026-12-22 hoá đơn NHÁP sửa được dòng hàng hoá ngay tại tab này (lưới sửa riêng ở dưới,
+  //     cùng một tab khi nháp); các trạng thái khác giữ bản chỉ đọc này.
+  // EN: Invoice-details tab (INV/BILL) — trimmed per request: only the product-lines table and the
+  //     totals block; COGS lines stay on the Journal Items tab like Odoo's journal items. Since
+  //     2026-12-22 DRAFT invoices edit their product lines on this very tab (a separate editor grid
+  //     below, on the same tab while draft); other states keep this read-only view.
   const invoiceLines = record?.lines ?? []
   const invoiceProductLines = invoiceLines.filter(line => line.displayType === 'product')
+
+  // VI: Hoá đơn/bill NHÁP sửa được dòng hàng hoá ngay trên trang này (từ 2026-12-22, mirror form hoá
+  //     đơn Odoo ở draft + vòng đời phiếu lương: ghi sổ → đưa về nháp (gỡ đối soát thanh toán) → sửa
+  //     dòng → ghi sổ lại). Tab Hạng mục bút toán vẫn chỉ đọc với hoá đơn — dòng Nợ/Có do BE sinh lại
+  //     từ dòng hàng hoá khi lưu.
+  // EN: DRAFT invoices/bills edit their product lines right here (since 2026-12-22, mirroring the Odoo
+  //     invoice form in draft + the payslip lifecycle: post → reset to draft (payment reconciliations
+  //     removed) → edit lines → re-post). The Journal Items tab stays read-only for invoices — the BE
+  //     regenerates the Dr/Cr lines from the product lines on save.
+  const isInvoiceDraftEditable = isInvoice && record?.state === 'draft'
+
+  // VI: Thuế cho ô chọn nhiều trên dòng sửa: lọc đúng chiều như domain UI Odoo (INV chỉ thuế bán,
+  //     BILL chỉ thuế mua) khi dữ liệu kèm type_tax_use; BE vẫn kiểm lại khi lưu.
+  // EN: Taxes for the edit-line multi-select: filtered to the Odoo UI domain direction (sale taxes on
+  //     INV, purchase on BILL) when the payload carries type_tax_use; the BE re-validates on save.
+  const invoiceLineTaxOptions = invoiceTaxes.filter(
+    tax => !tax.type_tax_use || tax.type_tax_use.toLowerCase() === (isCustomerInvoice ? 'sale' : 'purchase')
+  )
+
+  // VI: Dự kiến trước thuế/thuế/tổng khi đang sửa dòng (BE tính chính thức khi lưu, kể cả tách thuế
+  //     đã nằm trong giá — phép suy ở đây chỉ là ước lượng hiển thị như các trang đơn khác của ERP).
+  // EN: Preview untaxed/tax/total while editing lines (the BE computes officially on save, including
+  //     splitting price-included taxes — this derivation is display-only estimate like ERP's order pages).
+  const invoicePreviewTotals = invoiceEditLines.reduce(
+    (totals, line) => {
+      const quantity = Number(line.quantity) || 0
+      const gross = quantity * (Number(line.priceUnit) || 0)
+
+      const lineTaxes = (line.taxIds ?? [])
+        .map(id => invoiceLineTaxOptions.find(tax => tax.id === id) ?? invoiceTaxes.find(tax => tax.id === id))
+        .filter((tax): tax is InvoiceTaxOptionType => !!tax)
+
+      const includedPercentRate = lineTaxes
+        .filter(tax => tax.price_include && (tax.amount_type ?? 'percent') === 'percent')
+        .reduce((sum, tax) => sum + (Number(tax.amount ?? 0) || 0), 0)
+
+      const untaxed = includedPercentRate > 0 ? gross / (1 + includedPercentRate / 100) : gross
+
+      const tax = lineTaxes.reduce((sum, tax) => {
+        const amount = Number(tax.amount ?? 0) || 0
+
+        if ((tax.amount_type ?? 'percent') === 'fixed') return sum + amount * quantity
+        if ((tax.amount_type ?? 'percent') === 'division') return sum + (amount < 100 ? (untaxed * amount) / (100 - amount) : 0)
+
+        return sum + (untaxed * amount) / 100
+      }, 0)
+
+      return { untaxed: totals.untaxed + untaxed, tax: totals.tax + tax }
+    },
+    { untaxed: 0, tax: 0 }
+  )
 
   // VI: Nhãn dòng thuế trong khối tổng cộng suy từ các dòng thuế thật của hoá đơn: một tỷ lệ duy nhất ⇒
   //     "Thuế GTGT 10%:", nhiều tỷ lệ ⇒ "Thuế GTGT:" chung.
@@ -1501,25 +3031,127 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       </Typography>
       {invoiceProductLines.length > 0 ? (
         <Table size='small' sx={invoiceTableSx}>
+          {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+          <colgroup>
+            {[...visibleInvoiceLinesKeys].map(key => (
+              <col
+                key={key}
+                style={{ width: `${invoiceLinesColumnWidths.getColumnPercent(key, [...visibleInvoiceLinesKeys, 'picker'])}%` }}
+              />
+            ))}
+            <col style={{ width: 48 }} />
+          </colgroup>
           <TableHead>
             <TableRow>
-              <TableCell>Sản phẩm / Diễn giải</TableCell>
-              <TableCell align='right'>Số lượng</TableCell>
-              <TableCell>Đơn vị</TableCell>
-              <TableCell align='right'>Đơn giá</TableCell>
-              <TableCell>Thuế</TableCell>
-              <TableCell align='right'>Thành tiền (chưa thuế)</TableCell>
+              <ResizableTableCell
+                columnKey='productName'
+                resizeAriaLabel='Kéo để thay đổi độ rộng cột Sản phẩm / Diễn giải'
+                hideResizeHandle={invoiceLinesPickerBoundaryKey === 'productName'}
+                onResizePointerDown={(event, key) =>
+                  invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
+                }
+              >
+                Sản phẩm / Diễn giải
+              </ResizableTableCell>
+              {invoiceProductLinesCols.isColumnVisible('quantity') && (
+                <ResizableTableCell
+                  columnKey='quantity'
+                  align='right'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Số lượng'
+                  hideResizeHandle={invoiceLinesPickerBoundaryKey === 'quantity'}
+                  onResizePointerDown={(event, key) =>
+                    invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
+                  }
+                >
+                  Số lượng
+                </ResizableTableCell>
+              )}
+              {invoiceProductLinesCols.isColumnVisible('uomName') && (
+                <ResizableTableCell
+                  columnKey='uomName'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Đơn vị'
+                  hideResizeHandle={invoiceLinesPickerBoundaryKey === 'uomName'}
+                  onResizePointerDown={(event, key) =>
+                    invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
+                  }
+                >
+                  Đơn vị
+                </ResizableTableCell>
+              )}
+              {invoiceProductLinesCols.isColumnVisible('priceUnit') && (
+                <ResizableTableCell
+                  columnKey='priceUnit'
+                  align='right'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Đơn giá'
+                  hideResizeHandle={invoiceLinesPickerBoundaryKey === 'priceUnit'}
+                  onResizePointerDown={(event, key) =>
+                    invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
+                  }
+                >
+                  Đơn giá
+                </ResizableTableCell>
+              )}
+              {invoiceProductLinesCols.isColumnVisible('taxNames') && (
+                <ResizableTableCell
+                  columnKey='taxNames'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Thuế'
+                  hideResizeHandle={invoiceLinesPickerBoundaryKey === 'taxNames'}
+                  onResizePointerDown={(event, key) =>
+                    invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
+                  }
+                >
+                  Thuế
+                </ResizableTableCell>
+              )}
+              {invoiceProductLinesCols.isColumnVisible('priceSubtotal') && (
+                <ResizableTableCell
+                  columnKey='priceSubtotal'
+                  align='right'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Thành tiền (chưa thuế)'
+                  hideResizeHandle={invoiceLinesPickerBoundaryKey === 'priceSubtotal'}
+                  onResizePointerDown={(event, key) =>
+                    invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
+                  }
+                >
+                  Thành tiền (chưa thuế)
+                </ResizableTableCell>
+              )}
+              <ColumnVisibilityPickerCell
+                lockedOptions={[{ key: 'productName', label: 'Sản phẩm / Diễn giải' }]}
+                options={[
+                  { key: 'quantity', label: 'Số lượng' },
+                  { key: 'uomName', label: 'Đơn vị' },
+                  { key: 'priceUnit', label: 'Đơn giá' },
+                  { key: 'taxNames', label: 'Thuế' },
+                  { key: 'priceSubtotal', label: 'Thành tiền (chưa thuế)' }
+                ]}
+                isColumnVisible={invoiceProductLinesCols.isColumnVisible}
+                onToggleColumnVisible={invoiceProductLinesCols.toggleColumnVisible}
+                popoverTextSx={journalTextSx}
+              />
             </TableRow>
           </TableHead>
           <TableBody>
             {invoiceProductLines.map((line, index) => (
               <TableRow key={index}>
                 <TableCell>{line.productName || line.name || '—'}</TableCell>
-                <TableCell align='right'>{fmtInvoiceMoney(line.quantity)}</TableCell>
-                <TableCell>{line.uomName ?? '—'}</TableCell>
-                <TableCell align='right'>{fmtInvoiceMoney(line.priceUnit)}</TableCell>
-                <TableCell>{(line.taxNames ?? []).join(', ') || '—'}</TableCell>
-                <TableCell align='right'>{fmtInvoiceMoney(Math.abs(Number(line.priceSubtotal ?? 0)))}</TableCell>
+                {invoiceProductLinesCols.isColumnVisible('quantity') && (
+                  <TableCell align='right'>{fmtInvoiceMoney(line.quantity)}</TableCell>
+                )}
+                {invoiceProductLinesCols.isColumnVisible('uomName') && (
+                  <TableCell>{line.uomName ?? '—'}</TableCell>
+                )}
+                {invoiceProductLinesCols.isColumnVisible('priceUnit') && (
+                  <TableCell align='right'>{fmtInvoiceMoney(line.priceUnit)}</TableCell>
+                )}
+                {invoiceProductLinesCols.isColumnVisible('taxNames') && (
+                  <TableCell>{(line.taxNames ?? []).join(', ') || '—'}</TableCell>
+                )}
+                {invoiceProductLinesCols.isColumnVisible('priceSubtotal') && (
+                  <TableCell align='right'>{fmtInvoiceMoney(Math.abs(Number(line.priceSubtotal ?? 0)))}</TableCell>
+                )}
+                {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                <TableCell />
               </TableRow>
             ))}
           </TableBody>
@@ -1593,6 +3225,284 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     </Box>
   )
 
+  // VI: Lưới sửa dòng hàng hoá khi hoá đơn/bill ở NHÁP (thay thế bản chỉ đọc ở trên): chọn sản phẩm,
+  //     sửa diễn giải/số lượng/đơn giá/thuế, thêm/xoá dòng — Lưu (đĩa mềm header) hoặc Ghi sổ sẽ gửi
+  //     toàn bộ tập dòng lên BE để tính lại thuế/tổng/dòng công nợ/định giá kho (COGS-152). Số lượng
+  //     tồn vật lý không đổi qua hoá đơn (qua phiếu nhập/xuất) — xem ghi chú dưới lưới.
+  // EN: The product-line editor grid while an invoice/bill is in DRAFT (replacing the read-only version
+  //     above): pick a product, edit label/quantity/unit price/taxes, add/remove lines — Save (header
+  //     floppy) or Post sends the whole line set to the BE to recompute taxes/totals/receivable/stock
+  //     valuation (COGS-152). Physical quantities never move via invoices (pickings own them) — see note.
+  const invoiceEditTabContent = (
+    <Box>
+      <Typography variant='subtitle2' sx={{
+              fontWeight: 600,
+              mt: 0,
+              mb: 1,
+              fontSize: JOURNAL_TEXT_FONT_SIZE,
+              fontFamily:
+                JOURNAL_TEXT_FONT_FAMILY
+            }}>
+        Dòng hàng hoá
+      </Typography>
+      <Table size='small' sx={invoiceTableSx}>
+        <TableHead>
+          <TableRow>
+            <TableCell>Sản phẩm</TableCell>
+            <TableCell>Diễn giải</TableCell>
+            <TableCell align='right'>Số lượng</TableCell>
+            <TableCell align='right'>Đơn giá</TableCell>
+            <TableCell>Thuế</TableCell>
+            <TableCell align='right'>Thành tiền (dự kiến)</TableCell>
+            <TableCell />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {invoiceEditLines.map(line => {
+            const lineGross = (Number(line.quantity) || 0) * (Number(line.priceUnit) || 0)
+
+            return (
+              <TableRow key={line.key}>
+                <TableCell sx={{ minWidth: 200 }}>
+                  <FormControl fullWidth size='small'>
+                    <Select
+                      value={line.productId}
+                      displayEmpty
+                      disabled={acting}
+                      MenuProps={journalSelectMenuProps}
+                      inputProps={{ 'aria-label': 'Sản phẩm trên dòng hoá đơn' }}
+                      sx={journalTextSx}
+                      onChange={event => {
+                        const productId = String(event.target.value)
+                        const product = invoiceProducts.find(option => String(option.id) === productId)
+                        const changedProduct = line.productId !== productId
+
+                        // VI: Đổi sản phẩm thì đặt lại diễn giải theo tên sản phẩm mới + tự điền như form
+                        //     hoá đơn Odoo: INV điền giá bán niêm yết; BILL để trống giá cho BE resolve
+                        //     giá nhà cung cấp/giá chuẩn khi lưu. Thuế đã gán trên sản phẩm tải từ
+                        //     GET /api/config/products/{id}/taxes (bán cho INV, mua cho BILL qua
+                        //     customerTaxIds/supplierTaxIds) — tải lỗi thì giữ taxIds null để BE tự điền.
+                        // EN: Changing product resets the label to the new product name and auto-fills
+                        //     like the Odoo invoice form: INV gets the list sale price; BILL leaves the
+                        //     price blank for BE supplier/standard resolution on save. Product-assigned
+                        //     taxes load from GET /api/config/products/{id}/taxes (sale for INV, purchase
+                        //     for BILL) — a load failure keeps taxIds null so the BE auto-fills instead.
+                        updateInvoiceEditLine(line.key, {
+                          productId,
+                          ...(changedProduct && product
+                            ? {
+                                name: product.name ?? product.display_name ?? '',
+                                taxIds: null,
+                                ...(isCustomerInvoice && product.list_price != null
+                                  ? { priceUnit: String(product.list_price) }
+                                  : isVendorBill
+                                    ? { priceUnit: '' }
+                                    : {})
+                              }
+                            : product && !line.name
+                              ? { name: product.name ?? product.display_name ?? '' }
+                              : {})
+                        })
+
+                        if (changedProduct && productId) {
+                          void (async () => {
+                            try {
+                              const res = await fetch(`${erpUrl}/api/config/products/${productId}/taxes`, {
+                                method: 'GET',
+                                headers: { 'Content-Type': 'application/json' }
+                              })
+
+                              if (!res.ok) return
+
+                              const json = await res.json().catch(() => null)
+
+                              if (json?.success === false) return
+
+                              const taxIds = (isCustomerInvoice
+                                ? json?.data?.customerTaxIds
+                                : json?.data?.supplierTaxIds) as number[] | undefined
+
+                              if (Array.isArray(taxIds)) {
+                                updateInvoiceEditLine(line.key, { taxIds })
+                              }
+                            } catch {
+                              // VI: Lỗi nguồn phụ không chặn — taxIds null để BE tự điền khi lưu.
+                              // EN: Auxiliary-source failure never blocks — taxIds stays null for BE auto-fill.
+                            }
+                          })()
+                        }
+                      }}
+                    >
+                      <MenuItem value='' disabled>
+                        Chọn sản phẩm…
+                      </MenuItem>
+                      {invoiceProducts.map(option => (
+                        <MenuItem key={option.id} value={String(option.id)}>
+                          {option.name ?? option.display_name ?? `#${option.id}`}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </TableCell>
+                <TableCell sx={{ minWidth: 160 }}>
+                  <TextField
+                    size='small'
+                    fullWidth
+                    value={line.name}
+                    disabled={acting}
+                    inputProps={{ 'aria-label': 'Diễn giải dòng hoá đơn' }}
+                    sx={{ '& .MuiInputBase-input': journalTextSx }}
+                    onChange={event => updateInvoiceEditLine(line.key, { name: event.target.value })}
+                  />
+                </TableCell>
+                <TableCell align='right' sx={{ minWidth: 100 }}>
+                  <TextField
+                    size='small'
+                    type='number'
+                    value={line.quantity}
+                    disabled={acting}
+                    inputProps={{ 'aria-label': 'Số lượng dòng hoá đơn', min: 0, step: 'any' }}
+                    sx={{ '& .MuiInputBase-input': { ...journalTextSx, textAlign: 'right' } }}
+                    onChange={event => updateInvoiceEditLine(line.key, { quantity: event.target.value })}
+                  />
+                </TableCell>
+                <TableCell align='right' sx={{ minWidth: 140 }}>
+                  <TextField
+                    size='small'
+                    type='number'
+                    value={line.priceUnit}
+                    disabled={acting}
+                    placeholder={isVendorBill ? 'Giá NCC/giá chuẩn khi lưu' : undefined}
+                    inputProps={{ 'aria-label': 'Đơn giá dòng hoá đơn', min: 0, step: 'any' }}
+                    sx={{ '& .MuiInputBase-input': { ...journalTextSx, textAlign: 'right' } }}
+                    onChange={event => updateInvoiceEditLine(line.key, { priceUnit: event.target.value })}
+                  />
+                </TableCell>
+                <TableCell sx={{ minWidth: 180 }}>
+                  <FormControl fullWidth size='small'>
+                    <Select
+                      multiple
+                      value={line.taxIds ?? []}
+                      disabled={acting}
+                      MenuProps={journalSelectMenuProps}
+                      inputProps={{ 'aria-label': 'Thuế áp dụng trên dòng hoá đơn' }}
+                      sx={journalTextSx}
+                      renderValue={selected =>
+                        selected
+                          .map(id => {
+                            const tax = invoiceTaxes.find(option => option.id === id)
+
+                            return tax?.name ?? tax?.display_name ?? `#${id}`
+                          })
+                          .join(', ')
+                      }
+                      onChange={event =>
+                        updateInvoiceEditLine(line.key, {
+                          taxIds: (typeof event.target.value === 'string'
+                            ? event.target.value.split(',').filter(Boolean).map(Number)
+                            : (event.target.value as number[])) ?? []
+                        })
+                      }
+                    >
+                      {invoiceLineTaxOptions.map(option => (
+                        <MenuItem key={option.id} value={option.id}>
+                          {option.name ?? option.display_name ?? `#${option.id}`}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </TableCell>
+                <TableCell align='right'>{fmtInvoiceMoney(lineGross)}</TableCell>
+                <TableCell align='right'>
+                  <Tooltip title='Xoá dòng hàng hoá' slotProps={journalTooltipSlotProps}>
+                    <span>
+                      <IconButton
+                        size='small'
+                        disabled={acting}
+                        aria-label='Xoá dòng hàng hoá'
+                        onClick={() => removeInvoiceEditLine(line.key)}
+                        sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
+                      >
+                        <i className='tabler-trash' />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </TableCell>
+              </TableRow>
+            )
+          })}
+          {invoiceEditLines.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={7}>
+                <Typography variant='body2' sx={{ color: 'text.secondary', ...journalTextSx }}>
+                  Chưa có dòng hàng hoá — bấm Thêm dòng để thêm sản phẩm.
+                </Typography>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      <Button
+        size='small'
+        variant='outlined'
+        startIcon={<i className='tabler-plus' />}
+        disabled={acting}
+        onClick={addInvoiceEditLine}
+        sx={{ ...journalTextSx, mt: 1 }}
+      >
+        Thêm dòng
+      </Button>
+      <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1, ...journalTextSx }}>
+        Bấm Lưu (đĩa mềm) hoặc Ghi sổ để hệ thống tính lại thuế, tổng tiền, dòng công nợ và định giá kho
+        (COGS/152) theo các dòng trên. Số lượng tồn kho vật lý chỉ thay đổi qua phiếu nhập/xuất kho.
+      </Typography>
+
+      {/* VI: Khối tổng cộng dự kiến khi đang sửa (BE chốt số chính thức khi lưu/ghi sổ).
+          EN: Preview totals while editing (the BE finalizes figures on save/post). */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
+        <Box sx={{ minWidth: 320 }}>
+          {[
+            { label: 'Số tiền trước thuế (dự kiến):', value: fmtInvoiceMoney(invoicePreviewTotals.untaxed) },
+            { label: 'Thuế (dự kiến):', value: fmtInvoiceMoney(invoicePreviewTotals.tax) },
+            {
+              label: 'Tổng cộng (dự kiến)',
+              value: fmtInvoiceMoney(invoicePreviewTotals.untaxed + invoicePreviewTotals.tax),
+              bold: true
+            }
+          ].map(row => (
+            <Box
+              key={row.label}
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 4,
+                py: 0.5,
+                fontWeight: row.bold ? 700 : 400
+              }}
+            >
+              <Typography variant='body2' sx={{
+                  fontWeight: row.bold ? 700 : 400,
+                  fontSize: JOURNAL_TEXT_FONT_SIZE,
+                  fontFamily:
+                    JOURNAL_TEXT_FONT_FAMILY
+                }}>
+                {row.label}
+              </Typography>
+              <Typography variant='body2' sx={{
+                  fontWeight: row.bold ? 700 : 400,
+                  fontSize: JOURNAL_TEXT_FONT_SIZE,
+                  fontFamily:
+                    JOURNAL_TEXT_FONT_FAMILY
+                }}>
+                {row.value}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </Box>
+    </Box>
+  )
+
   const linesTabContent = (
     <Box>
       <TableContainer sx={{ overflowX: 'auto' }}>
@@ -1603,11 +3513,34 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             //     nhất như các trang danh sách.
             // EN: Table cells use this detail page's single font standard (system-sans, 0.85rem) and the
             //     strongest text color like the list pages.
+            tableLayout: 'fixed',
+            width: '100%',
+
+            // VI: Nét chấm mịn dọc phân cách từng cột như lưới Chấm công, màu nhạt hơn đường kẻ dòng mặc định
+            //     (divider alpha 0.12; chấm dùng 0.08): borderCollapse separate để viền chấm hiển thị đúng như
+            //     khai báo. Ngoại lệ cột đứng ngay trước cột nút "Chọn cột hiển thị" (ô cuối bảng — cột Thao tác
+            //     khi sửa được, cột số tiền cuối cùng khi chỉ đọc) không có nét chấm ở ranh giới này; selector
+            //     loại trừ ô áp chót đang render nên tự thích ứng theo cột đang hiện. Gạch ngang trên cùng đúng
+            //     định dạng đường kẻ dòng (1px solid divider); hai đầu trái/phải không đóng bằng gạch dọc.
+            // EN: Fine dotted vertical separators between columns like the attendance grid, in a color lighter
+            //     than the default row lines (divider alpha 0.12; dots use 0.08): borderCollapse separate so the
+            //     dotted borders render as declared. Exception: the column right before the "Choose displayed
+            //     columns" button column (the table's last cell — the Actions column when editable, otherwise the
+            //     last amount column) gets no dotted line at that boundary; the selector excludes the rendered
+            //     penultimate cell so it adapts to the currently visible columns. The top rule matches the
+            //     row-line format (1px solid divider); neither end is closed with a vertical rule.
+            borderCollapse: 'separate',
+            borderSpacing: 0,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+              borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+            },
             '& .MuiTableCell-root': {
               fontSize: JOURNAL_TEXT_FONT_SIZE,
               fontFamily:
                 JOURNAL_TEXT_FONT_FAMILY,
               color: theme.palette.mode === 'light' ? '#000000' : '#ffffff',
+              overflow: 'hidden',
 
               // VI: Đệm dọc ô thu nhỏ để các điều khiển không viền trong dòng vừa gọn, dòng bảng không bị cao.
               // EN: Reduced cell padding so the borderless in-row controls fit compactly and rows stay short.
@@ -1623,78 +3556,104 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             }
           })}
         >
+          {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+          <colgroup>
+            {[...visibleLinesKeys].map(key => (
+              <col
+                key={key}
+                style={{ width: `${linesColumnWidths.getColumnPercent(key, [...visibleLinesKeys, 'picker'])}%` }}
+              />
+            ))}
+            <col style={{ width: 48 }} />
+          </colgroup>
           <TableHead>
             <TableRow>
-              <TableCell>Tài khoản</TableCell>
-              {visibleLineColumns.name && <TableCell>Diễn giải</TableCell>}
-              {visibleLineColumns.partner && <TableCell>Đối tác</TableCell>}
-              {visibleLineColumns.dateMaturity && <TableCell>Ngày đến hạn</TableCell>}
-              {visibleLineColumns.debit && <TableCell align='right'>Nợ</TableCell>}
-              {visibleLineColumns.credit && <TableCell align='right'>Có</TableCell>}
-              {!isReadonly && <TableCell align='center'>Thao tác</TableCell>}
-              {/* VI: Nút chọn cột hiển thị nằm ngay trên dòng tiêu đề của bảng (ô cuối hàng) để tiết kiệm một hàng
-                  riêng phía trên bảng; mở popover checkbox thêm/bớt cột (Tài khoản luôn hiện; ẩn cột chỉ ẩn hiển
-                  thị — dữ liệu vẫn gửi khi lưu).
-                  EN: The column-picker button sits right on the table's header row (last cell) instead of a separate
-                  row above the table, acting vertical space; it opens the checkbox popover to add/remove columns
-                  (Account always shown; hiding only hides — data still sends on save). */}
-              <TableCell align='right' sx={{ width: 48 }}>
-                <Tooltip title='Chọn cột hiển thị' slotProps={journalTooltipSlotProps}>
-                  <IconButton
-                    size='small'
-                    aria-label='Chọn cột hiển thị'
-                    aria-haspopup='true'
-                    aria-expanded={columnPickerAnchorEl ? true : undefined}
-                    onClick={event => setColumnPickerAnchorEl(event.currentTarget)}
-                    sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-                  >
-                    <i className='tabler-layout-columns' />
-                  </IconButton>
-                </Tooltip>
-                <Popover
-                  open={Boolean(columnPickerAnchorEl)}
-                  anchorEl={columnPickerAnchorEl}
-                  onClose={() => setColumnPickerAnchorEl(null)}
-                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                  transitionDuration={0}
-                  sx={{ '& .MuiTypography-root, & .MuiFormControlLabel-label': journalTextSx }}
+              <ResizableTableCell
+                columnKey='account'
+                resizeAriaLabel='Kéo để thay đổi độ rộng cột Tài khoản'
+                hideResizeHandle={linesPickerBoundaryKey === 'account'}
+                onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
+              >
+                Tài khoản
+              </ResizableTableCell>
+              {visibleLineColumns.name && (
+                <ResizableTableCell
+                  columnKey='name'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Diễn giải'
+                  hideResizeHandle={linesPickerBoundaryKey === 'name'}
+                  onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >
-                  <Box sx={{ p: 2, minWidth: 220 }}>
-                    <Typography variant='subtitle2' sx={{ mb: 1 }}>
-                      Cột hiển thị
-                    </Typography>
-                    <Box>
-                      <FormControlLabel control={<Checkbox checked disabled size='small' />} label='Tài khoản' />
-                    </Box>
-                    {lineColumnOptions.map(option => (
-                      <Box key={option.key}>
-                        <FormControlLabel
-                          control={
-                            <Checkbox
-                              size='small'
-                              checked={visibleLineColumns[option.key]}
-                              onChange={event =>
-                                setVisibleLineColumns(prev => {
-                                  const next = { ...prev }
-
-                                  next[option.key] = event.target.checked
-
-                                  return next
-                                })
-                              }
-                            />
-                          }
-                          label={option.label}
-                        />
-                      </Box>
-                    ))}
-                    <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-                      Tài khoản luôn hiển thị. Ẩn cột không xoá dữ liệu của cột đó khi lưu.
-                    </Typography>
-                  </Box>
-                </Popover>
-              </TableCell>
+                  Diễn giải
+                </ResizableTableCell>
+              )}
+              {visibleLineColumns.partner && (
+                <ResizableTableCell
+                  columnKey='partner'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Đối tác'
+                  hideResizeHandle={linesPickerBoundaryKey === 'partner'}
+                  onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
+                >
+                  Đối tác
+                </ResizableTableCell>
+              )}
+              {visibleLineColumns.dateMaturity && (
+                <ResizableTableCell
+                  columnKey='dateMaturity'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày đến hạn'
+                  hideResizeHandle={linesPickerBoundaryKey === 'dateMaturity'}
+                  onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
+                >
+                  Ngày đến hạn
+                </ResizableTableCell>
+              )}
+              {visibleLineColumns.debit && (
+                <ResizableTableCell
+                  columnKey='debit'
+                  align='right'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Nợ'
+                  hideResizeHandle={linesPickerBoundaryKey === 'debit'}
+                  onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
+                >
+                  Nợ
+                </ResizableTableCell>
+              )}
+              {visibleLineColumns.credit && (
+                <ResizableTableCell
+                  columnKey='credit'
+                  align='right'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Có'
+                  hideResizeHandle={linesPickerBoundaryKey === 'credit'}
+                  onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
+                >
+                  Có
+                </ResizableTableCell>
+              )}
+              {!isReadonly && (
+                <ResizableTableCell
+                  columnKey='actions'
+                  align='center'
+                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Thao tác'
+                  hideResizeHandle={linesPickerBoundaryKey === 'actions'}
+                  onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
+                >
+                  Thao tác
+                </ResizableTableCell>
+              )}
+              {/* VI: Nút chọn cột hiển thị dùng chung nằm ngay trên dòng tiêu đề của bảng (ô cuối hàng) để tiết kiệm
+                  một hàng riêng phía trên bảng; mở popover checkbox thêm/bớt cột (Tài khoản luôn hiện — hiện dạng
+                  đã tick không tắt được trong popover, không kèm dòng mô tả).
+                  EN: The shared column-picker button sits right on the table's header row (last cell) instead of a
+                  separate row above the table; it opens the checkbox popover to add/remove columns (Account always
+                  shown — ticked and non-toggleable in the popover, with no description line). */}
+              <ColumnVisibilityPickerCell
+                lockedOptions={[{ key: 'account', label: 'Tài khoản' }]}
+                options={lineColumnOptions}
+                isColumnVisible={key => visibleLineColumns[key as keyof typeof visibleLineColumns]}
+                onToggleColumnVisible={(key, visible) =>
+                  setVisibleLineColumns(prev => ({ ...prev, [key]: visible }))
+                }
+                popoverTextSx={journalTextSx}
+              />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -1859,11 +3818,19 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       </TableContainer>
 
       {/* VI: Dòng kiểm tra cân bằng suy trực tiếp từ các dòng đang sửa (điều kiện lưu của BE thu nhỏ lại cho người dùng thấy ngay).
-          EN: Live balance check derived from the lines being edited (the BE save rules shrunk into immediate feedback). */}
+          Màu chữ giữ kiểu chữ thường; độ sáng màu theme sau khi hạ xuống ~70% được tăng thêm 35% (lên ~95% màu gốc, darken 0.055)
+          cho cả hai trạng thái theo yêu cầu người dùng.
+          EN: Live balance check derived from the lines being edited (the BE save rules shrunk into immediate feedback).
+          The text keeps the regular weight; after being lowered to ~70%, the theme color's brightness is raised by a further 35%
+          (to ~95% of the original, darken 0.055) for both states, as requested. */}
       {lines.length > 0 && (
         <Typography
           variant='body2'
-          sx={{ mt: 2, color: balanced ? 'success.main' : 'error.main', ...journalTextSx }}
+          sx={{
+            mt: 2,
+            color: balanced ? darken(theme.palette.success.main, 0.055) : darken(theme.palette.error.main, 0.055),
+            ...journalTextSx
+          }}
         >
           {balanced
             ? `Cân bằng: Tổng Nợ = Tổng Có = ${formatMoney(totalDebit)}.`
@@ -2037,6 +4004,69 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               </span>
             </Tooltip>
           )}
+          {isInvoiceDraftEditable && (
+
+            /* VI: Nút Lưu dòng hoá đơn dạng đĩa mềm (cùng định dạng các nút header khác) — chỉ hiện khi
+                INV/BILL ở nháp; khóa khi chưa sửa dòng nào (chưa dirty) để tránh lưu thừa. Bấm vào gửi
+                toàn bộ tập dòng lên BE (PUT /api/invoices/{id}/lines), BE tính lại thuế/tổng/COGS-152.
+                EN: Save-invoice-lines floppy (same header-button formatting) — shown only for draft
+                INV/BILL; disabled until a line changes (not dirty) to avoid redundant saves. Sends the
+                whole line set to the BE (PUT /api/invoices/{id}/lines), which recomputes taxes/totals/COGS-152. */
+            <Tooltip title='Lưu dòng hoá đơn' slotProps={journalTooltipSlotProps}>
+              <span>
+                <IconButton
+                  onClick={() => void saveInvoiceLines()}
+                  disabled={acting || !invoiceLinesDirty}
+                  aria-label='Lưu dòng hoá đơn'
+                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                >
+                  {acting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+          {isInvoice && record?.state === 'posted' && Number(record.amountResidual ?? 0) > 0 && (
+
+            /* VI: Nút Thanh toán (tiền mặt) — chỉ hoá đơn đã ghi sổ còn nợ: đưa thẳng sang form tạo
+                chứng từ thanh toán của đúng hoá đơn này ở Chứng từ thanh toán (tự chọn sẵn hoá đơn,
+                số tiền điền bằng còn nợ), mirror nút Thanh toán trên chi tiết phiếu lương.
+                EN: Pay button (cash) — posted invoices still owing only: straight to the payment-create
+                form for this exact invoice (pre-selected, amount = still owing), mirroring the payslip
+                detail's Pay button. */
+            <Tooltip title='Thanh toán' slotProps={journalTooltipSlotProps}>
+              <span>
+                <IconButton
+                  onClick={() => router.push(`${localePrefix}/accounting/customer-payments/create?invoiceId=${record.id}`)}
+                  disabled={acting}
+                  aria-label='Thanh toán hoá đơn này'
+                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                >
+                  <i className='tabler-cash' />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+          {isInvoice && record?.state === 'posted' && Number(record.amountResidual ?? 0) > 0 && hasInvoiceReconcileCandidate && (
+
+            /* VI: Nút Đối soát (mắt xích) — chỉ khi BE có cặp ứng viên (payment cũ đã liên kết đủ điều
+                kiện, điển hình payment bị gỡ đối soát khi hoá đơn đưa về nháp rồi ghi sổ lại): mở màn
+                Đối soát đã lọc sẵn theo hoá đơn này, mirror nút Đối soát trên chi tiết phiếu lương.
+                EN: Reconcile button (link) — only when the BE has a candidate pair (an eligible linked
+                old payment, typically one unreconciled by the invoice's reset-to-draft + re-post):
+                opens the Reconciliation screen pre-filtered to this invoice, mirroring the payslip button. */
+            <Tooltip title='Đối soát với thanh toán cũ' slotProps={journalTooltipSlotProps}>
+              <span>
+                <IconButton
+                  onClick={() => router.push(`${localePrefix}/accounting/reconcile?invoiceId=${record.id}`)}
+                  disabled={acting}
+                  aria-label='Đối soát hoá đơn này với thanh toán cũ'
+                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                >
+                  <i className='tabler-link' />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
           {!isCreate && record?.state === 'draft' && (
 
             /* VI: Nút Ghi sổ dạng icon ổ khoá cùng định dạng nút Lưu trước đây (IconButton viền divider, nền trong
@@ -2130,6 +4160,18 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         </Typography>
       )}
 
+      {/* VI: Hoá đơn/bill nháp sửa được dòng hàng hoá: nói rõ đường đi (sửa ở tab Chi tiết hoá đơn,
+          Lưu/Ghi sổ tính lại toàn bộ) ngay dưới header ở mọi tab như dòng cảnh báo của bút toán tay.
+          EN: Draft invoice/bill lines are editable: states the path (edit on the Invoice-details tab;
+          Save/Post recomputes everything) right under the header on every tab, like the manual-entry warning. */}
+      {isInvoiceDraftEditable && (
+        <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2, ...journalTextSx }}>
+          Hoá đơn/bill nháp: sửa, thêm hoặc xoá dòng hàng hoá ở tab Chi tiết hoá đơn rồi bấm Lưu hoặc Ghi sổ —
+          hệ thống tính lại thuế, tổng tiền, dòng công nợ và định giá kho (COGS/152). Đưa về nháp từ trạng thái đã
+          ghi sổ sẽ gỡ đối soát với các chứng từ thanh toán liên quan (chứng từ thanh toán giữ nguyên).
+        </Typography>
+      )}
+
       {/* VI: Lý do lưu bị chặn/thất bại hiện ngay dưới header để thấy ở mọi tab, vẫn không dùng Alert; tự xóa khi
           lưu thành công (applyRecord) hoặc ở lần lưu tiếp theo.
           EN: Reason a save was blocked/failed shown right under the header so every tab sees it, still no Alert;
@@ -2138,6 +4180,22 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         <Typography variant='body2' sx={{ color: 'error.main', mt: 2, ...journalTextSx }}>
           {saveError}
         </Typography>
+      )}
+
+      {/* VI: Cảnh báo chênh lệch lượng hoá đơn so với đơn gốc và phiếu nhập/xuất (BE suy lúc đọc, bổ sung
+          2026-12-23 — ERP tự thêm, Odoo không có cảnh báo này): dòng chữ cam dưới header ở mọi tab như dòng
+          lỗi lưu, không dùng Alert và không chặn Ghi sổ. Hoá đơn không đổi tồn kho trong mọi trường hợp.
+          EN: Invoice-vs-origin/picking quantity warnings (BE-derived at read time, added 2026-12-23 — an ERP
+          addition, Odoo has no such warning): warning-coloured lines under the header on every tab like the
+          save-error line, no Alert and never blocking Post. Invoices never change stock quantities. */}
+      {(record?.quantityWarnings ?? []).length > 0 && (
+        <Box sx={{ mt: 2 }}>
+          {(record?.quantityWarnings ?? []).map((warning, index) => (
+            <Typography key={`${warning.code ?? 'qty-warning'}-${index}`} variant='body2' sx={{ color: 'warning.main', ...journalTextSx }}>
+              {warning.message ?? 'Chênh lệch số lượng hoá đơn so với đơn/phiếu kho.'}
+            </Typography>
+          ))}
+        </Box>
       )}
 
       {/* VI: Không dùng Alert thông báo trên trang này (theo yêu cầu): phản hồi nằm ở wordmark trạng thái trên dòng
@@ -2180,7 +4238,10 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                         value: 'invoice',
                         label: 'Chi tiết hoá đơn',
                         icon: 'tabler-file-text',
-                        content: invoiceTabContent
+
+                        // VI: Hoá đơn nháp hiện lưới sửa dòng; các trạng thái khác giữ bản chỉ đọc.
+                        // EN: Draft invoices show the line editor; other states keep the read-only view.
+                        content: isInvoiceDraftEditable ? invoiceEditTabContent : invoiceTabContent
                       }
                     ]
                   : []),
@@ -2202,6 +4263,20 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             Sau khi đưa về nháp sẽ sửa được bút toán; muốn xóa phải hủy bút toán trước rồi mới xóa được. Số chứng
             từ đã cấp được giữ nguyên và dùng lại khi ghi sổ lần sau nếu BE cho phép.
           </Typography>
+          {isInvoice && record?.state === 'posted' && (
+
+            // VI: Riêng INV/BILL đã ghi sổ (mirror phiếu lương): đối soát với chứng từ thanh toán bị gỡ
+            //     trước khi về nháp, chứng từ thanh toán giữ nguyên để dùng lại (đối soát tay nút Đối soát
+            //     hoặc tạo thanh toán mới) sau khi ghi sổ lại.
+            // EN: Posted INV/BILL only (mirroring payslips): payment reconciliations are removed before
+            //     drafting; the payment documents stay for reuse (the Reconcile button or a new payment)
+            //     once the invoice re-posts.
+            <Typography variant='body2' sx={{ mt: 2, color: 'warning.main' }}>
+              Riêng hoá đơn/bill đã ghi sổ: đối soát với các chứng từ thanh toán liên quan sẽ bị gỡ khi đưa về
+              nháp (chứng từ thanh toán giữ nguyên, hiện đã gỡ đối soát ở trang Chứng từ thanh toán). Sau khi ghi
+              sổ lại, dùng nút Đối soát để đối soát với thanh toán cũ nếu phù hợp, hoặc tạo chứng từ thanh toán mới.
+            </Typography>
+          )}
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setResetDialogOpen(false)} disabled={acting}>

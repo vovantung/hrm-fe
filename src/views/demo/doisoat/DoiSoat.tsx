@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react'
 
 // MUI Imports
+import { useSearchParams } from 'next/navigation'
+
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -33,6 +35,9 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 
+// Component Imports
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
+
 // VI: Một dòng còn mở từ BE (GET /api/payments/reconcile/open-items): dòng phải thu/phải trả đã ghi sổ còn
 //     residual suy từ balance trừ partial đã tồn tại.
 // EN: One open item from the BE (GET /api/payments/reconcile/open-items): a posted receivable/payable line
@@ -53,6 +58,15 @@ type OpenItemType = {
   credit?: number | string | null
   amountResidual?: number | string | null
   dateMaturity?: string | null
+
+  // VI: Cờ liên kết lương do BE suy ở open-items (2026-12-22): dòng thuộc bút toán lương có phiếu →
+  //     payrollPayslipId; dòng của chứng từ thanh toán liên kết tới bút toán lương nào →
+  //     linkedPayrollEntryId. Dùng để mở ngoại lệ đối tác cho cặp thanh toán lương ↔ phiếu lương.
+  // EN: Payroll-link flags derived by the BE on open-items (2026-12-22): line on a payroll entry that
+  //     has a payslip → payrollPayslipId; line of a payment linked to a payroll entry →
+  //     linkedPayrollEntryId. They open the partner exception for payroll-payment ↔ payslip pairs.
+  payrollPayslipId?: number | null
+  linkedPayrollEntryId?: number | null
 }
 
 // VI: Định dạng tiền vi-VN tối đa 2 chữ số thập phân (BE trả BigDecimal dạng số).
@@ -80,7 +94,8 @@ const formatDate = (value?: string | null) => {
 /**
  * VI: Màn hình Đối soát — liệt kê các dòng phải thu/phải trả còn mở và cho người dùng đối soát tay hai dòng
  *     (một Nợ, một Có, cùng tài khoản công nợ + đối tác) bằng thao tác chủ động duy nhất: bấm Đối soát →
- *     xác nhận → BE tạo partial = min(residual hai phía) rồi đồng bộ trạng thái thanh toán cho cả hai chứng từ.
+ *     xác nhận → BE tạo partial = min(residual hai phía) (phía thanh toán vượt phía hoá đơn bị chặn cả ở FE
+ *     lẫn BE) rồi đồng bộ trạng thái thanh toán cho cả hai chứng từ.
  *     Hệ thống không bao giờ tự đối soát khi ghi sổ/sửa bút toán — màn hình này là đường chủ động đó phía FE
  *     (tương ứng thao tác reconcile trên danh sách dòng của Odoo; luồng thanh toán/sao kê vẫn dùng các endpoint riêng).
  * EN: Reconciliation screen — lists open receivable/payable lines and lets the user manually reconcile two
@@ -94,6 +109,10 @@ const DoiSoat = () => {
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
+  // VI: Ẩn/hiện cột chỉ ẩn hiển thị — dữ liệu state nguyên vẹn, không persist (không lưu lựa chọn).
+  // EN: Column show/hide only hides display — state data stays intact, nothing is persisted.
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
+
   const [items, setItems] = useState<OpenItemType[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -104,13 +123,109 @@ const DoiSoat = () => {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [acting, setActing] = useState(false)
 
+  // VI: Vào từ nút Đối soát trên chi tiết phiếu lương (?payslipId=): tự gắn điều kiện lọc của phiếu đó lên
+  //     ô tìm kiếm (hiện tên phiếu trên textbox) và tải chế độ ứng viên ở BE (open-items?payslipId= chỉ
+  //     trả dòng phải trả của SLR + dòng Nợ của payment cũ khớp nhất đủ điều kiện — hai dòng phù hợp nhất).
+  //     Người dùng sửa ô tìm kiếm thì thoát chế độ theo phiếu và tìm theo chữ đã gõ như thường lệ.
+  // EN: Entered from the Reconcile button on the payslip detail (?payslipId=): this slip's filter is preset
+  //     on the search box (its name shows on the textbox) and the BE candidate mode loads (open-items?
+  //     payslipId= returns only the SLR payable line + the first eligible old payment's debit line — the
+  //     two best-matching lines). Editing the search box exits slip mode back to normal text search.
+  const searchParams = useSearchParams()
+  const payslipIdParam = searchParams.get('payslipId')
+
+  const payslipContextId =
+    payslipIdParam && /^\d+$/.test(payslipIdParam) ? Number(payslipIdParam) : null
+
+  const [payslipContextCleared, setPayslipContextCleared] = useState(false)
+  const activePayslipId = payslipContextCleared ? null : payslipContextId
+
+  // VI: Vào từ nút Đối soát trên chi tiết INV/BILL (?invoiceId=): mirror chế độ phiếu lương ở trên —
+  //     BE trả chế độ ứng viên của hoá đơn đó (dòng kỳ hạn còn mở + dòng công nợ của payment cũ đã
+  //     liên kết khớp nhất, điển hình payment bị gỡ đối soát khi hoá đơn đưa về nháp rồi ghi sổ lại).
+  // EN: Entered from the Reconcile button on an INV/BILL detail (?invoiceId=): mirrors the payslip
+  //     mode above — the BE returns that invoice's candidate mode (open payment-term lines + the
+  //     best-matching linked old payment's receivable/payable lines, typically a payment unreconciled
+  //     when the invoice was reset to draft and re-posted).
+  const invoiceIdParam = searchParams.get('invoiceId')
+
+  const invoiceContextId =
+    invoiceIdParam && /^\d+$/.test(invoiceIdParam) ? Number(invoiceIdParam) : null
+
+  const [invoiceContextCleared, setInvoiceContextCleared] = useState(false)
+  const activeInvoiceId = invoiceContextCleared ? null : invoiceContextId
+
+  useEffect(() => {
+    if (!invoiceContextId) return
+
+    let cancelled = false
+
+    ;(async () => {
+      let label = `Hoá đơn #${invoiceContextId}`
+
+      try {
+        const res = await fetch(`${erpUrl}/acc/journal-entries/${invoiceContextId}`, { method: 'GET' })
+
+        if (res.ok) {
+          const json = await res.json().catch(() => null)
+          const moveName = json?.data?.name
+
+          if (moveName) label = String(moveName)
+        }
+      } catch {
+        // VI: Không đọc được tên hoá đơn thì textbox hiện mã hoá đơn thay thế — lọc theo invoiceId vẫn chạy.
+        // EN: If the invoice name cannot load the textbox shows its id instead — the invoiceId filter still runs.
+      }
+
+      if (!cancelled) setSearchText(label)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invoiceContextId])
+
+  useEffect(() => {
+    if (!payslipContextId) return
+
+    let cancelled = false
+
+    ;(async () => {
+      let label = `Phiếu lương #${payslipContextId}`
+
+      try {
+        const res = await fetch(`${erpUrl}/hrm/hr/payslips/${payslipContextId}`, { method: 'GET' })
+
+        if (res.ok) {
+          const json = await res.json().catch(() => null)
+          const payslipName = json?.payslip?.name ?? json?.data?.payslip?.name
+
+          if (payslipName) label = String(payslipName)
+        }
+      } catch {
+        // VI: Không đọc được tên phiếu thì textbox hiện mã phiếu thay thế — lọc theo payslipId vẫn chạy.
+        // EN: If the slip name cannot load the textbox shows its id instead — the payslipId filter still runs.
+      }
+
+      if (!cancelled) setSearchText(label)
+    })()
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payslipContextId])
+
   const loadData = async (query: string) => {
     setLoading(true)
 
     try {
       const params = new URLSearchParams({ limit: '200', offset: '0' })
 
-      if (query.trim()) params.set('q', query.trim())
+      if (activePayslipId != null) params.set('payslipId', String(activePayslipId))
+      else if (activeInvoiceId != null) params.set('invoiceId', String(activeInvoiceId))
+      else if (query.trim()) params.set('q', query.trim())
 
       const res = await fetch(`${erpUrl}/api/payments/reconcile/open-items?${params.toString()}`, {
         method: 'GET',
@@ -144,7 +259,7 @@ const DoiSoat = () => {
 
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText])
+  }, [searchText, activePayslipId, activeInvoiceId])
 
   const toggleSelected = (lineId: number) => {
     setSelectedIds(prev => (prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]))
@@ -153,11 +268,35 @@ const DoiSoat = () => {
   const selectedItems = items.filter(item => selectedIds.includes(item.lineId))
 
   // VI: Kiểm tra cặp dòng được chọn ngay phía FE (BE kiểm lại toàn bộ khi gọi): đúng 2 dòng, một bên Nợ một
-  //     bên Có, cùng tài khoản công nợ, cùng đối tác, khác chứng từ. Số đối soát preview = min(còn nợ hai phía).
+  //     bên Có, cùng tài khoản công nợ, cùng đối tác, khác chứng từ; phía thanh toán (dòng không thuộc
+  //     hoá đơn/bill/refund) không được vượt còn nợ của phía hoá đơn (đối soát tay chặn số tiền vượt —
+  //     quyết định 2026-12-21, BE kiểm lại ở assertPaymentSideDoesNotExceedInvoiceSide). Số đối soát
+  //     preview = min(còn nợ hai phía) khi hợp lệ. Ngoại lệ đối tác (2026-12-22): cặp thanh toán lương ↔
+  //     phiếu lương đã liên kết (một phía payrollPayslipId, phía còn lại linkedPayrollEntryId chính xác
+  //     vào chứng từ đó) được qua rào vì dòng 334* của phiếu thường không mang đối tác từng dòng.
   // EN: Pair validation right on the FE (the BE re-checks everything): exactly 2 lines, one debit side, same
-  //     payable/receivable account, same partner, different documents. Preview amount = min(both residuals).
+  //     payable/receivable account, same partner, different documents; the payment side (the line not on an
+  //     invoice/bill/refund) must not exceed the invoice side's residual (manual reconciliation blocks
+  //     over-amounts — 2026-12-21 decision, re-checked by the BE). Preview amount = min(both residuals) when valid.
+  //     Partner exception (2026-12-22): a linked payroll-payment ↔ payslip pair (one side carries
+  //     payrollPayslipId, the other side's linkedPayrollEntryId points exactly at that entry) passes,
+  //     because payslip 334* lines usually carry no line partner.
   const pairDebit = selectedItems.find(item => Number(item.debit ?? 0) > Number(item.credit ?? 0))
   const pairCredit = selectedItems.find(item => Number(item.credit ?? 0) > Number(item.debit ?? 0))
+
+  const invoiceMoveTypes = ['out_invoice', 'in_invoice', 'out_refund', 'in_refund']
+  const debitIsInvoiceSide = pairDebit != null && invoiceMoveTypes.includes(pairDebit.moveType ?? '')
+  const creditIsInvoiceSide = pairCredit != null && invoiceMoveTypes.includes(pairCredit.moveType ?? '')
+
+  const invoiceSideResidual =
+    pairDebit != null && pairCredit != null && debitIsInvoiceSide !== creditIsInvoiceSide
+      ? Number((debitIsInvoiceSide ? pairDebit : pairCredit).amountResidual ?? 0)
+      : null
+
+  const paymentSideResidual =
+    pairDebit != null && pairCredit != null && debitIsInvoiceSide !== creditIsInvoiceSide
+      ? Number((debitIsInvoiceSide ? pairCredit : pairDebit).amountResidual ?? 0)
+      : null
 
   let pairError = ''
 
@@ -166,10 +305,26 @@ const DoiSoat = () => {
       pairError = 'Cần chọn đúng một dòng Nợ và một dòng Có.'
     } else if (pairDebit.accountId !== pairCredit.accountId) {
       pairError = 'Hai dòng phải cùng tài khoản công nợ.'
-    } else if ((pairDebit.partnerId ?? null) !== (pairCredit.partnerId ?? null)) {
+    } else if (
+      (pairDebit.partnerId ?? null) !== (pairCredit.partnerId ?? null) &&
+      !(
+        (pairCredit.payrollPayslipId != null &&
+          pairDebit.linkedPayrollEntryId != null &&
+          pairDebit.linkedPayrollEntryId === pairCredit.moveId) ||
+        (pairDebit.payrollPayslipId != null &&
+          pairCredit.linkedPayrollEntryId != null &&
+          pairCredit.linkedPayrollEntryId === pairDebit.moveId)
+      )
+    ) {
       pairError = 'Hai dòng phải cùng đối tác.'
     } else if (pairDebit.moveId != null && pairDebit.moveId === pairCredit.moveId) {
       pairError = 'Không đối soát hai dòng trong cùng một chứng từ tại màn hình này.'
+    } else if (
+      invoiceSideResidual != null &&
+      paymentSideResidual != null &&
+      paymentSideResidual > invoiceSideResidual
+    ) {
+      pairError = `Số còn nợ phía thanh toán (${formatMoney(paymentSideResidual)}) vượt số còn nợ phía hoá đơn (${formatMoney(invoiceSideResidual)}) — không thể đối soát phần vượt tiền.`
     }
   }
 
@@ -181,10 +336,12 @@ const DoiSoat = () => {
       : 0
 
   // VI: Đối soát tay chủ động: POST /api/payments/reconcile/lines {debitLineId, creditLineId} — BE tạo partial
-  //     = min(residual hai phía), đóng kín thì gắn full reconcile, rồi đồng bộ trạng thái thanh toán cả hai chứng từ.
+  //     = min(residual hai phía) (phía thanh toán vượt phía hoá đơn thì BE từ chối — kiểm lại ở BE), đóng kín
+  //     thì gắn full reconcile, rồi đồng bộ trạng thái thanh toán cả hai chứng từ.
   // EN: Manual reconciliation: POST /api/payments/reconcile/lines {debitLineId, creditLineId} — the BE creates
-  //     a partial of min(both residuals), joins a full-reconcile group when both settle, then syncs both
-  //     documents' payment states.
+  //     a partial of min(both residuals) (a payment-side excess over the invoice side is refused by the BE —
+  //     re-checked there), joins a full-reconcile group when both settle, then syncs both documents' payment
+  //     states.
   async function handleReconcile() {
     if (!canReconcile || !pairDebit || !pairCredit) return
 
@@ -265,7 +422,14 @@ const DoiSoat = () => {
           label='Tìm theo số chứng từ, đối tác hoặc mã tài khoản'
           placeholder='VD: INV/2026…, PBNK1…, 1311…'
           value={searchText}
-          onChange={event => setSearchText(event.target.value)}
+          onChange={event => {
+            setSearchText(event.target.value)
+
+            // VI: Sửa ô lọc thì thoát chế độ theo phiếu/hoá đơn (tìm theo chữ đã gõ như thường lệ).
+            // EN: Editing the filter box exits payslip/invoice mode (search by the typed text as usual).
+            if (activePayslipId != null) setPayslipContextCleared(true)
+            if (activeInvoiceId != null) setInvoiceContextCleared(true)
+          }}
         />
         <Button
           variant='contained'
@@ -324,18 +488,49 @@ const DoiSoat = () => {
         <>
           <Box sx={{ height: 4, mb: 2 }}>{loading && <LinearProgress sx={{ height: 4 }} />}</Box>
           <TableContainer sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
-            <Table size='small' stickyHeader>
+            <Table
+              size='small'
+              stickyHeader
+              sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                }
+              })}
+            >
               <TableHead>
                 <TableRow>
                   <TableCell padding='checkbox' />
-                  <TableCell>Ngày</TableCell>
-                  <TableCell>Chứng từ</TableCell>
-                  <TableCell>Đối tác</TableCell>
-                  <TableCell>Tài khoản</TableCell>
-                  <TableCell align='right'>Nợ</TableCell>
-                  <TableCell align='right'>Có</TableCell>
-                  <TableCell align='right'>Còn nợ</TableCell>
-                  <TableCell>Đáo hạn</TableCell>
+                  {isColumnVisible('date') && <TableCell>Ngày</TableCell>}
+                  {isColumnVisible('move') && <TableCell>Chứng từ</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>Đối tác</TableCell>}
+                  {isColumnVisible('account') && <TableCell>Tài khoản</TableCell>}
+                  {isColumnVisible('debit') && <TableCell align='right'>Nợ</TableCell>}
+                  {isColumnVisible('credit') && <TableCell align='right'>Có</TableCell>}
+                  {isColumnVisible('amountResidual') && <TableCell align='right'>Còn nợ</TableCell>}
+                  {isColumnVisible('dateMaturity') && <TableCell>Đáo hạn</TableCell>}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'select', label: 'Chọn dòng' }]}
+                    options={[
+                      { key: 'date', label: 'Ngày' },
+                      { key: 'move', label: 'Chứng từ' },
+                      { key: 'partner', label: 'Đối tác' },
+                      { key: 'account', label: 'Tài khoản' },
+                      { key: 'debit', label: 'Nợ' },
+                      { key: 'credit', label: 'Có' },
+                      { key: 'amountResidual', label: 'Còn nợ' },
+                      { key: 'dateMaturity', label: 'Đáo hạn' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -358,24 +553,39 @@ const DoiSoat = () => {
                           inputProps={{ 'aria-label': `Chọn dòng chứng từ ${item.moveName ?? item.lineId}` }}
                         />
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(item.date)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500 }}>{item.moveName ?? '—'}</TableCell>
-                      <TableCell>{item.partnerName ?? '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {[item.accountCode, item.accountName].filter(Boolean).join(' — ') || '—'}
-                      </TableCell>
-                      <TableCell align='right'>{formatMoney(item.debit)}</TableCell>
-                      <TableCell align='right'>{formatMoney(item.credit)}</TableCell>
-                      <TableCell align='right' sx={{ fontWeight: 500 }}>
-                        {formatMoney(item.amountResidual)}
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(item.dateMaturity)}</TableCell>
+                      {isColumnVisible('date') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(item.date)}</TableCell>
+                      )}
+                      {isColumnVisible('move') && (
+                        <TableCell sx={{ fontWeight: 500 }}>{item.moveName ?? '—'}</TableCell>
+                      )}
+                      {isColumnVisible('partner') && <TableCell>{item.partnerName ?? '—'}</TableCell>}
+                      {isColumnVisible('account') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {[item.accountCode, item.accountName].filter(Boolean).join(' — ') || '—'}
+                        </TableCell>
+                      )}
+                      {isColumnVisible('debit') && (
+                        <TableCell align='right'>{formatMoney(item.debit)}</TableCell>
+                      )}
+                      {isColumnVisible('credit') && (
+                        <TableCell align='right'>{formatMoney(item.credit)}</TableCell>
+                      )}
+                      {isColumnVisible('amountResidual') && (
+                        <TableCell align='right' sx={{ fontWeight: 500 }}>
+                          {formatMoney(item.amountResidual)}
+                        </TableCell>
+                      )}
+                      {isColumnVisible('dateMaturity') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(item.dateMaturity)}</TableCell>
+                      )}
+                      <TableCell />
                     </TableRow>
                   )
                 })}
                 {items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không còn dòng phải thu/phải trả nào đang mở.'}
                     </TableCell>
                   </TableRow>

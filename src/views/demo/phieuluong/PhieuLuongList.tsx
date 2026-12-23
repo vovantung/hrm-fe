@@ -43,10 +43,11 @@ import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPa
 // Component Imports
 import PaginationTXU from '@/views/admin/PaginationTXU'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // Local Imports
 import type { PayslipSummaryType } from './types'
-import { formatDate, formatMoney, formatNumber } from './types'
+import { formatDate, formatMoney, formatNumber, payslipPaymentStatusLabel } from './types'
 
 const PAGE_SIZE = 3
 
@@ -67,6 +68,10 @@ const PhieuLuongList = () => {
 
   const router = useRouter()
   const pathname = usePathname()
+
+  // VI: Ẩn/hiện cột chỉ ẩn hiển thị — dữ liệu state nguyên vẹn, không persist (không lưu lựa chọn).
+  // EN: Column show/hide only hides display — state data stays intact, nothing is persisted.
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   const [payslips, setPayslips] = useState<PayslipSummaryType[]>([])
   const [payslipsOfPage, setPayslipsOfPage] = useState<PayslipSummaryType[]>([])
@@ -403,6 +408,18 @@ const PhieuLuongList = () => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem — tăng một bậc từ chuẩn trang cũ 0.8rem theo
                 //     yêu cầu áp dụng cỡ chữ của các trang Sản phẩm/Nhân viên/Danh mục/báo cáo) và màu chữ đậm
                 //     nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
@@ -422,14 +439,40 @@ const PhieuLuongList = () => {
                   <TableCell padding='checkbox'>
                     <Checkbox checked={allPageSelected} onChange={toggleSelectPage} size='small' />
                   </TableCell>
-                  <TableCell>Nhân viên</TableCell>
-                  <TableCell>Kỳ lương</TableCell>
-                  <TableCell>Cấu trúc lương</TableCell>
-                  <TableCell align='right'>Ngày công trả lương</TableCell>
-                  <TableCell align='right'>Lương cơ bản</TableCell>
-                  <TableCell align='right'>Tổng thu nhập</TableCell>
-                  <TableCell align='right'>Thực nhận</TableCell>
-                  <TableCell>Trạng thái</TableCell>
+                  {isColumnVisible('employee') && <TableCell>Nhân viên</TableCell>}
+                  {isColumnVisible('period') && <TableCell>Kỳ lương</TableCell>}
+                  {isColumnVisible('struct') && <TableCell>Cấu trúc lương</TableCell>}
+                  {isColumnVisible('workedDays') && <TableCell align='right'>Ngày công trả lương</TableCell>}
+                  {isColumnVisible('basicWage') && <TableCell align='right'>Lương cơ bản</TableCell>}
+                  {isColumnVisible('grossWage') && <TableCell align='right'>Tổng thu nhập</TableCell>}
+                  {isColumnVisible('netWage') && <TableCell align='right'>Thực nhận</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                  {/* VI: Cột Thanh toán (2026-12-21): trạng thái thanh toán của phiếu hiển thị tại phần phiếu
+                      lương — not_paid/partial/paid BE suy từ đối soát dòng 334*, tách khỏi cột Trạng thái
+                      (vòng đời phiếu draft/validated/paid); phiếu trả một phần hiện "Trả một phần" ở đây dù
+                      cột Trạng thái vẫn validated. Thiếu trường (BE cũ/phiếu chưa có bút toán) hiện "—".
+                      EN: Payment column (2026-12-21): the payslip's payment status lives on the payslip —
+                      not_paid/partial/paid derived by the BE from 334* reconciliations, separate from the
+                      Status column (the draft/validated/paid lifecycle); a partly paid payslip shows
+                      "Trả một phần" here while Status stays validated. Missing fields (older BE / no entry
+                      yet) render "—". */}
+                  {isColumnVisible('paymentStatus') && <TableCell align='center'>Thanh toán</TableCell>}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'select', label: 'Chọn phiếu' }]}
+                    options={[
+                      { key: 'employee', label: 'Nhân viên' },
+                      { key: 'period', label: 'Kỳ lương' },
+                      { key: 'struct', label: 'Cấu trúc lương' },
+                      { key: 'workedDays', label: 'Ngày công trả lương' },
+                      { key: 'basicWage', label: 'Lương cơ bản' },
+                      { key: 'grossWage', label: 'Tổng thu nhập' },
+                      { key: 'netWage', label: 'Thực nhận' },
+                      { key: 'state', label: 'Trạng thái' },
+                      { key: 'paymentStatus', label: 'Thanh toán' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -443,48 +486,80 @@ const PhieuLuongList = () => {
                       sx={{ cursor: 'pointer' }}
                     >
                       <TableCell padding='checkbox' onClick={event => event.stopPropagation()}>
+                        {/* VI: P1-1: chỉ phiếu đã validated (done/verify là từ vựng cũ) mới trả lương được —
+                            BE chặn phiếu draft/paid/cancel; khoá checkbox tại FE cho khỏi chọn nhầm rồi nhận lỗi.
+                            EN: P1-1: only validated payslips (done/verify are legacy spellings) can be paid —
+                            the BE refuses draft/paid/cancel; disabling the checkbox here prevents a doomed selection. */}
                         <Checkbox
                           size='small'
                           checked={selectedIds.has(payslip.id)}
+                          disabled={!(payslip.state ?? '').trim().toLowerCase().match(/^(validated|done|verify)$/)}
                           onChange={() => toggleSelect(payslip.id)}
                         />
                       </TableCell>
-                      <TableCell>
-                        {/* VI: Cả hai dòng trong ô Nhân viên đều chốt 0.85rem như ô bảng của các trang khác — trước
-                            đây tên nhân viên ăn cỡ body1 của theme (~1rem) và tên phiếu ăn caption (0.75rem) nên
-                            lệch chuẩn trang; phân cấp giữa hai dòng giờ chỉ còn ở độ đậm chữ.
-                            EN: Both lines of the Employee cell are pinned to 0.85rem like the other pages' table
-                            cells — previously the employee name took the theme body1 size (~1rem) and the payslip
-                            name the caption size (0.75rem), both off-standard; the hierarchy between the lines is
-                            now weight only. */}
-                        <Typography sx={theme => ({ fontWeight: 500, fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
-                          {payslip.employeeName ?? '—'}
-                        </Typography>
-                        <Typography variant='caption' sx={theme => ({ fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
-                          {payslip.name ?? `Phiếu #${payslip.id}`}
-                        </Typography>
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {formatDate(payslip.dateFrom)} → {formatDate(payslip.dateTo)}
-                      </TableCell>
-                      <TableCell>{payslip.structName ?? '—'}</TableCell>
-                      <TableCell align='right'>{formatNumber(payslip.sumWorkedPaidDays)}</TableCell>
-                      <TableCell align='right'>{formatMoney(payslip.basicWage)}</TableCell>
-                      <TableCell align='right'>{formatMoney(payslip.grossWage)}</TableCell>
-                      <TableCell align='right' sx={{ fontWeight: 700 }}>
-                        {formatMoney(payslip.netWage)}
-                      </TableCell>
-                      <TableCell>
-{/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN giá trị state API trả, không map nhãn qua payslipStateMeta.
-                            EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW state value from the API with no label mapping via payslipStateMeta. */}
-                        <ListStatusWordmark value={payslip.state} ariaLabelPrefix='Trạng thái phiếu lương' />
-                      </TableCell>
+                      {isColumnVisible('employee') && (
+                        <TableCell>
+                          {/* VI: Cả hai dòng trong ô Nhân viên đều chốt 0.85rem như ô bảng của các trang khác — trước
+                              đây tên nhân viên ăn cỡ body1 của theme (~1rem) và tên phiếu ăn caption (0.75rem) nên
+                              lệch chuẩn trang; phân cấp giữa hai dòng giờ chỉ còn ở độ đậm chữ.
+                              EN: Both lines of the Employee cell are pinned to 0.85rem like the other pages' table
+                              cells — previously the employee name took the theme body1 size (~1rem) and the payslip
+                              name the caption size (0.75rem), both off-standard; the hierarchy between the lines is
+                              now weight only. */}
+                          <Typography sx={theme => ({ fontWeight: 500, fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
+                            {payslip.employeeName ?? '—'}
+                          </Typography>
+                          <Typography variant='caption' sx={theme => ({ fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
+                            {payslip.name ?? `Phiếu #${payslip.id}`}
+                          </Typography>
+                        </TableCell>
+                      )}
+                      {isColumnVisible('period') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {formatDate(payslip.dateFrom)} → {formatDate(payslip.dateTo)}
+                        </TableCell>
+                      )}
+                      {/* VI: Cột Cấu trúc lương hiện structName BE trả về: cấu trúc của chính phiếu, phiếu cũ
+                          trỏ tới cấu trúc đã bị xoá thì BE rơi xuống cấu trúc gắn trực tiếp trên nhân viên —
+                          không còn qua loại cấu trúc (xem chú thích ở types.ts). FE không tự resolve.
+                          EN: The structure column shows the BE-returned structName: the payslip's own structure,
+                          with BE falling back to the employee's directly attached structure for legacy payslips
+                          pointing at a deleted structure — no longer via a structure type (see types.ts).
+                          The FE does no resolution of its own. */}
+                      {isColumnVisible('struct') && <TableCell>{payslip.structName ?? '—'}</TableCell>}
+                      {isColumnVisible('workedDays') && (
+                        <TableCell align='right'>{formatNumber(payslip.sumWorkedPaidDays)}</TableCell>
+                      )}
+                      {isColumnVisible('basicWage') && (
+                        <TableCell align='right'>{formatMoney(payslip.basicWage)}</TableCell>
+                      )}
+                      {isColumnVisible('grossWage') && (
+                        <TableCell align='right'>{formatMoney(payslip.grossWage)}</TableCell>
+                      )}
+                      {isColumnVisible('netWage') && (
+                        <TableCell align='right' sx={{ fontWeight: 700 }}>
+                          {formatMoney(payslip.netWage)}
+                        </TableCell>
+                      )}
+                      {isColumnVisible('state') && (
+                        <TableCell>
+                          {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN giá trị state API trả, không map nhãn qua payslipStateMeta.
+                              EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW state value from the API with no label mapping via payslipStateMeta. */}
+                          <ListStatusWordmark value={payslip.state} ariaLabelPrefix='Trạng thái phiếu lương' />
+                        </TableCell>
+                      )}
+                      {isColumnVisible('paymentStatus') && (
+                        <TableCell align='center' sx={{ whiteSpace: 'nowrap' }}>
+                          {payslipPaymentStatusLabel(payslip.paymentStatus)}
+                        </TableCell>
+                      )}
+                      <TableCell />
                     </TableRow>
                   )
                 })}
                 {payslipsOfPage.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có phiếu lương nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
@@ -493,18 +568,34 @@ const PhieuLuongList = () => {
               {payslips.length > 0 && (
                 <TableFooter>
                   <TableRow>
-                    <TableCell colSpan={5} sx={{ fontWeight: 600 }}>
+                    <TableCell
+                      colSpan={
+                        1 +
+                        (isColumnVisible('employee') ? 1 : 0) +
+                        (isColumnVisible('period') ? 1 : 0) +
+                        (isColumnVisible('struct') ? 1 : 0) +
+                        (isColumnVisible('workedDays') ? 1 : 0)
+                      }
+                      sx={{ fontWeight: 600 }}
+                    >
                       Tổng cộng ({payslips.length} phiếu đã tải)
                     </TableCell>
-                    <TableCell align='right' sx={{ fontWeight: 700 }}>
-                      {formatMoney(sumBasic)}
-                    </TableCell>
-                    <TableCell align='right' sx={{ fontWeight: 700 }}>
-                      {formatMoney(sumGross)}
-                    </TableCell>
-                    <TableCell align='right' sx={{ fontWeight: 700 }}>
-                      {formatMoney(sumNet)}
-                    </TableCell>
+                    {isColumnVisible('basicWage') && (
+                      <TableCell align='right' sx={{ fontWeight: 700 }}>
+                        {formatMoney(sumBasic)}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('grossWage') && (
+                      <TableCell align='right' sx={{ fontWeight: 700 }}>
+                        {formatMoney(sumGross)}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('netWage') && (
+                      <TableCell align='right' sx={{ fontWeight: 700 }}>
+                        {formatMoney(sumNet)}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('state') && <TableCell />}
                     <TableCell />
                   </TableRow>
                 </TableFooter>

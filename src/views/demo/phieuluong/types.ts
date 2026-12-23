@@ -10,6 +10,31 @@ export type PayslipSummaryType = {
   dateFrom?: string | null
   dateTo?: string | null
   state?: string | null
+
+  // VI: Ngày trả lương (hr_payslip.paid_date của Odoo 20) — chỉ có khi state = paid, BE đã trả sẵn trong summary.
+  // EN: Paid date (Odoo 20 hr_payslip.paid_date) — present only when state = paid, already returned by the BE summary.
+  paidDate?: string | null
+
+  // VI: Trạng thái thanh toán của phiếu suy tại thời điểm đọc ở BE (2026-12-21): đã trả/còn phải trả qua
+  //     các chứng từ thanh toán lương đối soát dòng 334* và nhãn not_paid/partial/paid hiển thị tại phần
+  //     phiếu lương (khác hoá đơn hiện ở bút toán). BE cũ chưa restart không trả các trường này (null).
+  // EN: Payment status of the payslip derived at read time by the BE (2026-12-21): paid/still-payable
+  //     amounts through payroll payments reconciled against the 334* lines plus a not_paid/partial/paid
+  //     label shown on the payslip itself (unlike invoices, whose payment state sits on the journal entry).
+  //     An older BE returns none of these (null).
+  amountPaid?: number | string | null
+  amountRemaining?: number | string | null
+  paymentStatus?: string | null
+
+  // VI: Cấu trúc lương của phiếu do BE xác định: ưu tiên cấu trúc của chính phiếu còn tồn tại,
+  //     phiếu cũ trỏ tới cấu trúc đã bị xoá (vd struct_id=3) thì rơi xuống cấu trúc gắn TRỰC TIẾP
+  //     trên nhân viên (hr_employee.structure_id) — hiện không còn resolve qua loại cấu trúc
+  //     (hr_payroll_structure_type.default_struct_id) như trước. FE chỉ hiển thị giá trị BE trả về.
+  // EN: The payslip's payroll structure as resolved by the BE: the payslip's own structure when it
+  //     still exists; legacy payslips pointing at a deleted structure (e.g. struct_id=3) fall back
+  //     to the structure attached DIRECTLY to the employee (hr_employee.structure_id) — structure
+  //     types (hr_payroll_structure_type.default_struct_id) are no longer used for this resolution.
+  //     The FE only displays the value returned by the BE.
   structId?: number | null
   structName?: string | null
   basicWage?: number | null
@@ -68,12 +93,31 @@ export type PayslipDetailType = {
   lines?: PayslipLineType[]
 }
 
+// VI: Nhãn trạng thái thanh toán của phiếu lương từ paymentStatus BE trả (not_paid/partial/paid — cùng từ
+//     điển payment_state của hoá đơn, nhưng hiển thị ở phần phiếu lương). Giá trị lạ hiện nguyên văn;
+//     thiếu trường (BE cũ) hiện "—".
+// EN: Payslip payment-status labels from the BE's paymentStatus (not_paid/partial/paid — the same vocabulary
+//     as an invoice's payment_state, but shown on the payslip itself). Unknown values render verbatim;
+//     a missing field (older BE) renders "—".
+export function payslipPaymentStatusLabel(status?: string | null): string {
+  switch ((status ?? '').toLowerCase()) {
+    case 'not_paid':
+      return 'Chưa trả'
+    case 'partial':
+      return 'Trả một phần'
+    case 'paid':
+      return 'Đã trả'
+    default:
+      return status ?? '—'
+  }
+}
+
 // VI: Định dạng tiền VND không số lẻ như các cột monetary trên list view Odoo.
 // EN: VND money formatting without decimals, like the monetary columns on the Odoo list view.
-export function formatMoney(value?: number | null): string {
+export function formatMoney(value?: number | string | null): string {
   if (value == null) return '—'
 
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value)
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Number(value))
 }
 
 export function formatNumber(value?: number | null): string {

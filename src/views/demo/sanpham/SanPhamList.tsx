@@ -45,6 +45,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // Util Imports (local)
 import { productTypeLabel } from './productTypes'
@@ -97,6 +98,12 @@ const SanPhamList = () => {
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
   const [products, setProducts] = useState<ProductType[]>([])
   const pagination = useServerPagination(PAGE_SIZE)
+
+  // VI: Cột hiển thị của bảng danh sách qua nút chọn cột (STT luôn hiện); ẩn cột chỉ ẩn ô — dữ liệu trong state vẫn nguyên,
+  //     lựa chọn chỉ sống trong phiên trang, không lưu localStorage.
+  // EN: List-table columns shown via the column picker (STT always shown); hiding a column only hides its cells — its data
+  //     in state stays intact, and choices live only for this page session (never persisted to localStorage).
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Cache các trang đã tải (tối đa 20 trang LRU, hết hạn theo TTL) để quay lại trang cũ/prefetch hiển thị ngay không gọi lại BE.
   // EN: Cache of loaded pages (at most 20 LRU pages, TTL expiry) so revisiting a page/prefetched page renders instantly without refetching.
@@ -539,6 +546,18 @@ const SanPhamList = () => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem — cùng đợt tăng cỡ chữ 0.8rem → 0.85rem cho nhóm
                 //     trang Sản phẩm/Danh mục) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
                 // EN: Table cells use the Odoo font (system-sans, 0.85rem — same 0.8rem → 0.85rem raise rolled out
@@ -554,15 +573,29 @@ const SanPhamList = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Tên sản phẩm</TableCell>
-                  <TableCell>Mã nội bộ</TableCell>
-                  <TableCell>Loại sản phẩm</TableCell>
-                  <TableCell>Danh mục</TableCell>
-                  <TableCell align='right'>Giá bán</TableCell>
-                  <TableCell align='right'>Giá vốn</TableCell>
-                  <TableCell>Trạng thái</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('name') && <TableCell>Tên sản phẩm</TableCell>}
+                  {isColumnVisible('internalCode') && <TableCell>Mã nội bộ</TableCell>}
+                  {isColumnVisible('productType') && <TableCell>Loại sản phẩm</TableCell>}
+                  {isColumnVisible('category') && <TableCell>Danh mục</TableCell>}
+                  {isColumnVisible('salePrice') && <TableCell align='right'>Giá bán</TableCell>}
+                  {isColumnVisible('costPrice') && <TableCell align='right'>Giá vốn</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
                   <TableCell align='center'>Thao tác</TableCell>
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'name', label: 'Tên sản phẩm' },
+                      { key: 'internalCode', label: 'Mã nội bộ' },
+                      { key: 'productType', label: 'Loại sản phẩm' },
+                      { key: 'category', label: 'Danh mục' },
+                      { key: 'salePrice', label: 'Giá bán' },
+                      { key: 'costPrice', label: 'Giá vốn' },
+                      { key: 'status', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -581,22 +614,36 @@ const SanPhamList = () => {
                     onClick={() => openDetail(product)}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell align='center'>{pagination.rowNumber(productIndex)}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{product.name ?? '—'}</TableCell>
-                    <TableCell>{product.default_code ?? '—'}</TableCell>
-                    <TableCell>{productTypeLabel(product.type)}</TableCell>
-                    <TableCell>
-                      {product.categ_id != null
-                        ? (categoryNames[product.categ_id] ?? `Danh mục #${product.categ_id}`)
-                        : '—'}
-                    </TableCell>
-                    <TableCell align='right'>{formatMoney(product.list_price)}</TableCell>
-                    <TableCell align='right'>{formatMoney(product.standard_price)}</TableCell>
-                    <TableCell>
-                      {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn.
-                          EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping. */}
-                      <ListStatusWordmark value={product.active} ariaLabelPrefix='Trạng thái sản phẩm' />
-                    </TableCell>
+                    <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(productIndex)}</TableCell>
+                    {isColumnVisible('name') && (
+                      <TableCell sx={{ fontWeight: 500 }}>{product.name ?? '—'}</TableCell>
+                    )}
+                    {isColumnVisible('internalCode') && (
+                      <TableCell>{product.default_code ?? '—'}</TableCell>
+                    )}
+                    {isColumnVisible('productType') && (
+                      <TableCell>{productTypeLabel(product.type)}</TableCell>
+                    )}
+                    {isColumnVisible('category') && (
+                      <TableCell>
+                        {product.categ_id != null
+                          ? (categoryNames[product.categ_id] ?? `Danh mục #${product.categ_id}`)
+                          : '—'}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('salePrice') && (
+                      <TableCell align='right'>{formatMoney(product.list_price)}</TableCell>
+                    )}
+                    {isColumnVisible('costPrice') && (
+                      <TableCell align='right'>{formatMoney(product.standard_price)}</TableCell>
+                    )}
+                    {isColumnVisible('status') && (
+                      <TableCell>
+                        {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn.
+                            EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping. */}
+                        <ListStatusWordmark value={product.active} ariaLabelPrefix='Trạng thái sản phẩm' />
+                      </TableCell>
+                    )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
                       <Tooltip title='Xóa (lưu trữ) sản phẩm'>
                         <IconButton
@@ -609,11 +656,12 @@ const SanPhamList = () => {
                         </IconButton>
                       </Tooltip>
                     </TableCell>
+                    <TableCell />
                   </TableRow>
                 ))}
                 {products.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có sản phẩm nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>

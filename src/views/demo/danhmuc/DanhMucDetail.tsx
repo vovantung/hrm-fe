@@ -335,7 +335,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
       }}
     >
       {/* Header kiểu Odoo: nút quay lại + tiêu đề bên trái, nút Lưu luôn hiển thị bên phải */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại chốt 32px (size small + hộp 32x32, icon 20px) như các trang chi tiết sản phẩm/
               nhân viên; nút Lưu ở đầu phải lớn hơn một cỡ 36px/icon 24px cho cân thị giác.
@@ -355,7 +355,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
             {isCreate ? 'Tạo mới danh mục' : `Chi tiết danh mục${record?.complete_name ? ` ${record.complete_name}` : ''}`}
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
         {/* VI: Nút Lưu cùng định dạng các trang chi tiết sản phẩm/nhân viên: IconButton viền divider, nền trong
             suốt, hộp 36x36 với icon 24px (lớn hơn nút quay lại một cỡ cho cân thị giác) — nhãn đầy đủ nằm ở
             tooltip + aria-label (span bọc ngoài để tooltip vẫn hiện khi nút disabled); đang lưu hiện spinner 24px.

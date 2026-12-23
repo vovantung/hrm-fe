@@ -18,10 +18,9 @@ import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
 import MenuItem from '@mui/material/MenuItem'
+import Popover from '@mui/material/Popover'
 import Select from '@mui/material/Select'
 import Switch from '@mui/material/Switch'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -85,14 +84,32 @@ type DrillDownType = {
 }
 
 // VI: Một mục trong danh sách chọn loại báo cáo — reportId được resolve động từ ERP, không hardcode
-//     (id 4/31 hiện tại sẽ thay đổi sau mỗi lần import lại dữ liệu).
+//     (số id thay đổi sau mỗi lần import lại dữ liệu).
 // EN: One item in the report-type selector — reportId is resolved dynamically from the ERP, never hardcoded
-//     (the current 4/31 will change after every data re-import).
+//     (numeric ids change after every data re-import).
 type ReportOptionType = {
   kind: string
   label: string
-  reportId: number
+
+  // VI: Chỉ để hiển thị lựa chọn; KHÔNG bao giờ dùng để gọi API (mỗi lần tải đều resolve lại theo xmlid).
+  // EN: Display purposes only; NEVER used for API calls (every load re-resolves by xmlid).
+  reportId?: number
   name?: string
+}
+
+// VI: XML ID (ir_model_data, model account.report) của từng loại bảng cân đối — khóa ổn định do
+//     module Odoo sở hữu, là đường resolve chuẩn của BE (GET /acc/report/resolve?xmlid=...).
+//     Không resolve theo handler `account.balance.sheet.report.handler` hay tên hiển thị
+//     "Bảng cân đối kế toán": cả hai đều bị trùng (handler dùng chung 2 báo cáo, tên có ở cả bản
+//     gốc lẫn bản VN) nên BE trả HTTP 400 ambiguous — đã đo live 2026-12-18.
+// EN: XML ID (ir_model_data, account.report model) per balance-sheet kind — the stable module-owned
+//     key and the BE's standard resolution path (GET /acc/report/resolve?xmlid=...). Never resolve
+//     by the `account.balance.sheet.report.handler` handler or the "Bảng cân đối kế toán" display
+//     name: both are duplicated (shared handler / name on root and VN reports), so the BE returns
+//     HTTP 400 ambiguous — measured live 2026-12-18.
+const BALANCE_SHEET_XMLID_BY_KIND: Record<string, string> = {
+  international: 'account_reports.balance_sheet',
+  vietnam: 'l10n_vn_reports.balance_sheet_l10n_vn'
 }
 
 type FlatRowType = {
@@ -216,7 +233,11 @@ const BaoCaoCanDoi = () => {
   const today = new Date().toISOString().slice(0, 10)
 
   const [asOfDate, setAsOfDate] = useState<string>(today)
-  const [reportId, setReportId] = useState<number | null>(null)
+
+  // VI: Không giữ reportId trong state — mỗi lần gọi chi tiết đều resolve lại theo xmlid ngay trước đó,
+  //     nên không có id cũ nào bị dùng lại sau khi DB được nạp lại.
+  // EN: No reportId is kept in state — every detail call re-resolves by xmlid right before it,
+  //     so no stale id is ever reused after a DB re-import.
   const [reportName, setReportName] = useState<string>('Bảng cân đối kế toán')
   const [roots, setRoots] = useState<BalanceLineType[]>([])
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
@@ -226,15 +247,19 @@ const BaoCaoCanDoi = () => {
   // VI: Các chế độ hiển thị theo mẫu filter của Odoo (filter_hide_0_lines / filter_hierarchy / filter_period_comparison).
   // EN: Display modes following Odoo's filters (filter_hide_0_lines / filter_hierarchy / filter_period_comparison).
   const [hideZeroLines, setHideZeroLines] = useState<boolean>(true)
+
+  // VI: Neo popover của nút lọc dòng khác không (nút icon 32px như nút chọn cột hiển thị).
+  // EN: Anchor for the non-zero-lines filter popover (32px icon button like the column-picker button).
+  const [hideZeroAnchorEl, setHideZeroAnchorEl] = useState<HTMLElement | null>(null)
   const [comparison, setComparison] = useState<string>('none')
   const [compAmounts, setCompAmounts] = useState<Record<number, number | string | null>>({})
   const [compDate, setCompDate] = useState<string>('')
   const [viewMode, setViewMode] = useState<string>('a4')
 
-  // VI: Loại bảng cân đối: Việt Nam (mẫu kế hoạch Việt Nam, con của root) hoặc Nước ngoài (báo cáo gốc generic quốc tế).
-  //     Cả hai cùng tên "Bảng cân đối kế toán" trong DB nên phải resolve bằng tham số khác nhau (xem resolveReportId).
-  // EN: Balance sheet kind: Vietnam (Vietnamese statutory template, child of the root) or International (generic root report).
-  //     Both share the name "Bảng cân đối kế toán" in the DB, so they resolve through different parameters (see resolveReportId).
+  // VI: Loại bảng cân đối: Việt Nam (mẫu statutory Việt Nam) hoặc Nước ngoài (báo cáo gốc generic quốc tế).
+  //     Cả hai cùng tên "Bảng cân đối kế toán" trong DB nên resolve bằng XML ID riêng từng loại (xem resolveReportId).
+  // EN: Balance sheet kind: Vietnam (Vietnamese statutory template) or International (generic root report).
+  //     Both share the name "Bảng cân đối kế toán" in the DB, so each resolves by its own XML ID (see resolveReportId).
   const [reportType, setReportType] = useState<string>('vietnam')
   const [reportOptions, setReportOptions] = useState<ReportOptionType[]>([])
 
@@ -244,54 +269,46 @@ const BaoCaoCanDoi = () => {
   const [drillPrefix, setDrillPrefix] = useState<string>('')
   const [drillData, setDrillData] = useState<DrillDownType | null>(null)
 
-  async function resolveReportId(
-    kind: string = reportType,
-    rootReportId?: number
-  ): Promise<{ reportId: number; name?: string }> {
-    // VI: Nước ngoài: resolve báo cáo gốc theo custom handler. Việt Nam: resolve theo tên với rootReportId
-    //     là id của báo cáo gốc vừa resolve được (không hardcode id 4) — id thay đổi theo từng lần nạp DB.
-    // EN: International: resolve the root report by its custom handler. Vietnam: resolve by name with
-    //     rootReportId = the just-resolved root report id (never hardcoded 4) — ids change per DB import.
-    let query: string
+  async function resolveReportId(kind: string = reportType): Promise<{ reportId: number; name?: string }> {
+    // VI: Resolve reportId ĐỘNG theo XML ID của loại báo cáo đang chọn qua GET /acc/report/resolve —
+    //     gọi ở mỗi lần tải, ngay trước khi gọi chi tiết /acc/report, không bao giờ dùng số id cứng
+    //     hay id đã lưu từ lần tải trước (id thay đổi theo từng lần nạp DB).
+    // EN: Dynamically resolve the reportId by the selected kind's XML ID via GET /acc/report/resolve —
+    //     on every load, right before the /acc/report detail call; never a hardcoded id or one cached
+    //     from a previous load (ids change per DB import).
+    const xmlid = BALANCE_SHEET_XMLID_BY_KIND[kind] ?? BALANCE_SHEET_XMLID_BY_KIND.vietnam
+    const query = new URLSearchParams({ xmlid })
 
-    if (kind === 'international') {
-      query = `name=${encodeURIComponent('account.balance.sheet.report.handler')}`
-    } else {
-      const rootId = rootReportId ?? (await resolveReportId('international')).reportId
-
-      query = `name=${encodeURIComponent('Bảng cân đối kế toán')}&rootReportId=${rootId}`
-    }
-
-    const res = await fetch(`${erpUrl}/acc/report/resolve?${query}`, {
+    const res = await fetch(`${erpUrl}/acc/report/resolve?${query.toString()}`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' }
     })
 
     const json = await res.json().catch(() => null)
     const data = json?.data && !json?.reportId ? json.data : json
+    const resolvedId = data?.reportId == null ? NaN : Number(data.reportId)
 
-    if (!res.ok || json?.success === false || data?.reportId == null) {
+    if (!res.ok || json?.success === false || Number.isNaN(resolvedId)) {
       throw new Error(
-        json?.message || `Không resolve được reportId của Bảng cân đối kế toán (HTTP ${res.status} tại ${erpUrl}/acc/report/resolve)`
+        json?.message ||
+          `Không resolve được reportId của Bảng cân đối kế toán theo xmlid '${xmlid}' (HTTP ${res.status} tại ${erpUrl}/acc/report/resolve)`
       )
     }
 
-    return { reportId: Number(data.reportId), name: data.name }
+    return { reportId: resolvedId, name: data.name }
   }
 
-  // VI: Gọi ERP resolve CẢ HAI loại báo cáo trước (gốc quốc tế lấy root id động, Việt Nam resolve theo root đó),
-  //     dựng danh sách chọn từ reportId thật vừa lấy — không hardcode id nào (4/31 hiện tại sẽ đổi sau import mới).
-  // EN: Call the ERP to resolve BOTH report kinds first (international root by handler → dynamic root id, then
-  //     Vietnam under that root), and build the selector options from the freshly resolved reportIds.
+  // VI: Gọi ERP resolve CẢ HAI loại báo cáo theo XML ID riêng từng loại để dựng danh sách chọn —
+  //     hai lần resolve độc lập, không hardcode id nào và không còn phụ thuộc rootReportId.
+  // EN: Call the ERP to resolve BOTH report kinds by their own XML IDs to build the selector —
+  //     two independent resolutions, no hardcoded ids and no rootReportId dependency anymore.
   async function loadReportOptions(): Promise<ReportOptionType[]> {
     const options: ReportOptionType[] = []
-    let rootReportId: number | undefined
     let firstError: unknown = null
 
     try {
       const international = await resolveReportId('international')
 
-      rootReportId = international.reportId
       options.push({
         kind: 'international',
         label: 'Nước ngoài',
@@ -303,7 +320,7 @@ const BaoCaoCanDoi = () => {
     }
 
     try {
-      const vietnam = await resolveReportId('vietnam', rootReportId)
+      const vietnam = await resolveReportId('vietnam')
 
       options.push({ kind: 'vietnam', label: 'Việt Nam', reportId: vietnam.reportId, name: vietnam.name })
     } catch (e) {
@@ -324,42 +341,29 @@ const BaoCaoCanDoi = () => {
     return options
   }
 
-  async function loadReport(
-    date: string = asOfDate,
-    compMode: string = comparison,
-    kind: string = reportType,
-    knownOptions?: ReportOptionType[]
-  ) {
+  async function loadReport(date: string = asOfDate, compMode: string = comparison, kind: string = reportType) {
     setLoading(true)
     setError('')
 
     try {
-      // VI: Ưu tiên dùng reportId đã resolve khi dựng danh sách chọn; chưa có (resolve lỗi/lần đầu) thì resolve lại đúng loại đó.
-      // EN: Prefer the reportId resolved when building the selector; otherwise resolve this kind on the spot.
-      const options = knownOptions ?? reportOptions
-      const option = options.find(o => o.kind === kind)
+      // VI: Luôn resolve reportId mới theo XML ID ngay trước khi gọi chi tiết báo cáo (không dùng id
+      //     cứng, không dùng lại id đã lưu trong danh sách chọn từ lần tải trước).
+      // EN: Always freshly resolve the reportId by XML ID right before calling the report detail
+      //     (never a hardcoded id, never the id cached in the selector from a previous load).
+      const resolved = await resolveReportId(kind)
 
-      const resolved = option
-        ? { reportId: option.reportId, name: option.name }
-        : await resolveReportId(kind, options.find(o => o.kind === 'international')?.reportId)
+      // VI: Cập nhật/ghi thêm mục chọn loại báo cáo với reportId vừa resolve (chỉ để hiển thị lựa chọn).
+      // EN: Upsert the selector entry with the just-resolved reportId (display purposes only).
+      setReportOptions(prev => {
+        const entry: ReportOptionType = {
+          kind,
+          label: kind === 'vietnam' ? 'Việt Nam' : 'Nước ngoài',
+          reportId: resolved.reportId,
+          name: resolved.name
+        }
 
-      if (!option) {
-        setReportOptions(prev =>
-          prev.some(o => o.kind === kind)
-            ? prev
-            : [
-                ...prev,
-                {
-                  kind,
-                  label: kind === 'vietnam' ? 'Việt Nam' : 'Nước ngoài',
-                  reportId: resolved.reportId,
-                  name: resolved.name
-                }
-              ]
-        )
-      }
-
-      setReportId(resolved.reportId)
+        return prev.some(o => o.kind === kind) ? prev.map(o => (o.kind === kind ? entry : o)) : [...prev, entry]
+      })
 
       if (resolved.name) {
         setReportName(resolved.name)
@@ -436,20 +440,24 @@ const BaoCaoCanDoi = () => {
 
   useEffect(() => {
     // VI: Resolve cả hai loại báo cáo từ ERP trước để dựng danh sách chọn, rồi mới tải báo cáo mặc định (Việt Nam).
+    //     loadReport luôn resolve lại reportId theo xmlid ngay trước khi gọi chi tiết /acc/report
+    //     (không dùng id cứng, không dùng lại id từ danh sách chọn).
     // EN: Resolve both report kinds from the ERP first to build the selector, then load the default (Vietnam) report.
-    ;
-
-(async () => {
+    //     loadReport always re-resolves the reportId by xmlid right before calling the /acc/report detail
+    //     (never a hardcoded id, never the id kept in the selector).
+    const loadInitialReport = async () => {
       try {
         const options = await loadReportOptions()
         const initial = options.find(o => o.kind === 'vietnam') ?? options[0]
 
         setReportType(initial.kind)
-        await loadReport(today, 'none', initial.kind, options)
+        await loadReport(today, 'none', initial.kind)
       } catch {
         loadReport(today)
       }
-    })()
+    }
+
+    loadInitialReport()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -485,10 +493,16 @@ const BaoCaoCanDoi = () => {
     setDrillData(null)
 
     try {
+      // VI: Resolve reportId MỚI theo xmlid ngay trước khi gọi chi tiết drill-down (không dùng id
+      //     cứng hay id đã lưu trong state từ lần tải trước — id thay đổi sau mỗi lần import lại DB).
+      // EN: Resolve a FRESH reportId by xmlid right before the drill-down detail call (never a hardcoded
+      //     id or one kept in state from a previous load — ids change after every DB re-import).
+      const resolved = await resolveReportId(reportType)
+
       const dateFrom = `${asOfDate.slice(0, 4)}-01-01`
 
       const query = new URLSearchParams({
-        reportId: String(reportId ?? ''),
+        reportId: String(resolved.reportId),
         accountCodePrefix: prefix,
         dateFrom,
         dateTo: asOfDate,
@@ -576,25 +590,29 @@ const BaoCaoCanDoi = () => {
       }}
     >
       {/* VI: Hàng tiêu đề dạng grid 3 vùng theo breakpoint: màn hình đủ rộng thì nhan đề trái — nút điều chỉnh giữa —
-          nút In phải trên một hàng; màn hình hẹp thì nút điều chỉnh xuống hàng riêng canh giữa bên dưới
-          (thay vì wrap lung tung từng nút). Khoảng cách xuống nội dung = padding của Card (32px) cho cân đối
-          với lề trái/phải/trên.
-          EN: Title row as a 3-zone responsive grid: on wide screens title left — controls center — Print right
-          on one row; on narrow screens the controls drop as one centered block below (instead of ad-hoc
-          wrapping). Spacing down to the content equals the Card padding (32px), balanced with the
-          left/right/top margins. */}
+          cụm nút phải trên một hàng; màn hình hẹp thì nút điều chỉnh xuống hàng riêng canh giữa bên dưới
+          (thay vì wrap lung tung từng nút). Hai cột hai bên ở mốc lg bằng nhau (minmax(0, 1fr)) nên cụm điều khiển
+          luôn nằm đúng tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng
+          tâm tờ Print căn giữa bên dưới; tiêu đề tự xuống dòng trong cột của nó khi bề ngang hẹp thay vì tràn sang.
+          Khoảng cách xuống nội dung = padding của Card (32px) cho cân đối với lề trái/phải/trên.
+          EN: Title row as a 3-zone responsive grid: on wide screens title left — controls center — button cluster
+          right on one row; on narrow screens the controls drop as one centered block below (instead of ad-hoc
+          wrapping). The two side columns are equal at lg (minmax(0, 1fr)), so the controls always sit at the exact
+          center of the full content width — never shifted by the report-title length — i.e. also centered over the
+          centered Print sheet below; the title wraps inside its own column on narrow widths instead of overflowing.
+          Spacing down to the content equals the Card padding (32px), balanced with the left/right/top margins. */}
       <Box
         sx={{
           display: 'grid',
           gridTemplateAreas: { xs: '"title print" "controls controls"', lg: '"title controls print"' },
-          gridTemplateColumns: { xs: '1fr auto', lg: 'auto 1fr auto' },
+          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
           alignItems: 'center',
           columnGap: 3,
           rowGap: 2,
           mb: 4
         }}
       >
-        <Typography variant='h5' sx={{ fontWeight: 600, whiteSpace: 'nowrap', gridArea: 'title' }}>
+        <Typography variant='h5' sx={{ fontWeight: 600, gridArea: 'title', minWidth: 0 }}>
           {reportName}
         </Typography>
         <Box
@@ -621,16 +639,6 @@ const BaoCaoCanDoi = () => {
             }
           }}
           sx={{ minWidth: 190 }}
-        />
-        <FormControlLabel
-          control={
-            <Switch
-              size='small'
-              checked={hideZeroLines}
-              onChange={event => setHideZeroLines(event.target.checked)}
-            />
-          }
-          label='Chỉ dòng có giá trị khác không'
         />
         <FormControl size='small' sx={{ minWidth: 190 }}>
           <InputLabel>So sánh kỳ trước</InputLabel>
@@ -659,8 +667,8 @@ const BaoCaoCanDoi = () => {
             {(reportOptions.length > 0
               ? reportOptions
               : [
-                  { kind: 'vietnam', label: 'Việt Nam', reportId: 0 },
-                  { kind: 'international', label: 'Nước ngoài', reportId: 0 }
+                  { kind: 'vietnam', label: 'Việt Nam' },
+                  { kind: 'international', label: 'Nước ngoài' }
                 ]
             ).map(option => (
               <MenuItem key={option.kind} value={option.kind}>
@@ -669,27 +677,113 @@ const BaoCaoCanDoi = () => {
             ))}
           </Select>
         </FormControl>
-        <ToggleButtonGroup
-          size='small'
-          exclusive
-          value={viewMode}
-          onChange={(_, value) => {
-            if (value) setViewMode(value)
-          }}
-          aria-label='Dạng hiển thị báo cáo'
-        >
-          <ToggleButton value='table'>Dạng bảng</ToggleButton>
-          <ToggleButton value='a4'>Print layout</ToggleButton>
-        </ToggleButtonGroup>
         </Box>
-        <Button
-          variant='outlined'
-          startIcon={<i className='tabler-printer' />}
-          onClick={handlePrint}
-          sx={{ gridArea: 'print', whiteSpace: 'nowrap' }}
+        {/* VI: Cụm nút lọc dòng khác không + chuyển dạng hiển thị + in báo cáo đứng ngay sau nhau ở vùng 'print'
+            canh phải của hàng tiêu đề, thẳng cạnh phải của vùng nội dung báo cáo bên dưới ở cả hai dạng
+            bảng/Print layout; nếu cụm tràn bề ngang thì tự xuống hàng riêng canh phải (khung vẫn nguyên).
+            EN: The cluster of the non-zero-lines filter + view-mode switch + print buttons sits consecutively in the
+            right-aligned 'print' header zone, flush with the right edge of the report content area below in both
+            table and Print layout views. */}
+        <Box
+          sx={{
+            gridArea: 'print',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 1
+          }}
         >
-          In báo cáo
-        </Button>
+          {/* VI: Nút lọc dòng khác không dạng icon 32px viền divider (như nút chọn cột hiển thị), đặt ngay cạnh nút
+              dạng hiển thị: nhãn đầy đủ ở tooltip/aria-label, công tắc nằm trong popover xổ xuống nên hàng điều khiển
+              gọn lại; nút tô primary khi đang bật lọc (như nút panel lịch sử khi panel mở).
+              EN: Non-zero-lines filter as a 32px divider-bordered icon button (like the column-picker button), placed
+              right next to the view-mode button: the full label lives in the tooltip/aria-label and the switch in the
+              dropdown popover, keeping the control row compact; the button is tinted primary while the filter is on
+              (like the history-panel toggle when open). */}
+          <Tooltip title='Chỉ dòng có giá trị khác không'>
+            <IconButton
+              size='small'
+              aria-label='Chỉ dòng có giá trị khác không'
+              aria-haspopup='true'
+              aria-expanded={hideZeroAnchorEl ? true : undefined}
+              onClick={event => setHideZeroAnchorEl(event.currentTarget)}
+              sx={{
+                border: 1,
+                borderColor: 'divider',
+                width: 32,
+                height: 32,
+                color: hideZeroLines ? 'primary.main' : undefined
+              }}
+            >
+              <i className='tabler-filter' />
+            </IconButton>
+          </Tooltip>
+          <Popover
+            open={Boolean(hideZeroAnchorEl)}
+            anchorEl={hideZeroAnchorEl}
+            onClose={() => setHideZeroAnchorEl(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            transitionDuration={0}
+          >
+            <Box sx={{ p: 2, minWidth: 260 }}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    size='small'
+                    checked={hideZeroLines}
+                    onChange={event => setHideZeroLines(event.target.checked)}
+                  />
+                }
+                label='Chỉ dòng có giá trị khác không'
+              />
+            </Box>
+          </Popover>
+          {/* VI: Hai nút dạng hiển thị thay nhau hiển thị: chỉ hiện nút của dạng còn lại — đang ở Dạng bảng thì hiện
+              nút Print layout để bấm chuyển sang, và ngược lại; nút icon 32px viền divider (như nút đóng/mở panel
+              lịch sử), nhãn đầy đủ ở tooltip/aria-label.
+              EN: The two view buttons alternate: only the other view's button is shown — in Table view the Print
+              layout button appears to switch to it, and vice versa; 32px divider-bordered icon buttons (like the
+              history-panel toggle), with full labels in tooltip/aria-label. */}
+          {viewMode === 'table' ? (
+            <Tooltip title='Print layout'>
+              <IconButton
+                size='small'
+                aria-label='Print layout'
+                onClick={() => setViewMode('a4')}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-file-text' />
+              </IconButton>
+            </Tooltip>
+          ) : (
+            <Tooltip title='Dạng bảng'>
+              <IconButton
+                size='small'
+                aria-label='Dạng bảng'
+                onClick={() => setViewMode('table')}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-table' />
+              </IconButton>
+            </Tooltip>
+          )}
+          {/* VI: In báo cáo đặt ngay sau nút chuyển dạng hiển thị (nút Print layout khi đang ở dạng bảng),
+              dạng nút icon 32px viền divider (như nút đóng/mở panel lịch sử), nhãn ở tooltip/aria-label.
+              EN: Print report placed right after the view-mode button (the Print layout button in table view), as a
+              32px divider-bordered icon button (like the history-panel toggle), label in tooltip/aria-label. */}
+          <Tooltip title='In báo cáo'>
+            <IconButton
+              size='small'
+              onClick={handlePrint}
+              aria-label='In báo cáo'
+              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+            >
+              <i className='tabler-printer' />
+            </IconButton>
+          </Tooltip>
+        </Box>
       </Box>
 
       {error && (
@@ -716,6 +810,16 @@ const BaoCaoCanDoi = () => {
           <Table
             size='small'
             sx={theme => ({
+              // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08
+              //     giữa các cột (nhạt hơn đường kẻ dòng).
+              // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+              //     separators between columns (lighter than the row lines).
+              borderCollapse: 'separate',
+              borderSpacing: 0,
+              borderTop: `1px solid ${theme.palette.divider}`,
+              '& .MuiTableCell-root:not(:last-of-type)': {
+                borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+              },
               tableLayout: 'fixed',
 
               // VI: Dạng bảng dùng đúng font/cỡ của trang Balance Sheet Odoo txu1: stack system-sans của Odoo
@@ -1040,7 +1144,21 @@ const BaoCaoCanDoi = () => {
             <Alert severity='error'>{drillError}</Alert>
           ) : (
             <TableContainer>
-              <Table size='small'>
+              <Table
+                size='small'
+                sx={theme => ({
+                  // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08
+                  //     giữa các cột (nhạt hơn đường kẻ dòng).
+                  // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                  //     separators between columns (lighter than the row lines).
+                  borderCollapse: 'separate',
+                  borderSpacing: 0,
+                  borderTop: `1px solid ${theme.palette.divider}`,
+                  '& .MuiTableCell-root:not(:last-of-type)': {
+                    borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                  }
+                })}
+              >
                 <TableHead>
                   <TableRow>
                     <TableCell>Ngày</TableCell>

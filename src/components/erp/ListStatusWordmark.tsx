@@ -39,8 +39,10 @@ const LIST_STATUS_WORDMARK_FONT_FAMILY =
 //     chuẩn này: nền primary pha loãng đậm nhất (0.16 sáng / 0.28 tối) + chữ primary đậm 600, font chuẩn toàn
 //     ứng dụng 0.85rem, cao 21px với padding dưới '1px' (khoảng cách text tới lề trên nhỏ hơn lề dưới 1px),
 //     đệm ngang text 7px mỗi bên, không bề ngang tối thiểu nên khối co theo độ dài giá trị. Phạm vi mọi số đo:
-//     khoảng cách từ TEXT tới lề của CHÍNH khối wordmark (padding trong/height/radius của khối) — không thiết
-//     đặt khoảng cách nào giữa wordmark với lề của ô/dòng bảng (ô giữ đệm chuẩn của bảng, wordmark không margin).
+//     khoảng cách từ TEXT tới lề của CHÍNH khối wordmark (padding trong/height/radius của khối). Cột Trạng thái
+//     được canh giữa trên mọi bảng (theo yêu cầu người dùng): khối wordmark tự canh giữa trong ô bằng
+//     `display: flex` + bề ngang ôm nội dung + margin hai bên tự động, nên mọi ô thân bảng dùng chung component
+//     này đều ở giữa cột bất kể ô bảng khai align hay không (ô tiêu đề "Trạng thái" canh giữa bằng align='center').
 //     Chỉ hiển thị (role=status, không nhận click riêng) — click cả dòng vẫn mở chi tiết như cũ.
 // EN: The Status-column wordmark of the list pages — a SINGLE rectangular block with 3px corners hugging its
 //     text, showing only the row's current state as the API-returned value lowercased (see
@@ -50,9 +52,11 @@ const LIST_STATUS_WORDMARK_FONT_FAMILY =
 //     with '1px' bottom padding (text sits 1px closer to the top edge than to the bottom edge), 7px horizontal
 //     padding per side, and no minimum width so the block follows the value's length. Scope of every
 //     measurement: the distance from the TEXT to the edges of the wordmark block ITSELF (the block's internal
-//     padding/height/radius) — nothing is set between the wordmark and the table cell/row edges (cells keep the
-//     standard table padding, the wordmark has no margin). Display-only (role=status, no own click target) —
-//     whole-row clicks still open the detail exactly as before.
+//     padding/height/radius). The Status column is center-aligned on every table (per user request): the
+//     wordmark block centers itself inside the cell via `display: flex` + fit-content width + auto side
+//     margins, so every body cell using this shared component sits mid-column regardless of the cell's align
+//     (the "Trạng thái" header cells center via align='center'). Display-only (role=status, no own click
+//     target) — whole-row clicks still open the detail exactly as before.
 const ListStatusWordmark = ({ value, ariaLabelPrefix }: ListStatusWordmarkProps) => {
   const theme = useTheme()
   const isLight = theme.palette.mode === 'light'
@@ -63,7 +67,9 @@ const ListStatusWordmark = ({ value, ariaLabelPrefix }: ListStatusWordmarkProps)
       role='status'
       aria-label={`${ariaLabelPrefix}: ${text}`}
       sx={{
-        display: 'inline-flex',
+        display: 'flex',
+        width: 'fit-content',
+        mx: 'auto',
         alignItems: 'center',
         justifyContent: 'center',
         height: 21,

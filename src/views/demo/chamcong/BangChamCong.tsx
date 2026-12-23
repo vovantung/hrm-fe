@@ -4,8 +4,11 @@
 import { useEffect, useRef, useState } from 'react'
 
 // MUI Imports
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
@@ -20,6 +23,8 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+
+// Next Imports
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
@@ -36,6 +41,8 @@ import {
   formatDurationHours,
   formatHours,
   formatTime,
+  recordNormalHours,
+  recordOvertimeHours,
   type AttendanceRecordType
 } from './attendanceUtils'
 
@@ -71,12 +78,26 @@ type CalendarLeaveType = {
 }
 
 // VI: Tổng hợp một ô ngày của một nhân viên: trong một ngày có thể có nhiều ca (vd ca thường 8h + ca tăng ca riêng 1h
-//     như dữ liệu Simon Jones ngày 01/06/2026), giờ làm thường = worked_hours − overtime_hours của từng ca cộng lại.
-// EN: One employee-day cell aggregate: a day may hold several shifts (e.g. a regular 8h shift + a separate 1h overtime
-//     shift like Simon Jones on 2026-06-01); regular hours = sum of (worked_hours − overtime_hours) per shift.
+//     như dữ liệu Simon Jones ngày 01/06/2026). Số giờ lấy theo phân loại BE (hr.time.rule ở đường đọc) khi
+//     có, chưa phân loại thì worked_hours − overtime_hours đã lưu của từng ca cộng lại. `blockedLeaveHours`
+//     là số NGÀY phía BE gửi kèm mọi ca (lấy giá trị lớn nhất trong ngày, không cộng dồn); giờ thiếu
+//     (`dayMissingHours`) BE vẫn trả nhưng FE không hiển thị trên bảng chấm công theo yêu cầu người dùng.
+//     `overtimeByType` gom các đoạn tăng ca đã phân loại theo loại công của rule/ca typed.
+// EN: One employee-day cell aggregate: a day may hold several shifts (e.g. a regular 8h shift + a separate 1h
+//     overtime shift like Simon Jones on 2026-06-01). Hours prefer the BE hr.time.rule read-path
+//     classification; unclassified shifts keep stored worked_hours − overtime_hours. The day-level
+//     blocked-leave figure repeats on every shift (max wins, never summed); missing hours
+//     (`dayMissingHours`) are still returned by the BE but no longer displayed on the attendance
+//     grid per user request. overtimeByType groups classified overtime segments by rule/typed work entry type.
 type DayAggregateType = {
   normalHours: number
   overtimeHours: number
+  blockedLeaveHours: number
+  overtimeByType: Array<{ key: string; label: string; hours: number }>
+
+  // VI: Đoạn trong cửa sổ giờ của rule `day` (vd ca đêm) gom theo tên rule — hiển thị riêng ở tooltip, không cộng vào tăng ca.
+  // EN: In-window (`day` rule) segments grouped by rule name — shown separately in the tooltip, never added to overtime.
+  windowByType: Array<{ key: string; label: string; hours: number }>
   records: AttendanceRecordType[]
 }
 
@@ -203,9 +224,42 @@ const BangChamCong = () => {
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  // VI: Chế độ lọc-theo-phiếu-lương khi vào từ chi tiết phiếu lương (tab Chứng từ liên quan): các tham số
+  //     employeeId + month + payslipId khóa trang đúng một nhân viên và đúng tháng của phiếu hiện tại — định dạng
+  //     lưới tháng và hộp thoại ngày giữ nguyên như trang chấm công này, chỉ phạm vi dữ liệu bị thu hẹp.
+  //     Thiếu/sai định dạng tham số thì coi như vào trang bình thường (không khóa).
+  // EN: Payslip-filtered mode when arriving from the payslip detail (Related Documents tab): employeeId + month +
+  //     payslipId lock the page to exactly one employee and the current payslip's month — the month-grid format and
+  //     day dialog stay identical to this attendance page, only the data scope narrows. Missing/malformed params
+  //     mean a normal visit (unlocked).
+  const parsePositiveIntParam = (value: string | null): number | null =>
+    value != null && /^\d+$/.test(value) && Number(value) > 0 ? Number(value) : null
+
+  const lockedEmployeeId = parsePositiveIntParam(searchParams.get('employeeId'))
+  const lockedPayslipId = parsePositiveIntParam(searchParams.get('payslipId'))
+  const monthParam = searchParams.get('month')
+
+  const initialMonth =
+    monthParam != null && /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : null
+
+  // VI: Ngữ cảnh phiếu lương cho banner khi vào theo link từ chi tiết phiếu (tên phiếu/nhân viên/kỳ) — đọc từ API
+  //     phiếu để banner luôn đúng dữ liệu thật thay vì tin chữ trên URL.
+  // EN: Payslip context for the banner when arriving via the payslip-detail link (payslip/employee names + period)
+  //     — read from the payslip API so the banner always shows real data instead of trusting URL text.
+  const [payslipContext, setPayslipContext] = useState<{
+    name?: string | null
+    employeeName?: string | null
+    dateFrom?: string | null
+    dateTo?: string | null
+  } | null>(null)
+
   const today = new Date().toISOString().slice(0, 10)
 
-  const [month, setMonth] = useState<string>(today.slice(0, 7))
+  const [month, setMonth] = useState<string>(initialMonth ?? today.slice(0, 7))
   const [employees, setEmployees] = useState<EmployeeRowType[]>([])
   const [byEmployee, setByEmployee] = useState<Map<number, Map<string, DayAggregateType>>>(new Map())
   const [calendarLines, setCalendarLines] = useState<CalendarAttendanceLineType[]>([])
@@ -271,13 +325,26 @@ const BangChamCong = () => {
   //     theo từng trang tới khi hết totalCount; vẫn chấp nhận cả dạng mảng trần/response cũ nếu BE trả khác.
   // EN: Load ALL of the month's attendances via the new search endpoint (PageResponse { items, totalCount }, 200/call cap)
   //     page by page until totalCount is reached; legacy bare-array shapes are still accepted if the BE differs.
-  async function fetchAllAttendances(dateFrom: string, dateTo: string): Promise<AttendanceRecordType[]> {
+  async function fetchAllAttendances(
+    dateFrom: string,
+    dateTo: string,
+    employeeId?: number | null
+  ): Promise<AttendanceRecordType[]> {
     const all: AttendanceRecordType[] = []
     let offset = 0
     let total = Number.POSITIVE_INFINITY
 
     while (all.length < total) {
-      const query = new URLSearchParams({ dateFrom, dateTo, limit: '200', offset: String(offset) })
+      // VI: Chế độ lọc-theo-phiếu: chỉ tải ca của đúng nhân viên cần hiện, không tải cả tháng của mọi người.
+      // EN: Payslip-filtered mode: load only the target employee's shifts, not the whole month for everyone.
+      const query = new URLSearchParams({
+        dateFrom,
+        dateTo,
+        limit: '200',
+        offset: String(offset),
+        ...(employeeId != null ? { employeeId: String(employeeId) } : {})
+      })
+
       const res = await fetch(`${erpUrl}/hrm/hr/attendances/search?${query.toString()}`, { method: 'GET' })
 
       if (!res.ok) {
@@ -315,7 +382,7 @@ const BangChamCong = () => {
       //     employees/attendances are primary data whose failure is reported clearly.
       const [employeeRows, attendanceRecords, calendarLineRows, calendarLeaveRows] = await Promise.all([
         fetchAllMasterData<EmployeeRowType>('employees', { active: 'true' }),
-        fetchAllAttendances(dateFrom, dateTo),
+        fetchAllAttendances(dateFrom, dateTo, lockedEmployeeId),
         fetchAllMasterData<CalendarAttendanceLineType>('resource-calendar-attendances').catch(() => [] as CalendarAttendanceLineType[]),
         fetchAllMasterData<CalendarLeaveType>('resource-calendar-leaves').catch(() => [] as CalendarLeaveType[])
       ])
@@ -342,6 +409,40 @@ const BangChamCong = () => {
         }
       }
 
+      // VI: Chế độ lọc-theo-phiếu: lưới chỉ còn đúng hàng của nhân viên trên phiếu. Nhân viên đã lưu trữ / không
+      //     có mặt trong danh sách active mà cũng không có ca nào trong tháng thì tải trực tiếp một bản ghi để
+      //     hàng vẫn hiện (kèm lịch làm việc để tô ngày nghỉ đúng); các nhân viên khác bị loại khỏi lưới.
+      // EN: Payslip-filtered mode: the grid keeps only the payslip employee's row. An archived/absent employee with
+      //     no shifts this month is fetched directly so the row (and its schedule shading) still shows; every other
+      //     employee is removed from the grid.
+      if (lockedEmployeeId != null) {
+        if (!employeeById.has(lockedEmployeeId)) {
+          try {
+            const empRes = await fetch(`${erpUrl}/api/config/employees/${lockedEmployeeId}`, { method: 'GET' })
+
+            if (empRes.ok) {
+              const empJson = await empRes.json().catch(() => null)
+              const employee = empJson?.data
+
+              if (employee) {
+                employeeById.set(lockedEmployeeId, {
+                  id: Number(employee.id ?? lockedEmployeeId),
+                  name: employee.name ?? null,
+                  resource_calendar_id: employee.resource_calendar_id ?? employee.resourceCalendarId ?? null
+                })
+              }
+            }
+          } catch {
+            // VI: Không tải được nhân viên phụ trợ thì lưới đã có ca (nếu có) vẫn dựng từ bản ghi chấm công ở trên.
+            // EN: If the auxiliary employee fetch fails, shifts already in the grid (when any) still build the row above.
+          }
+        }
+
+        for (const id of [...employeeById.keys()]) {
+          if (id !== lockedEmployeeId) employeeById.delete(id)
+        }
+      }
+
       const sortedEmployees = [...employeeById.values()].sort((a, b) =>
         String(a.name ?? '').localeCompare(String(b.name ?? ''), 'vi')
       )
@@ -362,12 +463,62 @@ const BangChamCong = () => {
         }
 
         const byDay = aggregated.get(record.employeeId) as Map<string, DayAggregateType>
-        const current = byDay.get(dayKey) ?? { normalHours: 0, overtimeHours: 0, records: [] }
-        const worked = Number(record.workedHours) || 0
-        const overtime = Number(record.overtimeHours) || 0
 
-        current.normalHours += Math.max(worked - overtime, 0)
-        current.overtimeHours += overtime
+        const current = byDay.get(dayKey) ?? {
+          normalHours: 0,
+          overtimeHours: 0,
+          blockedLeaveHours: 0,
+          overtimeByType: [],
+          windowByType: [],
+          records: []
+        }
+
+        current.normalHours += recordNormalHours(record)
+        current.overtimeHours += recordOvertimeHours(record)
+
+        // VI: Số giờ bị nghỉ lịch chặn là số của CẢ NGÀY do BE gửi kèm từng ca — lấy lớn nhất trong ngày
+        //     chứ không cộng dồn theo ca (cộng sẽ nhân đôi khi ngày có nhiều ca). Giờ thiếu
+        //     (`dayMissingHours`) không còn hiển thị trên bảng chấm công nên không gom ở đây.
+        // EN: Blocked-leave hours are a whole-DAY figure the BE repeats on every shift — take the
+        //     day maximum instead of summing per shift (summing would double-count multi-shift days).
+        //     Missing hours (`dayMissingHours`) are no longer shown on the attendance grid, so they
+        //     are not aggregated here.
+        current.blockedLeaveHours = Math.max(
+          current.blockedLeaveHours,
+          Math.max(Number(record.blockedLeaveHours) || 0, 0)
+        )
+
+        for (const segment of record.workSegments ?? []) {
+          const segmentHours = Math.max(Number(segment.hours) || 0, 0)
+
+          if (segmentHours <= 0) continue
+
+          // VI: Đoạn cửa sổ giờ (`day`, vd ca đêm) gom riêng theo tên rule; đoạn còn lại (tăng ca theo
+          //     tổng thời lượng của ngày) gom theo loại công như trước.
+          // EN: Time-window (`day`, e.g. night work) segments group separately by rule name; the rest
+          //     (day-total overtime) keeps grouping by work type as before.
+          const isWindowSegment = segment.kind === 'window'
+
+          const segmentKey = isWindowSegment
+            ? `window-${segment.ruleName || segment.workEntryTypeId || segment.workEntryTypeCode || 'window'}`
+            : String(segment.workEntryTypeId ?? segment.workEntryTypeCode ?? segment.workEntryTypeName ?? 'overtime')
+
+          const bucket = isWindowSegment ? current.windowByType : current.overtimeByType
+          const existingSegment = bucket.find(entry => entry.key === segmentKey)
+
+          if (existingSegment) {
+            existingSegment.hours += segmentHours
+          } else {
+            bucket.push({
+              key: segmentKey,
+              label: isWindowSegment
+                ? segment.ruleName || segment.workEntryTypeName || segment.workEntryTypeCode || 'Cửa sổ giờ'
+                : segment.workEntryTypeName || segment.workEntryTypeCode || 'Tăng ca',
+              hours: segmentHours
+            })
+          }
+        }
+
         current.records.push(record)
         byDay.set(dayKey, current)
       }
@@ -399,6 +550,44 @@ const BangChamCong = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month])
 
+  // VI: Đọc ngữ cảnh phiếu lương cho banner khi đến từ link chi tiết phiếu (payslipId trên URL). Lỗi tải là dữ
+  //     liệu phụ — banner khi đó hiện theo id + nhân viên đang khóa thay vì chặn lưới.
+  // EN: Load the payslip context for the banner when arriving from the payslip-detail link (payslipId in the URL).
+  //     A load failure is auxiliary — the banner then falls back to the id plus the locked employee.
+  useEffect(() => {
+    if (lockedPayslipId == null) return
+
+    let cancelled = false
+
+    ;(async () => {
+      try {
+        const res = await fetch(`${erpUrl}/hrm/hr/payslips/${lockedPayslipId}`, { method: 'GET' })
+
+        if (!res.ok) return
+
+        const json = await res.json().catch(() => null)
+        const slip = json?.data?.payslip ?? json?.payslip
+
+        if (slip && !cancelled) {
+          setPayslipContext({
+            name: slip.name ?? null,
+            employeeName: slip.employeeName ?? null,
+            dateFrom: slip.dateFrom ?? null,
+            dateTo: slip.dateTo ?? null
+          })
+        }
+      } catch {
+        // VI: Banner tự rơi xuống dạng id + tên nhân viên trên lưới khi không đọc được phiếu.
+        // EN: The banner falls back to the id plus the grid employee name when the payslip cannot be read.
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockedPayslipId])
+
   // VI: Gom dòng lịch làm việc theo calendar_id để tính giờ chuẩn từng ngày cho từng nhân viên.
   // EN: Group schedule lines by calendar_id to compute each employee's daily standard hours.
   const linesByCalendar = new Map<number, CalendarAttendanceLineType[]>()
@@ -429,9 +618,34 @@ const BangChamCong = () => {
       <Typography variant='body2' sx={{ color: '#ffffff' }}>
         Ngày công thường: {formatDurationHours(aggregate.normalHours)}
       </Typography>
-      {aggregate.overtimeHours > 0 && (
-        <Typography variant='body2' sx={{ color: '#ffab91', fontWeight: 600 }}>
-          Tăng ca: {formatDurationHours(aggregate.overtimeHours)}
+      {aggregate.overtimeByType.length > 0 ? (
+
+        // VI: Tăng ca theo từng loại công BE phân loại (rule khớp / ca typed) — vd "Làm thêm giờ: 1 giờ".
+        // EN: Overtime per BE-classified work type (matched rule / typed shift) — e.g. "Làm thêm giờ: 1 giờ".
+        aggregate.overtimeByType.map(entry => (
+          <Typography key={entry.key} variant='body2' sx={{ color: '#ffab91', fontWeight: 600 }}>
+            {entry.label}: {formatDurationHours(entry.hours)}
+          </Typography>
+        ))
+      ) : (
+        aggregate.overtimeHours > 0 && (
+          <Typography variant='body2' sx={{ color: '#ffab91', fontWeight: 600 }}>
+            Tăng ca: {formatDurationHours(aggregate.overtimeHours)}
+          </Typography>
+        )
+      )}
+      {/* VI: Đoạn trong cửa sổ giờ của rule `day` (vd ca đêm) hiện theo tên rule — lớp phụ trợ riêng,
+          không cộng vào dòng tăng ca ở trên.
+          EN: In-window (`day` rule, e.g. night work) segments by rule name — a separate auxiliary layer,
+          never added into the overtime line above. */}
+      {aggregate.windowByType.map(entry => (
+        <Typography key={entry.key} variant='body2' sx={{ color: '#ffd54f', fontWeight: 600 }}>
+          {entry.label}: {formatDurationHours(entry.hours)}
+        </Typography>
+      ))}
+      {aggregate.blockedLeaveHours > 0 && (
+        <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.75)' }}>
+          Nghỉ theo lịch: {formatDurationHours(aggregate.blockedLeaveHours)}
         </Typography>
       )}
       {isNonWorking && (
@@ -520,6 +734,12 @@ const BangChamCong = () => {
     }
   }
 
+  // VI: Ô giờ trong lưới: dòng 1 giờ thường (đậm ở dòng tổng), dòng 2 tăng ca đỏ `+x` khi có —
+  //     chi tiết theo từng loại nằm ở tooltip. Giờ thiếu của ngày (`dayMissingHours`, BE dry-run theo
+  //     hr.time.rule) không hiển thị trên bảng chấm công theo yêu cầu người dùng.
+  // EN: Grid hours cell: line 1 normal hours (bold in total rows), line 2 red `+x` overtime when
+  //     present — per-type detail lives in the tooltip. The day's missing hours (`dayMissingHours`,
+  //     BE hr.time.rule dry-run) are not displayed on the attendance grid per user request.
   const renderHoursCell = (normal: number, overtime: number, strong: boolean) => (
     <Box>
       <Box sx={{ fontWeight: strong ? 700 : 600, lineHeight: 1.25 }}>{formatHours(normal)}</Box>
@@ -559,10 +779,15 @@ const BangChamCong = () => {
           Bảng chấm công
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          {/* VI: Ở chế độ lọc-theo-phiếu, tháng và nhân viên bị khóa theo phiếu (nút chuyển tháng/ô chọn tháng
+              disabled) để trang luôn chỉ hiện phần chấm công của phiếu hiện tại; nút Tải lại vẫn dùng được.
+              EN: In payslip-filtered mode the month and employee stay locked to the payslip (stepper buttons and
+              month picker disabled) so the page always shows only the current payslip's attendance portion; the
+              reload button stays usable. */}
           <IconButton
             size='small'
             onClick={() => setMonth(shiftMonth(month, -1))}
-            disabled={loading}
+            disabled={loading || lockedEmployeeId != null}
             aria-label='Tháng trước'
             sx={{ border: 1, borderColor: 'divider' }}
           >
@@ -573,6 +798,7 @@ const BangChamCong = () => {
             type='month'
             label='Tháng chấm công'
             value={month}
+            disabled={lockedEmployeeId != null}
             InputLabelProps={{ shrink: true }}
             onChange={event => setMonth(event.target.value)}
             sx={{ minWidth: 170 }}
@@ -580,7 +806,7 @@ const BangChamCong = () => {
           <IconButton
             size='small'
             onClick={() => setMonth(shiftMonth(month, 1))}
-            disabled={loading}
+            disabled={loading || lockedEmployeeId != null}
             aria-label='Tháng sau'
             sx={{ border: 1, borderColor: 'divider' }}
           >
@@ -612,6 +838,61 @@ const BangChamCong = () => {
           EN: Month-grid legend line (scheduled day-off swatch / regular-hours number / +overtime) removed as
           requested — the grid now sits right under the month controls. Per-cell meaning stays in the hover
           tooltip (including the "scheduled day off" line for day-off cells). */}
+
+      {/* VI: Banner ngữ cảnh khi đến từ link chi tiết phiếu lương: nêu rõ lưới đang khóa theo phiếu nào/nhân
+          viên nào/kỳ nào và đường quay lại phiếu — đây là thông tin liên quan phiếu hiện tại mà link trần trước
+          đây không mang theo.
+          EN: Payslip-context banner when arriving from the payslip-detail link: states exactly which payslip /
+          employee / period the grid is locked to, plus the way back — the current-payslip context the old bare
+          link never carried. */}
+      {(lockedPayslipId != null || lockedEmployeeId != null) && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            flexWrap: 'wrap',
+            mt: 3,
+            p: 2,
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: '2px'
+          }}
+        >
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+            Đang hiển thị chấm công của{' '}
+            <strong>
+              {payslipContext?.employeeName ??
+                employees.find(employee => employee.id === lockedEmployeeId)?.name ??
+                'nhân viên trên phiếu'}
+            </strong>
+            {lockedPayslipId != null && (
+              <>
+                {' '}
+                cho phiếu lương <strong>{payslipContext?.name ?? `#${lockedPayslipId}`}</strong>
+                {payslipContext?.dateFrom && payslipContext?.dateTo
+                  ? ` · Kỳ ${formatDateDmY(payslipContext.dateFrom.slice(0, 10))} → ${formatDateDmY(
+                      payslipContext.dateTo.slice(0, 10)
+                    )}`
+                  : ''}
+              </>
+            )}{' '}
+            — chỉ phần chấm công đã sinh phiếu này, tháng và nhân viên đã khóa theo phiếu.
+          </Typography>
+          {lockedPayslipId != null && (
+            <Button
+              variant='outlined'
+              size='small'
+              startIcon={<i className='tabler-arrow-left' aria-hidden />}
+              onClick={() =>
+                router.push(`/${pathname.split('/').filter(Boolean)[0] ?? ''}/hr/payslips/${lockedPayslipId}`)
+              }
+            >
+              Quay lại phiếu lương
+            </Button>
+          )}
+        </Box>
+      )}
 
       {error && (
         <Alert severity='error' sx={{ mt: 3 }}>
@@ -826,9 +1107,10 @@ const BangChamCong = () => {
 
                         // VI: Ca đang mở (chưa có giờ làm) hiện giờ vào ca thay cho số giờ.
                         // EN: An open shift (no hours yet) shows its check-in time instead of hours.
-                        const content = !aggregate ? null : aggregate.normalHours > 0 || aggregate.overtimeHours > 0 ? (
-                          renderHoursCell(aggregate.normalHours, aggregate.overtimeHours, false)
-                        ) : (
+                        const content =
+                          !aggregate ? null : aggregate.normalHours > 0 || aggregate.overtimeHours > 0 ? (
+                            renderHoursCell(aggregate.normalHours, aggregate.overtimeHours, false)
+                          ) : (
                           <Box sx={{ color: 'text.secondary', lineHeight: 1.25 }}>
                             {aggregate.records[0] ? formatTime(aggregate.records[0].checkIn) : '—'}
                           </Box>
@@ -839,14 +1121,19 @@ const BangChamCong = () => {
                             key={day.dateStr}
                             align='center'
                             onClick={
-                              aggregate
+
+                              // VI: Ô ngày làm việc bấm được kể cả khi trống (mở hộp thoại tạo ca mới như
+                              //     bấm ô trống trên gantt Odoo); ngày nghỉ theo lịch (hour chuẩn = 0) vẫn không bấm.
+                              // EN: Working-day cells are clickable even when empty (opens the create-shift
+                              //     dialog like clicking an empty gantt cell in Odoo); scheduled days off stay inert.
+                              aggregate || !isNonWorking
                                 ? () => setActiveDay({ employeeId: employee.id, date: day.dateStr })
                                 : undefined
                             }
                             sx={theme => ({
-                              // VI: Ô có chấm công bấm được để mở cửa sổ chi tiết ngày; ô trống giữ con trỏ mặc định.
-                              // EN: Cells with attendance are clickable to open the day detail window; empty cells keep the default cursor.
-                              cursor: aggregate ? 'pointer' : 'default',
+                              // VI: Ô ngày làm việc bấm được (có ca xem/sửa, trống thì tạo mới); ngày nghỉ giữ mặc định.
+                              // EN: Working-day cells are clickable (view/edit when filled, create when empty); days off keep default.
+                              cursor: aggregate || !isNonWorking ? 'pointer' : 'default',
 
                               // VI: Ngày nghỉ theo lịch của nhân viên tô nền primary đậm hơn các ô khác (alpha 0.10/0.22 theo theme
                               //     — nổi bật nhưng vẫn hài hòa màu theme hiện tại; ô vô hiệu, không tạo thêm chấm công ở ô này);

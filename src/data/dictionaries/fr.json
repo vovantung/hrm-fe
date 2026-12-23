@@ -119,6 +119,17 @@
     "txuSoCai": "Sổ cái",
     "txuKetQuaKinhDoanh": "Kết quả kinh doanh",
     "txuBangChamCong": "Bảng chấm công",
+    "txuNghiPhep": "Ngày nghỉ",
+    "txuTongQuanNghiPhep": "Tổng quan ngày nghỉ",
+    "txuPhanBoNghiPhep": "Phân bổ ngày nghỉ",
+    "txuLoaiThoiGian": "Loại thời gian",
+    "txuLichLamViec": "Lịch làm việc",
+    "txuCauTrucLuong": "Cấu trúc lương",
+    "txuQuyTacLuong": "Quy tắc lương",
+    "txuNhomQuyTacLuong": "Nhóm quy tắc lương",
+    "txuLoaiNhanVien": "Loại nhân viên",
+    "txuViTriCongViec": "Vị trí công việc",
+    "txuPhongBan": "Phòng ban",
     "txuTaiKhoan": "Hệ thống tài khoản",
     "txuTienTe": "Hệ thống tiền tệ",
     "txuSoNhatKy": "Sổ nhật ký",
@@ -139,7 +150,10 @@
     "txuKeToanNghiepVu": "Nghiệp vụ",
     "txuKeToanHoaDon": "Hoá đơn",
     "txuKeToanCauHinh": "Cấu hình kế toán",
+    "txuBangLuong": "Bảng lương",
+    "txuBangLuongCauHinh": "Cấu hình bảng lương",
     "txuTaiLieu": "Tài liệu",
-    "txuHuongDanSuDung": "Hướng dẫn sử dụng"
+    "txuHuongDanSuDung": "Hướng dẫn sử dụng",
+    "txuChayKiemThu": "Chạy kiểm thử"
   }
 }

@@ -43,6 +43,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 import { formatDate, pickingKindConfig } from '@/views/demo/phieukho/pickingTypes'
 import type { PickingDetailType, PickingKind } from '@/views/demo/phieukho/pickingTypes'
 
@@ -78,6 +79,10 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
 
   const router = useRouter()
   const pathname = usePathname()
+
+  // VI: Ẩn/hiện cột chỉ ẩn hiển thị — dữ liệu state nguyên vẹn, không persist (không lưu lựa chọn).
+  // EN: Column show/hide only hides display — state data stays intact, nothing is persisted.
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Chỉ giữ các dòng của trang hiện tại tải từ BE (tối đa PAGE_SIZE bản ghi) — không giữ toàn bộ danh sách trong trình duyệt.
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
@@ -438,6 +443,18 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang hệ thống mới.
                 // EN: Table cells use the Odoo font (system-sans, 0.85rem) and strongest text color (black in light theme, white in dark) like the newer system pages.
                 '& .MuiTableCell-root': {
@@ -450,13 +467,26 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Số phiếu</TableCell>
-                  <TableCell>{config.partnerLabel}</TableCell>
-                  <TableCell>Ngày dự kiến</TableCell>
-                  <TableCell>Ngày hoàn thành</TableCell>
-                  <TableCell>{config.originLabel}</TableCell>
-                  <TableCell>Trạng thái</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('number') && <TableCell>Số phiếu</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{config.partnerLabel}</TableCell>}
+                  {isColumnVisible('scheduledDate') && <TableCell>Ngày dự kiến</TableCell>}
+                  {isColumnVisible('doneDate') && <TableCell>Ngày hoàn thành</TableCell>}
+                  {isColumnVisible('origin') && <TableCell>{config.originLabel}</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'number', label: 'Số phiếu' },
+                      { key: 'partner', label: config.partnerLabel },
+                      { key: 'scheduledDate', label: 'Ngày dự kiến' },
+                      { key: 'doneDate', label: 'Ngày hoàn thành' },
+                      { key: 'origin', label: config.originLabel },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -478,46 +508,60 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
 
                   return (
                     <TableRow key={picking.id} hover onClick={() => openDetail(picking.id)} sx={{ cursor: 'pointer' }}>
-                      <TableCell align='center'>{pagination.rowNumber(pickingIndex)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{picking.name ?? '—'}</TableCell>
-                      <TableCell>{picking.partnerName ?? '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.doneDate)}</TableCell>
-                      <TableCell>
-                        {originName ? (
-                          originOrderId != null ? (
-                            <Typography
-                              component='span'
-                              variant='body2'
-                              title={`Mở chi tiết ${config.originLabel.toLowerCase()}`}
-                              onClick={(event: React.MouseEvent) => openOriginOrder(event, picking)}
-                              sx={{
-                                color: 'primary.main',
-                                cursor: 'pointer',
-                                fontWeight: 500,
-                                '&:hover': { textDecoration: 'underline' }
-                              }}
-                            >
-                              {originName}
-                            </Typography>
+                      <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(pickingIndex)}</TableCell>
+                      {isColumnVisible('number') && (
+                        <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{picking.name ?? '—'}</TableCell>
+                      )}
+                      {isColumnVisible('partner') && <TableCell>{picking.partnerName ?? '—'}</TableCell>}
+                      {isColumnVisible('scheduledDate') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
+                      )}
+                      {isColumnVisible('doneDate') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.doneDate)}</TableCell>
+                      )}
+                      {isColumnVisible('origin') && (
+                        <TableCell>
+                          {originName ? (
+                            originOrderId != null ? (
+                              <Typography
+                                component='span'
+                                variant='body2'
+                                title={`Mở chi tiết ${config.originLabel.toLowerCase()}`}
+                                onClick={(event: React.MouseEvent) => openOriginOrder(event, picking)}
+                                sx={{
+                                  color: 'primary.main',
+                                  cursor: 'pointer',
+                                  fontWeight: 500,
+                                  '&:hover': { textDecoration: 'underline' }
+                                }}
+                              >
+                                {originName}
+                              </Typography>
+                            ) : (
+                              originName
+                            )
                           ) : (
-                            originName
-                          )
-                        ) : (
-                          '—'
-                        )}
-                      </TableCell>
+                            '—'
+                          )}
+                        </TableCell>
+                      )}
                       {/* VI: Cột Trạng thái dạng wordmark một khối (chỉ hiển thị trạng thái hiện tại) thay chip dạng nút.
                           EN: The Status column is the single-block wordmark (current state only) instead of a button-like chip. */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <ListStatusWordmark value={picking.state} ariaLabelPrefix={`Trạng thái ${config.pickingLabel}`} />
-                      </TableCell>
+                      {isColumnVisible('state') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <ListStatusWordmark
+                            value={picking.state}
+                            ariaLabelPrefix={`Trạng thái ${config.pickingLabel}`}
+                          />
+                        </TableCell>
+                      )}
+                      <TableCell />
                     </TableRow>
                   )
                 })}
                 {pickings.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : `Không có ${config.pickingLabel} nào khớp điều kiện lọc.`}
                     </TableCell>
                   </TableRow>

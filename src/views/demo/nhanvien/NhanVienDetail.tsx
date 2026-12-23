@@ -931,7 +931,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       }}
     >
       {/* Header kiểu Odoo: nút quay lại + tiêu đề bên trái, trạng thái + nút Lưu luôn hiển thị bên phải */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại chốt 32px (trước mặc định 40px) như trang chi tiết sản phẩm cho header gọn cân với
               ô nhập liệu small; nút quay lại dùng size small + hộp 32x32, icon 20px. Nút Lưu ở đầu phải lớn hơn
@@ -962,7 +962,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
             />
           )}
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
         {/* VI: Nút Lưu cùng định dạng nút Quay lại (IconButton viền divider, nền trong suốt) nhưng lớn hơn một cỡ:
             bỏ size small (icon 24px cỡ medium), hộp 36x36, padding 0 — glyph đĩa mềm ở cùng cỡ font với mũi tên
             trông nhỏ và nhẹ hơn nên cần tăng cỡ mới cân thị giác với nút quay lại 32px/icon 20px. Nhãn đầy đủ nằm

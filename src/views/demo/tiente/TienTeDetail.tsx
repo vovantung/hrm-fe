@@ -286,7 +286,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
       }}
     >
       {/* Header kiểu Odoo: nút quay lại + tiêu đề bên trái, trạng thái + nút Lưu luôn hiển thị bên phải */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại thu nhỏ xuống hộp 32x32 (size small, icon 20px) như trang chi tiết sản phẩm.
               EN: Back button shrunk to a 32x32 box (size small, 20px icon) like the product detail page. */}
@@ -312,7 +312,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
             />
           )}
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
         {/* VI: Nút Lưu cùng định dạng trang chi tiết sản phẩm: IconButton viền divider, nền trong suốt, hộp 36x36,
             icon đĩa mềm 24px (lớn hơn nút quay lại 32px một cỡ vì glyph nhẹ hơn); nhãn đầy đủ ở tooltip + aria-label
             qua saveLabel (span bọc ngoài cho tooltip khi disabled), đang lưu hiện spinner 24px.

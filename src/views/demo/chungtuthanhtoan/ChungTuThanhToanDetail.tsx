@@ -1,7 +1,7 @@
 'use client'
 
 // React Imports
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 // Next Imports
@@ -45,6 +45,26 @@ import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPa
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
+
+// VI: Phiếu lương liên quan tới chứng từ thanh toán lương (bảng ở tab Thông tin chung) — phiếu gắn với bút toán
+//     lương là chứng từ đối tác đã đối soát thật qua partial của bút toán thanh toán (BE tách riêng khỏi bảng
+//     hoá đơn vì phiếu lương và bút toán lương là hai chứng từ khác nhau; bấm dòng mở chi tiết Phiếu lương).
+// EN: A payslip related to a payroll payment (table on the General tab) — the payslip attached to the payroll
+//     entry that is the payment entry's really-reconciled counterpart (the BE splits it out of the invoices
+//     table because a payslip and its payroll entry are two different documents; clicking a row opens the
+//     payslip detail).
+type RelatedPayslipType = {
+  payslipId?: number | null
+  name?: string | null
+  employeeId?: number | null
+  employeeName?: string | null
+  dateFrom?: string | null
+  dateTo?: string | null
+  netWage?: number | string | null
+  state?: string | null
+  reconciledAmount?: number | string | null
+}
 
 // VI: Hoá đơn liên quan tới chứng từ thanh toán (bảng ở tab Thông tin chung) — một dòng tóm tắt account.move
 //     đã đăng ký gắn với payment và/hoặc đã đối soát thật qua partial của bút toán thanh toán.
@@ -62,10 +82,12 @@ type RelatedInvoiceType = {
   reconciledAmount?: number | string | null
 }
 
-// VI: Chi tiết chứng từ thanh toán (GET /api/payments/{id}) — header đầy đủ + hoá đơn liên quan
-//     + bút toán thanh toán gắn kèm (id/số/trạng thái) để FE liên kết về trang Bút toán.
-// EN: Payment detail (GET /api/payments/{id}) — full header + related invoices
-//     + the linked journal entry (id/number/state) for linking to the Journal page.
+// VI: Chi tiết chứng từ thanh toán (GET /api/payments/{id}) — header đầy đủ + hoá đơn liên quan (thanh toán
+//     mua/bán hàng) hoặc phiếu lương liên quan (thanh toán lương, BE tách riêng) + bút toán thanh toán gắn kèm
+//     (id/số/trạng thái) để FE liên kết về trang Bút toán.
+// EN: Payment detail (GET /api/payments/{id}) — full header + related invoices (sale/purchase payments) or
+//     related payslips (payroll payments, split out by the BE) + the linked journal entry (id/number/state)
+//     for linking to the Journal page.
 type PaymentDetailType = {
   id: number
   name?: string | null
@@ -84,6 +106,17 @@ type PaymentDetailType = {
   journalEntryName?: string | null
   journalEntryState?: string | null
   relatedInvoices?: RelatedInvoiceType[] | null
+  relatedPayslips?: RelatedPayslipType[] | null
+
+  // VI: Thông tin đối soát suy tại thời điểm đọc ở BE (2026-12-21): tổng đã đối soát còn sống, cờ đã-gỡ
+  //     đối soát (hiện banner cảnh báo) và cờ xoá được (hiện nút Xoá ở header). BE cũ chưa restart không
+  //     trả các trường này — banner/nút tự ẩn.
+  // EN: Reconciliation info derived at read time by the BE (2026-12-21): surviving reconciled total,
+  //     unreconciled flag (drives the warning banner) and deletable flag (drives the header delete button).
+  //     An older BE without a restart returns none of these — banner/button simply stay hidden.
+  reconciledAmount?: number | string | null
+  unreconciled?: boolean | null
+  deletable?: boolean | null
 }
 
 // VI: Hoá đơn đã ghi sổ còn nợ dùng làm ô chọn khi tạo chứng từ (GET /acc/journal-entries lọc posted +
@@ -104,6 +137,25 @@ type JournalOptionType = {
   name?: string | null
   code?: string | null
   type?: string | null
+}
+
+// VI: Phiếu lương đã xác nhận còn phải trả dùng làm ô chọn khi tạo chứng từ thanh toán lương
+//     (GET /hrm/hr/payslips/search lọc state=validated, phía FE chỉ giữ dòng còn phải trả > 0 theo
+//     amountRemaining BE suy tại thời điểm đọc — cùng cơ chế trả một phần nhiều lần như hoá đơn).
+// EN: A validated payslip still owing, used by the create form's picker for payroll payments
+//     (GET /hrm/hr/payslips/search filtered to state=validated; the FE keeps only rows whose BE-derived
+//     amountRemaining is > 0 — the same repeated-partial-payment mechanism as invoices).
+type PayslipOptionType = {
+  id: number
+  name?: string | null
+  employeeName?: string | null
+  dateFrom?: string | null
+  dateTo?: string | null
+  state?: string | null
+  netWage?: number | string | null
+  amountPaid?: number | string | null
+  amountRemaining?: number | string | null
+  paymentStatus?: string | null
 }
 
 // VI: Ánh xạ trạng thái chứng từ thanh toán sang chỉ số bước trên wordmark (Nháp → Đã ghi sổ → Đã hủy).
@@ -343,14 +395,18 @@ const ReadOnlyField = ({ label, value }: { label: string; value?: ReactNode }) =
 //     header quay lại + số chứng từ bên trái; cột phải gồm wordmark trạng thái ở trên và hàng nút hành động theo
 //     trạng thái ngay bên dưới (Lưu nháp/Xác nhận thanh toán khi tạo mới; Ghi sổ/Hủy khi nháp ở chi tiết); tab
 //     Thông tin chung gồm lưới header (đối tác, loại thanh toán, sổ nhật ký, ngày, số tiền) + ô chọn hoá đơn khi
-//     tạo mới, bảng Hoá đơn liên quan (bấm dòng mở trang Bút toán của hoá đơn) và khối Bút toán thanh toán gắn kèm
-//     (số bút toán bấm mở trang Bút toán); tab Thông tin khác gồm loại đối tác/tiền tệ/ghi chú chỉ đọc.
+//     tạo mới, bảng Hoá đơn liên quan (thanh toán mua/bán hàng; bấm dòng mở trang Bút toán của hoá đơn) hoặc —
+//     với thanh toán lương — bảng Phiếu lương liên quan (bấm dòng mở chi tiết Phiếu lương, vì phiếu và bút toán
+//     lương là hai chứng từ khác nhau), rồi khối Bút toán thanh toán gắn kèm (số bút toán bấm mở trang Bút toán);
+//     tab Thông tin khác gồm loại đối tác/tiền tệ/ghi chú chỉ đọc.
 // EN: Payment detail (mirrors Odoo's account.payment form) on the journal-detail skeleton: back button + payment
 //     number on the left; right column with the status wordmark on top and the state-driven action row directly
 //     below (Save draft/Register payment while creating; Post/Cancel on a draft detail); the General tab holds the
 //     header grid (partner, payment type, journal, date, amount) + the invoice picker while creating, the Related
-//     Invoices table (row click opens the invoice's Journal page) and the linked journal-entry block (its number
-//     opens the Journal page); the Other Information tab holds read-only partner type/currency/memo.
+//     Invoices table (sale/purchase payments; row click opens the invoice's Journal page) or — for payroll
+//     payments — the Related Payslips table (row click opens the payslip detail, since a payslip and its payroll
+//     entry are two different documents), then the linked journal-entry block (its number opens the Journal
+//     page); the Other Information tab holds read-only partner type/currency/memo.
 const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
@@ -367,10 +423,11 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
 
   const [record, setRecord] = useState<PaymentDetailType | null>(null)
 
-  // VI: Cờ chẩn đoán khi DTO chi tiết không kèm relatedInvoices (BE đang chạy bản cũ chưa restart) — hiện thông
-  //     báo rõ trong bảng hoá đơn thay vì nói trống chung chung.
-  // EN: Diagnostic flag when the detail DTO carries no relatedInvoices (the BE is still running the pre-restart
-  //     build) — shows a clear notice in the invoices table instead of a generic empty message.
+  // VI: Cờ chẩn đoán khi DTO chi tiết không kèm relatedInvoices/relatedPayslips (BE đang chạy bản cũ chưa
+  //     restart) — hiện thông báo rõ trong khối liên quan thay vì nói trống chung chung.
+  // EN: Diagnostic flag when the detail DTO carries no relatedInvoices/relatedPayslips (the BE is still
+  //     running the pre-restart build) — shows a clear notice in the related block instead of a generic
+  //     empty message.
   const [relatedMissing, setRelatedMissing] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(!isCreate)
   const [saving, setSaving] = useState<boolean>(false)
@@ -378,6 +435,18 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   const [saveError, setSaveError] = useState<string>('')
   const [success, setSuccess] = useState<string>('')
   const [cancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false)
+
+  // VI: Cột hiển thị của bảng Hoá đơn liên quan (Số hoá đơn luôn hiện; cột mở chi tiết cuối dòng không vào picker).
+  // EN: Visible columns of the Related Invoices table (invoice number always shown; the trailing open-detail
+  //     icon column is not part of the picker).
+  const relatedInvoicesCols = useColumnVisibility()
+
+  // VI: Cột hiển thị của bảng Phiếu lương liên quan ở thanh toán lương (Số phiếu lương luôn hiện; cột mở chi
+  //     tiết cuối dòng không vào picker) — cùng cơ chế với bảng hoá đơn ở trên.
+  // EN: Visible columns of the Related Payslips table on payroll payments (payslip number always shown; the
+  //     trailing open-detail icon column is not part of the picker) — same mechanism as the invoices table.
+  const relatedPayslipsCols = useColumnVisibility()
 
   // VI: State của form tạo mới (chi tiết đã lưu chỉ đọc các trường này từ DTO): hoá đơn chọn, sổ nhật ký, ngày, số tiền.
   // EN: Create-form state (a saved detail reads these from the DTO instead): chosen invoice, journal, date, amount.
@@ -386,7 +455,29 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   const [paymentDate, setPaymentDate] = useState<string>(todayInputValue())
   const [amount, setAmount] = useState<string>('')
 
+  // VI: Loại chứng từ đích ở form tạo mới (2026-12-21): 'invoice' thanh toán hoá đơn như cũ,
+  //     'payslip' thanh toán lương từ một phiếu còn phải trả (trả một phần nhiều lần; trạng thái thanh
+  //     toán của phiếu hiển thị ở trang Phiếu lương). Vào từ chi tiết phiếu với ?payslipId= thì tự chuyển
+  //     sang 'payslip' và chọn sẵn phiếu đó (đọc window.location trong effect để khỏi cần Suspense cho
+  //     useSearchParams ở route này).
+  // EN: The create form's target kind (2026-12-21): 'invoice' pays an invoice as before, 'payslip' pays
+  //     salary from a payslip still owing (repeated partial payments; the payslip's payment status shows
+  //     on the Payslip page). Arriving from the payslip detail with ?payslipId= flips to 'payslip' and
+  //     pre-selects that payslip (read from window.location in an effect, avoiding a useSearchParams
+  //     Suspense boundary on this route).
+  const [createKind, setCreateKind] = useState<'invoice' | 'payslip'>('invoice')
+  const [payslipId, setPayslipId] = useState<string>('')
+  const payslipPreselectAppliedRef = useRef<boolean>(false)
+
+  // VI: Chọn sẵn hoá đơn khi vào từ nút Thanh toán trên chi tiết INV/BILL (?invoiceId=, từ 2026-12-22):
+  //     cùng cơ chế một lần như payslipId ở trên — chỉ áp khi hoá đơn còn nợ nằm trong danh sách chọn.
+  // EN: Pre-selects the invoice when arriving from the Pay button on an INV/BILL detail (?invoiceId=,
+  //     since 2026-12-22): the same one-shot mechanism as payslipId above — applied only when the
+  //     invoice still owing is in the picker list.
+  const invoicePreselectAppliedRef = useRef<boolean>(false)
+
   const [invoiceOptions, setInvoiceOptions] = useState<InvoiceOptionType[]>([])
+  const [payslipOptions, setPayslipOptions] = useState<PayslipOptionType[]>([])
   const [journalOptions, setJournalOptions] = useState<JournalOptionType[]>([])
 
   const busy = saving || acting
@@ -396,6 +487,10 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   // VI: Hoá đơn đang chọn ở form tạo mới (nguồn suy đối tác/loại thanh toán/số tiền mặc định).
   // EN: The invoice chosen in the create form (source of the derived partner/payment type/default amount).
   const selectedInvoice = invoiceOptions.find(option => String(option.id) === invoiceId) ?? null
+
+  // VI: Phiếu lương đang chọn ở form tạo mới thanh toán lương (nguồn suy đối tác/số tiền mặc định=còn phải trả).
+  // EN: The payslip chosen in the payroll create form (source of the derived partner/default amount=still payable).
+  const selectedPayslip = payslipOptions.find(option => String(option.id) === payslipId) ?? null
 
   // VI: Tải toàn bộ hoá đơn đã ghi sổ còn nợ làm ô chọn (hai loại out_invoice/in_invoice, lặp trang 200/lần tới đủ
   //     total rồi chỉ giữ dòng còn nợ > 0) và sổ nhật ký ngân hàng/tiền mặt cho form tạo mới.
@@ -444,10 +539,105 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           }
         }
 
-        if (!cancelled) setInvoiceOptions(collected)
+        if (!cancelled) {
+          setInvoiceOptions(collected)
+
+          // VI: Vào từ chi tiết INV/BILL (?invoiceId=): chọn sẵn hoá đơn đó kèm số tiền mặc định bằng
+          //     còn nợ — chỉ áp đúng một lần, mirror payslipId ở khối phiếu lương phía dưới.
+          // EN: Arriving from an INV/BILL detail (?invoiceId=): pre-select that invoice with the default
+          //     amount = still owing — applied exactly once, mirroring payslipId below.
+          if (!invoicePreselectAppliedRef.current) {
+            invoicePreselectAppliedRef.current = true
+            const preselectId = new URLSearchParams(window.location.search).get('invoiceId')
+
+            const preselected = preselectId
+              ? collected.find(option => String(option.id) === preselectId)
+              : undefined
+
+            if (preselected) {
+              setCreateKind('invoice')
+              setInvoiceId(String(preselected.id))
+
+              if (preselected.amountResidual != null) {
+                setAmount(String(preselected.amountResidual))
+              }
+            }
+          }
+        }
       } catch {
         // VI: Lỗi nguồn phụ này không chặn trang — ô chọn hoá đơn trống và BE vẫn là chốt chặn cuối khi lưu.
         // EN: A failure here never blocks the page — the invoice picker stays empty and the BE remains the final gate on save.
+      }
+
+      try {
+        // VI: Phiếu lương đã xác nhận còn phải trả cho ô chọn thanh toán lương: lặp trang qua
+        //     payslips/search (PageResponse trần không envelope, limit 200) rồi giữ dòng
+        //     amountRemaining > 0 — một phiếu trả một phần vẫn chọn lại được cho lần trả tiếp theo,
+        //     phiếu đã trả trọn (remaining = 0) tự rời danh sách. BE cũ chưa restart không có
+        //     amountRemaining thì ô chọn trống và BE vẫn là chốt chặn cuối khi lưu.
+        // EN: Validated payslips still owing for the payroll picker: page through payslips/search (raw
+        //     PageResponse without envelope, limit 200), keeping amountRemaining > 0 rows — a partly
+        //     paid payslip stays selectable for the next installment, a fully paid one (remaining = 0)
+        //     drops out. An older BE without amountRemaining leaves the picker empty; the BE remains
+        //     the final gate on save regardless.
+        const collectedPayslips: PayslipOptionType[] = []
+        let payslipOffset = 0
+
+        for (;;) {
+          const query = new URLSearchParams({
+            state: 'validated',
+            limit: '200',
+            offset: String(payslipOffset)
+          })
+
+          const res = await fetch(`${erpUrl}/hrm/hr/payslips/search?${query.toString()}`, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+          })
+
+          if (!res.ok) break
+
+          const json = await res.json().catch(() => null)
+
+          if (json?.success === false) break
+
+          const items = (json?.items ?? json?.data?.items ?? []) as PayslipOptionType[]
+          const total = Number(json?.totalCount ?? json?.data?.totalCount ?? items.length)
+
+          collectedPayslips.push(...items.filter(item => Number(item.amountRemaining ?? 0) > 0))
+          payslipOffset += items.length
+
+          if (items.length === 0 || payslipOffset >= total) break
+        }
+
+        if (!cancelled) {
+          setPayslipOptions(collectedPayslips)
+
+          // VI: Vào từ chi tiết phiếu lương (?payslipId=): tự chuyển sang chế độ thanh toán lương và
+          //     chọn sẵn phiếu đó kèm số tiền mặc định bằng phần còn phải trả — chỉ áp đúng một lần.
+          // EN: Arriving from the payslip detail (?payslipId=): flip to payroll mode and pre-select that
+          //     payslip with the default amount = still payable — applied exactly once.
+          if (!payslipPreselectAppliedRef.current) {
+            payslipPreselectAppliedRef.current = true
+            const preselectId = new URLSearchParams(window.location.search).get('payslipId')
+
+            const preselected = preselectId
+              ? collectedPayslips.find(option => String(option.id) === preselectId)
+              : undefined
+
+            if (preselected) {
+              setCreateKind('payslip')
+              setPayslipId(String(preselected.id))
+
+              if (preselected.amountRemaining != null) {
+                setAmount(String(preselected.amountRemaining))
+              }
+            }
+          }
+        }
+      } catch {
+        // VI: Lỗi nguồn phụ không chặn trang (như ô hoá đơn ở trên).
+        // EN: A failure here never blocks the page (like the invoice picker above).
       }
 
       try {
@@ -492,7 +682,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   // EN: Pour a loaded (or just-acted-on) payment into the display state.
   const applyRecord = (data: PaymentDetailType) => {
     setRecord(data)
-    setRelatedMissing(!Array.isArray(data.relatedInvoices))
+    setRelatedMissing(!Array.isArray(data.relatedInvoices) || !Array.isArray(data.relatedPayslips))
   }
 
   const loadDetail = async (id: number) => {
@@ -560,6 +750,17 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     router.push(`${localePrefix}/accounting/entries/${entryId}`)
   }
 
+  // VI: Mở một phiếu lương liên quan ở trang Phiếu lương — phiếu lương và bút toán lương của nó là hai chứng từ
+  //     khác nhau: dòng phiếu lương ở thanh toán lương phải mở chi tiết phiếu (/hr/payslips/{id}), không mở
+  //     trang Bút toán của bút toán lương đối tác (đích đó chỉ đúng với INV/BILL ở bảng hoá đơn liên quan).
+  // EN: Opens a related payslip on the Payslips page — a payslip and its payroll journal entry are two
+  //     different documents: payslip rows on a payroll payment must open the payslip detail
+  //     (/hr/payslips/{id}), not the counterpart payroll entry's Journal page (that target is only right for
+  //     INV/BILL rows in the related-invoices table).
+  const openPayslip = (payslipId: number) => {
+    router.push(`${localePrefix}/hr/payslips/${payslipId}`)
+  }
+
   // VI: Chọn hoá đơn trong form tạo mới: điền sẵn số tiền bằng đúng số còn nợ của hoá đơn đó (thanh toán trọn),
   //     người dùng sửa xuống nếu trả một phần — BE vẫn kiểm amount ≤ residual khi lưu.
   // EN: Picking an invoice in the create form pre-fills the amount with that invoice's exact residual (full
@@ -574,7 +775,39 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     }
   }
 
+  // VI: Chọn phiếu lương trong form tạo mới thanh toán lương: điền sẵn số tiền bằng đúng phần còn
+  //     phải trả của phiếu (trả trọn phần còn lại), người dùng sửa xuống nếu trả một phần — BE vẫn
+  //     kiểm amount ≤ còn phải trả khi lưu.
+  // EN: Picking a payslip in the payroll create form pre-fills the amount with that payslip's exact
+  //     still-payable amount (settling the rest); the user lowers it for a partial payment — the BE
+  //     still checks amount ≤ still payable on save.
+  const handlePayslipChange = (nextPayslipId: string) => {
+    setPayslipId(nextPayslipId)
+
+    const chosen = payslipOptions.find(option => String(option.id) === nextPayslipId)
+
+    if (chosen?.amountRemaining != null) {
+      setAmount(String(chosen.amountRemaining))
+    }
+  }
+
   const validateForCreate = (): string | null => {
+    if (createKind === 'payslip') {
+      if (!payslipId) return 'Chưa chọn phiếu lương để thanh toán.'
+
+      const parsedAmount = Number(amount)
+
+      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return 'Số tiền thanh toán phải lớn hơn 0.'
+
+      if (selectedPayslip?.amountRemaining != null && parsedAmount > Number(selectedPayslip.amountRemaining)) {
+        return `Số tiền thanh toán (${formatMoney(parsedAmount)}) vượt quá phần còn phải trả của phiếu lương (${formatMoney(selectedPayslip.amountRemaining)}).`
+      }
+
+      if (!journalId) return 'Chưa chọn sổ nhật ký thanh toán.'
+
+      return null
+    }
+
     if (!invoiceId) return 'Chưa chọn hoá đơn để thanh toán.'
     if (!journalId) return 'Chưa chọn sổ nhật ký thanh toán.'
 
@@ -589,12 +822,12 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     return null
   }
 
-  // VI: Tạo chứng từ thanh toán cho hoá đơn đã chọn: mode='draft' lưu nháp (POST /api/payments),
-  //     mode='register' đăng ký + ghi sổ + đối soát một bước (POST /api/payments/register) như nút Confirm
-  //     của wizard Register Payment phía Odoo. Thành công chuyển sang trang chi tiết của chứng từ vừa tạo.
-  // EN: Creates the payment for the chosen invoice: mode='draft' saves a draft (POST /api/payments),
-  //     mode='register' registers + posts + reconciles in one step (POST /api/payments/register) like Odoo's
-  //     Register Payment wizard Confirm button. On success it moves to the new payment's detail page.
+  // VI: Tạo chứng từ thanh toán cho chứng từ đích đã chọn (hoá đơn hoặc phiếu lương): mode='draft' lưu
+  //     nháp, mode='register' đăng ký + ghi sổ + đối soát một bước như nút Confirm của wizard Register
+  //     Payment phía Odoo. Thành công chuyển sang trang chi tiết của chứng từ vừa tạo.
+  // EN: Creates the payment for the chosen target (invoice or payslip): mode='draft' saves a draft,
+  //     mode='register' registers + posts + reconciles in one step like Odoo's Register Payment wizard
+  //     Confirm button. On success it moves to the new payment's detail page.
   const handleCreate = async (mode: 'draft' | 'register') => {
     const validationError = validateForCreate()
 
@@ -610,16 +843,26 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     setSuccess('')
 
     try {
-      const res = await fetch(`${erpUrl}/api/payments${mode === 'register' ? '/register' : ''}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          invoiceId: Number(invoiceId),
-          amount: Number(amount),
-          journalId: Number(journalId),
-          paymentDate: paymentDate || null
-        })
-      })
+      // VI: Đường thanh toán lương dùng endpoint payslip riêng (POST /api/payments/payslip[/register]):
+      //     BE gắn chứng từ với phiếu, đối soát dòng 334* và chuyển phiếu sang paid khi trả trọn.
+      // EN: The payroll route uses its own payslip endpoints (POST /api/payments/payslip[/register]):
+      //     the BE links the document to the payslip, reconciles the 334* line and flips the payslip to
+      //     paid once settled in full.
+      const isPayslipKind = createKind === 'payslip'
+
+      const res = await fetch(
+        `${erpUrl}/api/payments${isPayslipKind ? '/payslip' : ''}${mode === 'register' ? '/register' : ''}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(isPayslipKind ? { payslipId: Number(payslipId) } : { invoiceId: Number(invoiceId) }),
+            amount: Number(amount),
+            journalId: Number(journalId),
+            paymentDate: paymentDate || null
+          })
+        }
+      )
 
       const json = await res.json().catch(() => null)
 
@@ -711,6 +954,37 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     }
   }
 
+  // VI: Xoá hẳn chứng từ sau xác nhận ở dialog (DELETE /api/payments/{id}) — BE chỉ cho xoá nháp/đã huỷ
+  //     hoặc chứng từ không còn đối soát sống; xoá xong quay về danh sách. Lỗi BE hiện ở dòng lỗi dưới header.
+  // EN: Hard-deletes the payment after dialog confirmation (DELETE /api/payments/{id}) — the BE only
+  //     allows drafts/cancelled or no-surviving-reconciliation payments; on success returns to the list.
+  //     BE errors show in the error line under the header.
+  const handleDelete = async () => {
+    if (paymentNumericId == null) return
+
+    setActing(true)
+    setSaveError('')
+    setSuccess('')
+
+    try {
+      const res = await fetch(`${erpUrl}/api/payments/${paymentNumericId}`, { method: 'DELETE' })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+      }
+
+      setDeleteDialogOpen(false)
+      goBackToList()
+    } catch (exception) {
+      setSaveError(exception instanceof Error ? exception.message : 'Xoá chứng từ thanh toán thất bại')
+      setDeleteDialogOpen(false)
+    } finally {
+      setActing(false)
+    }
+  }
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
@@ -722,6 +996,17 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem) và màu chữ đậm nhất như các trang hệ thống mới.
   // EN: Table cells use the Odoo font (system-sans, 0.85rem) and the strongest text color like the newer system pages.
   const linesTableSx = (theme: Theme) => ({
+    // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+    //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+    // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+    //     separators between columns (lighter than the row lines); no dot at the boundary before the
+    //     trailing "Choose displayed columns" button column.
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    borderTop: `1px solid ${theme.palette.divider}`,
+    '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+      borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+    },
     '& .MuiTableCell-root': {
       fontSize: '0.85rem',
       fontFamily:
@@ -743,7 +1028,9 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   // EN: Related-invoice rows for the table: the real DTO rows on the detail; in create mode a temporary row built
   //     from the chosen invoice (not yet reconciled — reconciled amount 0) so the partner/residual are visible pre-save.
   const displayedRelatedInvoices: RelatedInvoiceType[] = isCreate
-    ? selectedInvoice
+    ? createKind === 'payslip'
+      ? []
+      : selectedInvoice
       ? [
           {
             id: selectedInvoice.id,
@@ -757,11 +1044,36 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       : []
     : (record?.relatedInvoices ?? [])
 
+  // VI: Phiếu lương liên quan ở thanh toán lương (BE tách riêng khỏi bảng hoá đơn): có dòng nào thì khối liên
+  //     quan đổi nhãn thành "Phiếu lương liên quan" và bấm dòng mở chi tiết Phiếu lương. Form tạo mới
+  //     thanh toán lương dựng một dòng tạm từ phiếu đã chọn (chưa đối soát — số đã đối soát 0) như hoá đơn.
+  // EN: Payslips related to a payroll payment (split out of the invoices table by the BE): any row switches the
+  //     related block's heading to "Related Payslips" and row clicks open the payslip detail. The payroll
+  //     create form builds a temporary row from the chosen payslip (not yet reconciled — reconciled amount 0),
+  //     like the invoice picker.
+  const displayedRelatedPayslips: RelatedPayslipType[] = isCreate
+    ? createKind === 'payslip' && selectedPayslip
+      ? [
+          {
+            payslipId: selectedPayslip.id,
+            name: selectedPayslip.name ?? null,
+            employeeId: null,
+            employeeName: selectedPayslip.employeeName ?? null,
+            dateFrom: selectedPayslip.dateFrom ?? null,
+            dateTo: selectedPayslip.dateTo ?? null,
+            netWage: selectedPayslip.netWage ?? null,
+            state: selectedPayslip.state ?? null,
+            reconciledAmount: 0
+          }
+        ]
+      : []
+    : (record?.relatedPayslips ?? [])
+
   const invoicesTable = (
     <>
       {relatedMissing && !isCreate ? (
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Không tải được hoá đơn liên quan từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.
+          Không tải được chứng từ liên quan từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.
         </Typography>
       ) : displayedRelatedInvoices.length > 0 ? (
         <TableContainer sx={{ overflowX: 'auto' }}>
@@ -769,14 +1081,33 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Số hoá đơn</TableCell>
-                <TableCell>Loại chứng từ</TableCell>
-                <TableCell>Ngày hoá đơn</TableCell>
-                <TableCell>Trạng thái</TableCell>
-                <TableCell>Thanh toán</TableCell>
-                <TableCell align='right'>Tổng tiền</TableCell>
-                <TableCell align='right'>Đã đối soát với chứng từ này</TableCell>
-                <TableCell align='right'>Còn nợ</TableCell>
-                <TableCell sx={{ width: 40 }} />
+                {relatedInvoicesCols.isColumnVisible('moveType') && <TableCell>Loại chứng từ</TableCell>}
+                {relatedInvoicesCols.isColumnVisible('invoiceDate') && <TableCell>Ngày hoá đơn</TableCell>}
+                {relatedInvoicesCols.isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                {relatedInvoicesCols.isColumnVisible('paymentState') && <TableCell>Thanh toán</TableCell>}
+                {relatedInvoicesCols.isColumnVisible('amountTotal') && (
+                  <TableCell align='right'>Tổng tiền</TableCell>
+                )}
+                {relatedInvoicesCols.isColumnVisible('reconciledAmount') && (
+                  <TableCell align='right'>Đã đối soát với chứng từ này</TableCell>
+                )}
+                {relatedInvoicesCols.isColumnVisible('amountResidual') && (
+                  <TableCell align='right'>Còn nợ</TableCell>
+                )}
+                <ColumnVisibilityPickerCell
+                  lockedOptions={[{ key: 'invoiceName', label: 'Số hoá đơn' }]}
+                  options={[
+                    { key: 'moveType', label: 'Loại chứng từ' },
+                    { key: 'invoiceDate', label: 'Ngày hoá đơn' },
+                    { key: 'state', label: 'Trạng thái' },
+                    { key: 'paymentState', label: 'Thanh toán' },
+                    { key: 'amountTotal', label: 'Tổng tiền' },
+                    { key: 'reconciledAmount', label: 'Đã đối soát với chứng từ này' },
+                    { key: 'amountResidual', label: 'Còn nợ' }
+                  ]}
+                  isColumnVisible={relatedInvoicesCols.isColumnVisible}
+                  onToggleColumnVisible={relatedInvoicesCols.toggleColumnVisible}
+                />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -789,16 +1120,29 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
                   sx={{ cursor: !isCreate ? 'pointer' : 'default' }}
                 >
                   <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{invoice.name ?? '—'}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{invoiceMoveTypeLabel(invoice.moveType)}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(invoice.invoiceDate)}</TableCell>
-                  <TableCell>{invoiceStateLabel(invoice.state)}</TableCell>
-                  <TableCell>{invoicePaymentStateLabel(invoice.paymentState)}</TableCell>
-                  <TableCell align='right'>{formatMoney(invoice.amountTotal)}</TableCell>
-                  <TableCell align='right'>{formatMoney(invoice.reconciledAmount)}</TableCell>
-                  <TableCell align='right'>{formatMoney(invoice.amountResidual)}</TableCell>
-                  <TableCell align='center' sx={{ color: 'text.secondary' }}>
-                    {!isCreate ? <i className='tabler-external-link' aria-hidden /> : null}
-                  </TableCell>
+                  {relatedInvoicesCols.isColumnVisible('moveType') && (
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{invoiceMoveTypeLabel(invoice.moveType)}</TableCell>
+                  )}
+                  {relatedInvoicesCols.isColumnVisible('invoiceDate') && (
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(invoice.invoiceDate)}</TableCell>
+                  )}
+                  {relatedInvoicesCols.isColumnVisible('state') && (
+                    <TableCell align='center'>{invoiceStateLabel(invoice.state)}</TableCell>
+                  )}
+                  {relatedInvoicesCols.isColumnVisible('paymentState') && (
+                    <TableCell>{invoicePaymentStateLabel(invoice.paymentState)}</TableCell>
+                  )}
+                  {relatedInvoicesCols.isColumnVisible('amountTotal') && (
+                    <TableCell align='right'>{formatMoney(invoice.amountTotal)}</TableCell>
+                  )}
+                  {relatedInvoicesCols.isColumnVisible('reconciledAmount') && (
+                    <TableCell align='right'>{formatMoney(invoice.reconciledAmount)}</TableCell>
+                  )}
+                  {relatedInvoicesCols.isColumnVisible('amountResidual') && (
+                    <TableCell align='right'>{formatMoney(invoice.amountResidual)}</TableCell>
+                  )}
+                  {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                  <TableCell />
                 </TableRow>
               ))}
             </TableBody>
@@ -812,10 +1156,107 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     </>
   )
 
+  // VI: Bảng Phiếu lương liên quan của thanh toán lương — cùng mẫu bảng hoá đơn ở trên (cột đầu khoá, nút chọn
+  //     cột ở cuối header, thân cột chọn-cột trống) nhưng bấm dòng mở chi tiết Phiếu lương vì phiếu và bút toán
+  //     lương là hai chứng từ khác nhau. Trạng thái hiện nguyên văn giá trị API trả như bảng phiếu lương liên
+  //     quan ở chi tiết bút toán.
+  // EN: Related Payslips table of a payroll payment — same presentation as the invoices table above (locked
+  //     first column, column-picker button at the header row's end, empty picker-column body) but row clicks
+  //     open the payslip detail because a payslip and its payroll entry are two different documents. States are
+  //     shown as the raw API values like the related-payslips table on the journal detail.
+  const payslipsTable = (
+    <TableContainer sx={{ overflowX: 'auto' }}>
+      <Table size='small' sx={linesTableSx}>
+        <TableHead>
+          <TableRow>
+            <TableCell>Số phiếu lương</TableCell>
+            {relatedPayslipsCols.isColumnVisible('employeeName') && <TableCell>Nhân viên</TableCell>}
+            {relatedPayslipsCols.isColumnVisible('period') && <TableCell>Kỳ lương</TableCell>}
+            {relatedPayslipsCols.isColumnVisible('netWage') && <TableCell align='right'>Thực nhận</TableCell>}
+            {relatedPayslipsCols.isColumnVisible('reconciledAmount') && (
+              <TableCell align='right'>Đã đối soát với chứng từ này</TableCell>
+            )}
+            {relatedPayslipsCols.isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+            <ColumnVisibilityPickerCell
+              lockedOptions={[{ key: 'payslipName', label: 'Số phiếu lương' }]}
+              options={[
+                { key: 'employeeName', label: 'Nhân viên' },
+                { key: 'period', label: 'Kỳ lương' },
+                { key: 'netWage', label: 'Thực nhận' },
+                { key: 'reconciledAmount', label: 'Đã đối soát với chứng từ này' },
+                { key: 'state', label: 'Trạng thái' }
+              ]}
+              isColumnVisible={relatedPayslipsCols.isColumnVisible}
+              onToggleColumnVisible={relatedPayslipsCols.toggleColumnVisible}
+            />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {displayedRelatedPayslips.map(payslip => (
+            <TableRow
+              key={payslip.payslipId ?? payslip.name}
+              hover={payslip.payslipId != null}
+              title={payslip.payslipId != null ? 'Mở chi tiết phiếu lương này' : undefined}
+              onClick={payslip.payslipId != null ? () => openPayslip(payslip.payslipId as number) : undefined}
+              sx={{ cursor: payslip.payslipId != null ? 'pointer' : 'default' }}
+            >
+              <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                {payslip.name ?? (payslip.payslipId != null ? `#${payslip.payslipId}` : '—')}
+              </TableCell>
+              {relatedPayslipsCols.isColumnVisible('employeeName') && (
+                <TableCell>{payslip.employeeName ?? '—'}</TableCell>
+              )}
+              {relatedPayslipsCols.isColumnVisible('period') && (
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                  {payslip.dateFrom || payslip.dateTo
+                    ? `${formatDate(payslip.dateFrom)} → ${formatDate(payslip.dateTo)}`
+                    : '—'}
+                </TableCell>
+              )}
+              {relatedPayslipsCols.isColumnVisible('netWage') && (
+                <TableCell align='right'>{formatMoney(payslip.netWage)}</TableCell>
+              )}
+              {relatedPayslipsCols.isColumnVisible('reconciledAmount') && (
+                <TableCell align='right'>{formatMoney(payslip.reconciledAmount)}</TableCell>
+              )}
+              {relatedPayslipsCols.isColumnVisible('state') && (
+                <TableCell align='center'>{payslip.state ?? '—'}</TableCell>
+              )}
+              {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+              <TableCell />
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  )
+
   const generalTabContent = (
     <Box>
+      {/* VI: Chọn loại chứng từ đích khi tạo mới (2026-12-21): thanh toán hoá đơn (mặc định như cũ) hoặc
+          thanh toán lương từ phiếu — đổi loại giữ nguyên sổ/ngày/số tiền đã nhập, chỉ đổi ô chọn đích. */}
+      {isCreate && (
+        <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
+          <Button
+            size='small'
+            variant={createKind === 'invoice' ? 'contained' : 'outlined'}
+            disabled={busy}
+            onClick={() => setCreateKind('invoice')}
+          >
+            Thanh toán hoá đơn
+          </Button>
+          <Button
+            size='small'
+            variant={createKind === 'payslip' ? 'contained' : 'outlined'}
+            disabled={busy}
+            onClick={() => setCreateKind('payslip')}
+          >
+            Thanh toán lương
+          </Button>
+        </Box>
+      )}
       <Grid container spacing={4}>
-        {isCreate && (
+        {isCreate && createKind === 'invoice' && (
           <Grid item xs={12} sm={6} md={4}>
             <FormControl fullWidth size='small'>
               <InputLabel>Hoá đơn *</InputLabel>
@@ -834,16 +1275,52 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             </FormControl>
           </Grid>
         )}
+        {isCreate && createKind === 'payslip' && (
+          <Grid item xs={12} sm={6} md={4}>
+            <FormControl fullWidth size='small'>
+              <InputLabel>Phiếu lương *</InputLabel>
+              <Select
+                label='Phiếu lương *'
+                value={payslipId}
+                disabled={busy}
+                onChange={event => handlePayslipChange(event.target.value)}
+              >
+                <MenuItem value=''>
+                  <em>— Chọn phiếu lương đã xác nhận còn phải trả —</em>
+                </MenuItem>
+                {payslipOptions.map(option => (
+                  <MenuItem key={option.id} value={String(option.id)}>
+                    {option.name ?? `#${option.id}`}
+                    {option.employeeName ? ` · ${option.employeeName}` : ''}
+                    {` · Còn phải trả ${formatMoney(option.amountRemaining)}`}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Grid>
+        )}
         <Grid item xs={12} sm={6} md={4}>
           <ReadOnlyField
             label='Đối tác'
-            value={isCreate ? (selectedInvoice?.partnerName ?? '—') : (record?.partnerName ?? '—')}
+            value={
+              isCreate
+                ? createKind === 'payslip'
+                  ? (selectedPayslip?.employeeName ?? '—')
+                  : (selectedInvoice?.partnerName ?? '—')
+                : (record?.partnerName ?? '—')
+            }
           />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <ReadOnlyField
             label='Loại thanh toán'
-            value={isCreate ? derivedPaymentTypeLabel(selectedInvoice?.moveType) : paymentTypeLabel(record?.paymentType)}
+            value={
+              isCreate
+                ? createKind === 'payslip'
+                  ? 'Chi tiền'
+                  : derivedPaymentTypeLabel(selectedInvoice?.moveType)
+                : paymentTypeLabel(record?.paymentType)
+            }
           />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
@@ -920,10 +1397,31 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
         )}
       </Grid>
 
-      <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 4, mb: 1 }}>
-        Hoá đơn liên quan
-      </Typography>
-      {invoicesTable}
+      {/* VI: Khối liên quan đổi theo loại chứng từ: thanh toán lương (BE trả relatedPayslips) hiện "Phiếu lương
+          liên quan" mở chi tiết Phiếu lương; còn lại hiện "Hoá đơn liên quan" mở trang Bút toán của INV/BILL.
+          Bảng hoá đơn vẫn hiện thêm khi vừa có phiếu lương vừa có hoá đơn (đối soát hỗn hợp hiếm gặp).
+          EN: The related block follows the document type: payroll payments (the BE returns relatedPayslips)
+          show "Related Payslips" opening the payslip detail; otherwise "Related Invoices" opening the
+          INV/BILL Journal page. The invoices table still shows alongside when both payslips and invoices are
+          present (a rare mixed reconciliation). */}
+      {displayedRelatedPayslips.length > 0 && (
+        <>
+          <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 4, mb: 1 }}>
+            Phiếu lương liên quan
+          </Typography>
+          {payslipsTable}
+        </>
+      )}
+      {(displayedRelatedPayslips.length === 0 ||
+        displayedRelatedInvoices.length > 0 ||
+        (isCreate && createKind === 'invoice')) && (
+        <>
+          <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 4, mb: 1 }}>
+            Hoá đơn liên quan
+          </Typography>
+          {invoicesTable}
+        </>
+      )}
 
       {/* VI: Khối bút toán thanh toán gắn kèm: chứng từ chỉ đọc ở trang này (sửa dòng qua trang Bút toán như
           hoá đơn) — số bút toán bấm mở thẳng trang chi tiết Bút toán của bút toán đó.
@@ -984,7 +1482,13 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           disabled
           InputLabelProps={{ shrink: true }}
           InputProps={{ readOnly: true }}
-          placeholder={isCreate ? 'Ghi chú sẽ mang số hoá đơn được thanh toán (BE tự điền khi tạo).' : '—'}
+          placeholder={
+            isCreate
+              ? createKind === 'payslip'
+                ? 'Ghi chú sẽ mang số phiếu lương được thanh toán (BE tự điền khi tạo).'
+                : 'Ghi chú sẽ mang số hoá đơn được thanh toán (BE tự điền khi tạo).'
+              : '—'
+          }
         />
       </Grid>
     </Grid>
@@ -1090,6 +1594,13 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
               actionButton('Đăng ký và ghi sổ thanh toán', <i className='tabler-check' />, () => void handleCreate('register'))}
             {isDraft && actionButton('Ghi sổ chứng từ thanh toán', <i className='tabler-check' />, () => void handlePost())}
             {isDraft && actionButton('Hủy chứng từ thanh toán', <i className='tabler-ban' />, () => setCancelDialogOpen(true))}
+            {/* VI: Nút Xoá chỉ hiện khi BE cho xoá hẳn (deletable): nháp/đã huỷ hoặc chứng từ không còn
+                đối soát sống (đã bị gỡ đối soát). Chứng từ còn đối soát thật không có nút này.
+                EN: Delete shows only when the BE allows hard deletion (deletable): draft/cancelled or no
+                surviving reconciliation. Still-reconciled payments never show this button. */}
+            {!isCreate &&
+              record?.deletable &&
+              actionButton('Xoá chứng từ thanh toán', <i className='tabler-trash' />, () => setDeleteDialogOpen(true))}
             {acting && <CircularProgress size={36} />}
           </Box>
         </Box>
@@ -1103,6 +1614,20 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       {success && (
         <Alert severity='success' sx={{ mt: 2 }} onClose={() => setSuccess('')}>
           {success}
+        </Alert>
+      )}
+      {/* VI: Banner đã gỡ đối soát (2026-12-21): chứng từ đã ghi sổ + có hoá đơn đăng ký nhưng số đã đối
+          soát hiện tại bằng 0 — hiện rõ thay vì lẫn với chứng từ đã ghi sổ bình thường, kèm lối xoá hẳn.
+          EN: Unreconciled banner (2026-12-21): posted with registered invoice(s) but a current reconciled
+          amount of 0 — shown explicitly instead of blending into ordinary posted rows, with the delete path. */}
+      {!isCreate && record?.unreconciled && (
+        <Alert severity='warning' sx={{ mt: 2 }}>
+          Chứng từ này hiện không còn đối soát với{' '}
+          {displayedRelatedPayslips.length > 0 ? 'phiếu lương' : 'hoá đơn'} liên quan (số đã đối soát hiện tại:{' '}
+          {formatMoney(record.reconciledAmount)}). Nếu không còn cần nữa, có thể xoá hẳn chứng từ này bằng nút
+          thùng rác ở header — bút toán thanh toán gắn kèm và liên kết hoá đơn sẽ bị xoá theo.
+          {record.journalEntryState?.toLowerCase() === 'cancel' &&
+            ' Bút toán thanh toán gắn kèm hiện đang ở trạng thái đã huỷ.'}
         </Alert>
       )}
 
@@ -1141,6 +1666,30 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           </Button>
           <Button variant='contained' color='error' disabled={busy} onClick={handleCancel}>
             {busy ? 'Đang xử lý…' : 'Hủy chứng từ'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* VI: Xác nhận xoá hẳn chứng từ thanh toán — xoá kèm bút toán thanh toán gắn kèm và liên kết hoá
+          đơn/phiếu lương liên quan; BE từ chối nếu chứng từ vẫn còn đối soát thật.
+          EN: Hard-delete confirmation — cascades to the linked journal entry and invoice/payslip links;
+          the BE refuses while any reconciliation still survives. */}
+      <Dialog open={deleteDialogOpen} onClose={() => !busy && setDeleteDialogOpen(false)}>
+        <DialogTitle>Xoá chứng từ thanh toán</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Bạn có chắc muốn xoá hẳn chứng từ thanh toán <strong>{record?.name ?? ''}</strong>? Bút toán thanh
+            toán gắn kèm và liên kết hoá đơn liên quan sẽ bị xoá theo, không khôi phục được.
+            {record?.unreconciled &&
+              ` Chứng từ hiện không còn đối soát với ${displayedRelatedPayslips.length > 0 ? 'phiếu lương' : 'hoá đơn'} liên quan nào nên xoá được.`}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant='outlined' onClick={() => setDeleteDialogOpen(false)} disabled={busy}>
+            Không
+          </Button>
+          <Button variant='contained' color='error' disabled={busy} onClick={() => void handleDelete()}>
+            {busy ? 'Đang xoá…' : 'Xoá chứng từ'}
           </Button>
         </DialogActions>
       </Dialog>

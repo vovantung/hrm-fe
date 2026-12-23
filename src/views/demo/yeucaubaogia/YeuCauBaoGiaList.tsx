@@ -48,6 +48,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Số yêu cầu báo giá trên mỗi trang (20/trang như các trang hệ thống); đồng thời là limit gửi BE cho mỗi
 //     lần gọi nên mỗi lần chỉ tải đúng 20 bản ghi bất kể danh sách dài tới đâu.
@@ -114,6 +115,10 @@ const YeuCauBaoGiaList = () => {
 
   const router = useRouter()
   const pathname = usePathname()
+
+  // VI: Ẩn/hiện cột chỉ ẩn hiển thị — dữ liệu state nguyên vẹn, không persist (không lưu lựa chọn).
+  // EN: Column show/hide only hides display — state data stays intact, nothing is persisted.
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Chỉ giữ các dòng của trang hiện tại tải từ BE (tối đa PAGE_SIZE bản ghi) — không giữ toàn bộ danh sách trong trình duyệt.
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
@@ -524,6 +529,18 @@ const YeuCauBaoGiaList = () => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang hệ thống mới.
                 // EN: Table cells use the Odoo font (system-sans, 0.85rem) and strongest text color (black in light theme, white in dark) like the newer system pages.
                 '& .MuiTableCell-root': {
@@ -536,13 +553,25 @@ const YeuCauBaoGiaList = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Số chứng từ</TableCell>
-                  <TableCell>Ngày đặt hàng</TableCell>
-                  <TableCell>Nhà cung cấp</TableCell>
-                  <TableCell align='right'>Tổng tiền</TableCell>
-                  <TableCell>Trạng thái</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('number') && <TableCell>Số chứng từ</TableCell>}
+                  {isColumnVisible('dateOrder') && <TableCell>Ngày đặt hàng</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>Nhà cung cấp</TableCell>}
+                  {isColumnVisible('amountTotal') && <TableCell align='right'>Tổng tiền</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
                   <TableCell align='center'>Thao tác</TableCell>
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'number', label: 'Số chứng từ' },
+                      { key: 'dateOrder', label: 'Ngày đặt hàng' },
+                      { key: 'partner', label: 'Nhà cung cấp' },
+                      { key: 'amountTotal', label: 'Tổng tiền' },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -557,18 +586,26 @@ const YeuCauBaoGiaList = () => {
                 {orders.map((order, orderIndex) => {
                   return (
                     <TableRow key={order.id} hover onClick={() => openDetail(order.id)} sx={{ cursor: 'pointer' }}>
-                      <TableCell align='center'>{pagination.rowNumber(orderIndex)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{order.name ?? '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(order.dateOrder)}</TableCell>
-                      <TableCell>{order.partnerName ?? '—'}</TableCell>
-                      <TableCell align='right' sx={{ fontWeight: 500 }}>
-                        {formatMoney(order.amountTotal)}
-                      </TableCell>
+                      <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(orderIndex)}</TableCell>
+                      {isColumnVisible('number') && (
+                        <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{order.name ?? '—'}</TableCell>
+                      )}
+                      {isColumnVisible('dateOrder') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(order.dateOrder)}</TableCell>
+                      )}
+                      {isColumnVisible('partner') && <TableCell>{order.partnerName ?? '—'}</TableCell>}
+                      {isColumnVisible('amountTotal') && (
+                        <TableCell align='right' sx={{ fontWeight: 500 }}>
+                          {formatMoney(order.amountTotal)}
+                        </TableCell>
+                      )}
                       {/* VI: Cột Trạng thái dạng wordmark một khối (chỉ hiển thị trạng thái hiện tại) thay chip dạng nút.
                           EN: The Status column is the single-block wordmark (current state only) instead of a button-like chip. */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <ListStatusWordmark value={order.state} ariaLabelPrefix='Trạng thái yêu cầu báo giá' />
-                      </TableCell>
+                      {isColumnVisible('state') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <ListStatusWordmark value={order.state} ariaLabelPrefix='Trạng thái yêu cầu báo giá' />
+                        </TableCell>
+                      )}
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
                         {/* VI: Chỉ đơn ĐÃ HỦY mới xóa được ở danh sách (mirror purchase.order.unlink của Odoo) —
                             các trạng thái khác không hiện nút xóa.
@@ -587,12 +624,13 @@ const YeuCauBaoGiaList = () => {
                           </Tooltip>
                         )}
                       </TableCell>
+                      <TableCell />
                     </TableRow>
                   )
                 })}
                 {orders.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có yêu cầu báo giá nào khớp điều kiện lọc.'}
                     </TableCell>
                   </TableRow>

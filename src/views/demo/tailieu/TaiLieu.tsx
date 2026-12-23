@@ -6,23 +6,26 @@
 //     đánh số kiểu "Vào <Menu> ‣ <Mục> …", hộp ghi chú Note/Tip cho quy tắc và giới hạn, mục
 //     "Xem thêm" (See also) liên kết chéo. Trang nằm trong (blank-layout-pages) nên KHÔNG dùng
 //     layout dashboard chung (không sidebar/topbar của ứng dụng, không AuthGuard của khu vực private);
-//     nút "Mở ứng dụng ERP" trên header đưa người dùng trở lại các màn hình nghiệp vụ.
-//     Nội dung thuần dữ liệu từ docsData.ts; component này lo trình bày + tìm/lọc + điều hướng neo.
+//     header tài liệu không có nút In trang hay nút "Mở ứng dụng ERP" (bỏ theo yêu cầu người dùng
+//     2026-12-17) — muốn mở màn hình nghiệp vụ, bấm liên kết "Mở <chức năng> ↗" trong từng mục hướng dẫn
+//     (luôn mở ở tab mới). Nội dung thuần dữ liệu từ docsData.ts; component này lo trình bày + tìm/lọc
+//     + điều hướng neo.
 // EN: ERP user-guide documentation page (/demo/tailieu) following the structure of Odoo documentation
 //     pages (e.g. Taxes): its own docs header bar, a collapsible tree sidebar, breadcrumb + previous/next
 //     navigation, H1/H2/H3 headings with ¶ permalinks, numbered procedures ("Go to <Menu> ‣ <Item> …"),
 //     Note/Tip admonitions for rules and limits, and cross-linked "See also" references. The page lives in
 //     (blank-layout-pages), so it does NOT use the shared dashboard layout (no app sidebar/topbar, no
-//     private-area AuthGuard); the "Open ERP app" header button returns users to the business screens.
-//     Content is pure data from docsData.ts; this component handles presentation + search/filter + anchors.
+//     private-area AuthGuard); the docs header carries no Print button and no "Open ERP app" button
+//     (removed at the user's request on 2026-12-17) — to open a business screen, use the "Open <function> ↗"
+//     link inside each guide section (always in a new tab). Content is pure data from docsData.ts; this
+//     component handles presentation + search/filter + anchors.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { useParams } from 'next/navigation'
 
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import Divider from '@mui/material/Divider'
@@ -32,6 +35,7 @@ import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
+import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -47,10 +51,14 @@ import {
   MODULE_GROUPS,
   SETUP_STEPS,
   STATUS_CODE_GUIDE,
+  SYSTEM_MAP,
+  SYSTEM_MAP_NOTE,
   SYSTEM_SCOPE_GROUPS,
   TROUBLESHOOTING,
+  type DocDiagramNode,
   type DocFunction
 } from './docsData'
+import { DOC_TECH } from './docsTechData'
 
 const scrollToId = (id: string) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -98,6 +106,7 @@ const DocNote = ({ title, tone = 'info', children }: { title: string; tone?: 'in
 const Permalink = ({ id }: { id: string }) => (
   <Box
     component='a'
+    id={id}
     href={`#${id}`}
     onClick={e => {
       e.preventDefault()
@@ -135,6 +144,442 @@ const MenuPath = ({ path }: { path: string }) => (
   </Typography>
 )
 
+// VI: Sơ đồ nghiệp vụ dạng chuỗi nút đánh số theo thứ tự xử lý (mũi tên phải giữa các nút; nút tự xuống
+//     dòng ở màn hình hẹp nên số thứ tự trong nút giữ đúng mạch đọc). Nhánh phụ hiện nhỏ dưới nhãn nút.
+//     Thuần trình bày từ dữ liệu (docsData) — không thêm thư viện vẽ sơ đồ.
+// EN: Business diagram as a numbered node chain in processing order (right arrows between nodes; nodes wrap
+//     on narrow screens so the number badge keeps the reading order). Side branches show small under the
+//     node label. Pure presentation from docsData — no diagram library added.
+const BusinessDiagram = ({ nodes }: { nodes: DocDiagramNode[] }) => {
+  const theme = useTheme()
+
+  return (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 1.25, mt: 1.25 }}>
+      {nodes.map((node, index) => (
+        <Box key={`${node.title}-${index}`} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flex: '1 1 180px', minWidth: 0 }}>
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              border: '1px solid',
+              borderColor: index === nodes.length - 1 ? 'success.main' : 'divider',
+              bgcolor: index === nodes.length - 1 ? 'success.lighter' : 'action.hover',
+              borderRadius: 2,
+              p: 1.25
+            }}
+          >
+            <Stack direction='row' spacing={0.75} alignItems='center'>
+              <Box
+                component='span'
+                sx={{
+                  flexShrink: 0,
+                  width: 22,
+                  height: 22,
+                  borderRadius: '50%',
+                  bgcolor: theme.palette.primary.main,
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.75rem',
+                  fontWeight: 800
+                }}
+              >
+                {index + 1}
+              </Box>
+              <Typography sx={{ fontWeight: 700, fontSize: '0.92rem', lineHeight: 1.45, color: 'text.primary' }}>{node.title}</Typography>
+            </Stack>
+            {node.caption && (
+              <Typography sx={{ mt: 0.75, fontSize: '0.86rem', lineHeight: 1.55, color: 'text.primary' }}>{node.caption}</Typography>
+            )}
+            {node.branch && (
+              <Typography sx={{ mt: 0.5, fontSize: '0.82rem', lineHeight: 1.5, fontStyle: 'italic', color: 'text.secondary' }}>
+                ↳ {node.branch}
+              </Typography>
+            )}
+          </Box>
+          {index < nodes.length - 1 && (
+            <i className='tabler-arrow-right' style={{ fontSize: 18, flexShrink: 0, color: theme.palette.primary.main }} />
+          )}
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+// VI: Sơ đồ xử lý (khối kỹ thuật, Phần A mục 6) vẽ lại bằng MUI từ nguyên văn Mermaid trong docsTechData:
+//     sơ đồ tuần tự thành luồng dọc người gửi → mũi tên (đi/về/tự) → nội dung (chip method GET/POST… khi có),
+//     khối loop/alt/opt/else thành hàng nhãn thụt cấp; sơ đồ trạng thái thành chuỗi chuyển trạng thái.
+//     Nguyên văn Mermaid vẫn xem được trong mục thu gọn bên dưới để đối chiếu nguyên bản của đặc tả.
+// EN: Processing diagram (technical block, Part A item 6) re-rendered with MUI from the raw Mermaid text in
+//     docsTechData: sequence diagrams become a vertical sender → arrow → content flow (method chips, loop/alt/opt
+//     blocks as indented label rows); the state diagram becomes a transition chain. The raw Mermaid stays
+//     available in a collapsed section below for reference.
+type ProcessRow =
+  | { kind: 'msg'; from: string; to: string; text: string; dashed: boolean; depth: number }
+  | { kind: 'block'; text: string; depth: number }
+  | { kind: 'transition'; from: string; to: string; text: string }
+
+const parseProcessDiagram = (source: string): { rows: ProcessRow[]; participants: string[]; labels: Record<string, string> } | null => {
+  const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  const participants: string[] = []
+  const labels: Record<string, string> = {}
+
+  const ensure = (alias: string, label?: string) => {
+    if (!participants.includes(alias)) participants.push(alias)
+    if (label && !labels[alias]) labels[alias] = label
+  }
+
+  if (lines[0]?.startsWith('stateDiagram')) {
+    const rows: ProcessRow[] = []
+
+    lines.slice(1).forEach(line => {
+      const match = line.match(/^(\[\*\]|\S+)\s*-->\s*(\[\*\]|\S+)(?:\s*:\s*(.+))?$/)
+
+      if (match) rows.push({ kind: 'transition', from: match[1], to: match[2], text: match[3] ?? '' })
+    })
+
+    return rows.length > 0 ? { rows, participants, labels } : null
+  }
+
+  if (!lines[0]?.startsWith('sequenceDiagram')) return null
+
+  const rows: ProcessRow[] = []
+  let depth = 0
+
+  lines.slice(1).forEach(line => {
+    const participant = line.match(/^participant\s+(\S+)(?:\s+as\s+(.+))?$/)
+
+    if (participant) {
+      ensure(participant[1], participant[2])
+
+      return
+    }
+
+    const block = line.match(/^(loop|alt|opt)\s+(.+)$/)
+
+    if (block) {
+      const prefix = block[1] === 'loop' ? 'Lặp lại' : block[1] === 'alt' ? 'Trường hợp' : 'Tuỳ chọn'
+
+      rows.push({ kind: 'block', text: `${prefix}: ${block[2]}`, depth })
+      depth += 1
+
+      return
+    }
+
+    const otherwise = line.match(/^else\b\s*(.*)$/)
+
+    if (otherwise) {
+      rows.push({ kind: 'block', text: `Hoặc: ${otherwise[1]}`, depth: Math.max(0, depth - 1) })
+
+      return
+    }
+
+    if (line === 'end') {
+      depth = Math.max(0, depth - 1)
+
+      return
+    }
+
+    const message = line.match(/^([A-Za-z0-9_]+)\s*(-->>|->>)\s*([A-Za-z0-9_]+)\s*:\s*(.+)$/)
+
+    if (message) {
+      ensure(message[1])
+      ensure(message[3])
+      rows.push({ kind: 'msg', from: message[1], to: message[3], text: message[4], dashed: message[2] === '-->>', depth })
+    }
+  })
+
+  return rows.some(row => row.kind === 'msg') ? { rows, participants, labels } : null
+}
+
+const METHOD_COLORS: Record<string, 'success' | 'primary' | 'warning' | 'error' | 'info'> = {
+  GET: 'success',
+  POST: 'primary',
+  PUT: 'warning',
+  DELETE: 'error',
+  PATCH: 'info'
+}
+
+const ProcessDiagramFallbackView = ({ diagram }: { diagram: string }) => {
+  const theme = useTheme()
+  const parsed = useMemo(() => parseProcessDiagram(diagram), [diagram])
+
+  const rawPreSx = {
+    m: 0,
+    mt: 1,
+    p: 2,
+    bgcolor: 'action.hover',
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: 2,
+    fontFamily: 'monospace',
+    fontSize: '0.82rem',
+    lineHeight: 1.65,
+    overflowX: 'auto',
+    whiteSpace: 'pre',
+    color: 'text.primary',
+    textAlign: 'left'
+  } as const
+
+  if (!parsed) {
+    return (
+      <Box component='pre' sx={rawPreSx}>
+        {diagram}
+      </Box>
+    )
+  }
+
+  const colorOf = (alias: string) => {
+    if (alias === 'FE') return theme.palette.primary.main
+    if (alias === 'BE') return theme.palette.success.main
+    if (alias === '[*]') return theme.palette.text.secondary
+
+    return [theme.palette.warning.main, theme.palette.info.main, theme.palette.secondary.main][
+      Math.max(0, parsed.participants.indexOf(alias)) % 3
+    ]
+  }
+
+  const ParticipantChip = ({ alias, side }: { alias: string; side?: 'target' }) => (
+    <Box
+      title={parsed.labels[alias] ?? alias}
+      sx={{
+        flexShrink: 0,
+        display: { xs: side === 'target' ? 'none' : 'flex', md: 'flex' },
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 0.5,
+        width: { xs: 72, sm: 104 },
+        minWidth: 0,
+        px: 0.75,
+        py: 0.5,
+        border: '1px solid',
+        borderColor: colorOf(alias),
+        borderRadius: 1.5,
+        bgcolor: 'background.paper'
+      }}
+    >
+      <Box component='span' sx={{ flexShrink: 0, width: 8, height: 8, borderRadius: '50%', bgcolor: colorOf(alias) }} />
+      <Typography
+        sx={{ fontSize: '0.78rem', fontWeight: 700, lineHeight: 1.3, color: 'text.primary', textAlign: 'center', overflowWrap: 'anywhere' }}
+      >
+        {alias === '[*]' ? (side === 'target' ? 'Kết thúc' : 'Bắt đầu') : alias}
+      </Typography>
+    </Box>
+  )
+
+  return (
+    <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: { xs: 1.25, sm: 1.75 }, mt: 1.25, bgcolor: 'background.paper' }}>
+      {parsed.participants.length > 0 && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1.25 }}>
+          {parsed.participants.map(alias => (
+            <ParticipantChip key={alias} alias={alias} />
+          ))}
+          <Typography sx={{ alignSelf: 'center', fontSize: '0.8rem', color: 'text.secondary' }}>
+            — mũi tên liền là lời gọi đi, mũi tên đứt/rẽ trái là kết quả trả về
+          </Typography>
+        </Box>
+      )}
+      <Stack spacing={0.25}>
+        {parsed.rows.map((row, index) => {
+          if (row.kind === 'block') {
+            return (
+              <Box
+                key={index}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.75,
+                  ml: row.depth * 2,
+                  mt: index > 0 ? 0.5 : 0,
+                  px: 1,
+                  py: 0.6,
+                  borderLeft: '3px dashed',
+                  borderColor: 'primary.main',
+                  bgcolor: 'action.hover',
+                  borderRadius: '0 6px 6px 0'
+                }}
+              >
+                <i className='tabler-repeat' style={{ fontSize: 15, color: theme.palette.primary.main, flexShrink: 0 }} />
+                <Typography sx={{ fontSize: '0.85rem', fontStyle: 'italic', color: 'text.secondary', overflowWrap: 'anywhere' }}>{row.text}</Typography>
+              </Box>
+            )
+          }
+
+          if (row.kind === 'transition') {
+            return (
+              <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, py: 0.35 }}>
+                <ParticipantChip alias={row.from} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0, color: 'primary.main' }}>
+                  <i className='tabler-arrow-right' style={{ fontSize: 17 }} />
+                </Box>
+                <Typography sx={{ flex: 1, minWidth: 0, fontSize: '0.88rem', lineHeight: 1.55, overflowWrap: 'anywhere' }}>{row.text}</Typography>
+                <ParticipantChip alias={row.to} side='target' />
+              </Box>
+            )
+          }
+
+          const fromIndex = parsed.participants.indexOf(row.from)
+          const toIndex = parsed.participants.indexOf(row.to)
+          const self = row.from === row.to
+          const methodMatch = row.text.match(/^(GET|POST|PUT|DELETE|PATCH)\s+(.*)$/)
+
+          return (
+            <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 0.75, py: 0.35, ml: row.depth * 2 }}>
+              <ParticipantChip alias={row.from} />
+              <Box
+                component='i'
+                className={self ? 'tabler-refresh' : toIndex >= fromIndex ? 'tabler-arrow-right' : 'tabler-arrow-left'}
+                style={{
+                  fontSize: 17,
+                  flexShrink: 0,
+                  color: colorOf(row.from),
+                  opacity: row.dashed ? 0.65 : 1
+                }}
+              />
+              <Typography sx={{ flex: 1, minWidth: 0, fontSize: '0.88rem', lineHeight: 1.55, overflowWrap: 'anywhere' }}>
+                {methodMatch ? (
+                  <>
+                    {/* VI: Nhãn method dùng span inline thay Chip (Chip render div — div trong Typography/p gây lỗi hydration).
+                        EN: Method label is an inline span instead of Chip (Chip renders a div — div inside Typography/p breaks hydration). */}
+                    <Box
+                      component='span'
+                      sx={{
+                        display: 'inline-block',
+                        px: 0.75,
+                        py: 0.15,
+                        mr: 0.75,
+                        borderRadius: 1,
+                        bgcolor: `${METHOD_COLORS[methodMatch[1]]}.main`,
+                        color: `${METHOD_COLORS[methodMatch[1]]}.contrastText`,
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        lineHeight: 1.4,
+                        verticalAlign: 'middle'
+                      }}
+                    >
+                      {methodMatch[1]}
+                    </Box>
+                    {methodMatch[2]}
+                  </>
+                ) : (
+                  row.text
+                )}
+              </Typography>
+              <ParticipantChip alias={row.to} side='target' />
+            </Box>
+          )
+        })}
+      </Stack>
+      <Box component='details' sx={{ mt: 1.25 }}>
+        <Box component='summary' sx={{ cursor: 'pointer', fontSize: '0.85rem', color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+          Xem nguyên văn Mermaid
+        </Box>
+        <Box component='pre' sx={rawPreSx}>
+          {diagram}
+        </Box>
+      </Box>
+    </Box>
+  )
+}
+
+// VI: Sơ đồ xử lý vẽ thật bằng thư viện Mermaid (SVG: trục lifeline của từng participant, mũi tên, khung loop/alt),
+//     nạp động khi gắn component; vẽ quá 10 giây hoặc lỗi (nội dung đặc biệt Mermaid không parse được) thì rơi về
+//     ProcessDiagramFallbackView bên trên thay vì treo. Nguyên văn vẫn ở mục thu gọn dưới sơ đồ.
+// EN: Processing diagram truly rendered with the Mermaid library (SVG lifelines, arrows, loop/alt frames), dynamically
+//     imported on mount; renders slower than 10s or failures fall back to ProcessDiagramFallbackView above instead of
+//     hanging. The raw text remains in the collapsed section below.
+let mermaidReadyMode = ''
+
+const ProcessDiagramView = ({ diagram }: { diagram: string }) => {
+  const theme = useTheme()
+  const reactId = useId().replace(/[^A-Za-z0-9]/g, '')
+  const [svg, setSvg] = useState('')
+  const [failed, setFailed] = useState(false)
+  const mode = theme.palette.mode
+
+  useEffect(() => {
+    let cancelled = false
+
+    ;(async () => {
+      try {
+        const mod = await import('mermaid')
+        const mermaid = mod.default ?? mod
+
+        if (mermaidReadyMode !== mode) {
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            theme: mode === 'dark' ? 'dark' : 'default',
+            themeVariables: { fontFamily: theme.typography.fontFamily }
+          })
+          mermaidReadyMode = mode
+        }
+
+        const rendered = await Promise.race([
+          mermaid.render(`mmd-${reactId}`, diagram),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('mermaid render timeout')), 10000))
+        ])
+
+        if (!cancelled) setSvg(rendered.svg)
+      } catch {
+        if (!cancelled) setFailed(true)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode])
+
+  if (failed) return <ProcessDiagramFallbackView diagram={diagram} />
+
+  const rawPreSx = {
+    m: 0,
+    mt: 1,
+    p: 2,
+    bgcolor: 'action.hover',
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: 2,
+    fontFamily: 'monospace',
+    fontSize: '0.82rem',
+    lineHeight: 1.65,
+    overflowX: 'auto',
+    whiteSpace: 'pre',
+    color: 'text.primary',
+    textAlign: 'left'
+  } as const
+
+  return (
+    <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: { xs: 1.25, sm: 1.75 }, mt: 1.25, bgcolor: 'background.paper' }}>
+      {svg ? (
+        <Box
+          sx={{
+            overflowX: 'auto',
+            textAlign: 'center',
+            '& svg': { maxWidth: 'none', minWidth: 560, height: 'auto' }
+          }}
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      ) : (
+        <Box sx={{ minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Typography sx={{ fontSize: '0.88rem', color: 'text.secondary' }}>Đang vẽ sơ đồ…</Typography>
+        </Box>
+      )}
+      <Box component='details' sx={{ mt: 1.25 }}>
+        <Box component='summary' sx={{ cursor: 'pointer', fontSize: '0.85rem', color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+          Xem nguyên văn Mermaid
+        </Box>
+        <Box component='pre' sx={rawPreSx}>
+          {diagram}
+        </Box>
+      </Box>
+    </Box>
+  )
+}
+
 const TaiLieu = () => {
   const theme = useTheme()
   const params = useParams()
@@ -153,6 +598,8 @@ const TaiLieu = () => {
     if (!normalizedQuery) return DOC_FUNCTIONS
 
     return DOC_FUNCTIONS.filter(fn => {
+      const tech = DOC_TECH[fn.code]
+
       const haystack = [
         fn.code,
         fn.title,
@@ -160,12 +607,26 @@ const TaiLieu = () => {
         fn.menuPath,
         ...(fn.prerequisites ?? []),
         fn.outcome ?? '',
+
+        // VI: Liên kết xuống các chức năng khác + ví dụ minh họa đều nằm trong nội dung tìm kiếm.
+        // EN: Downstream impacts on other functions and the illustrative scenario are part of the search text.
+        ...(fn.impacts ?? []),
+        fn.scenario ?? '',
         ...fn.when,
         ...fn.rules,
         ...(fn.examples ?? []),
         ...(fn.actions ?? []).flatMap(a => [a.status, a.actions]),
         ...(fn.fields ?? []).flatMap(f => [f.name, f.detail]),
-        ...fn.steps.flatMap(s => [s.title, s.detail])
+        ...fn.steps.flatMap(s => [s.title, s.detail]),
+
+        // VI: Khối chi tiết kỹ thuật (Phần A) cũng nằm trong từ khoá tìm kiếm — gõ tên endpoint/file là tìm thấy chức năng.
+        // EN: The Part-A technical block is searchable too — typing an endpoint or file name finds the function.
+        ...(tech?.screens ?? []),
+        tech?.wireframe ?? '',
+        ...(tech?.processDiagrams ?? []),
+        ...(tech?.api ?? []).flatMap(r => [r.method, r.path, r.params, r.response]),
+        ...(tech?.files ?? []),
+        tech?.quickCheck ?? ''
       ]
         .join(' ')
         .toLowerCase()
@@ -309,6 +770,191 @@ const TaiLieu = () => {
       '&:hover': { bgcolor: 'action.hover', color: 'text.primary' }
     }) as const
 
+  // VI: Khối "Chi tiết kỹ thuật" theo khung Phần A của FE_FUNCTIONAL_SPEC.md cho từng chức năng
+  //     (mục 2 điều hướng/màn hình, mục 3 giao diện/wireframe, mục 6 sơ đồ xử lý Mermaid,
+  //     mục 7 bảng API, mục 8 thành phần & file chính, mục 9 kiểm chứng nhanh). Các mục nghiệp vụ
+  //     còn lại của Phần A (tổng quan/cách thao tác/quy tắc/giới hạn đã có ở các khối phía trên của
+  //     bài viết). Sơ đồ Mermaid được vẽ lại bằng MUI (ProcessDiagramView) từ nguyên văn đặc tả —
+  //     không thêm thư viện vẽ sơ đồ; nguyên văn vẫn xem được trong mục thu gọn dưới mỗi sơ đồ.
+  // EN: The "Technical details" block following Phần A of FE_FUNCTIONAL_SPEC.md per function
+  //     (section 2 navigation/screens, 3 wireframe, 6 Mermaid diagrams, 7 API table, 8 main files,
+  //     9 quick check). The remaining Phần A business sections (overview/steps/rules/limits) already
+  //     appear in the blocks above. Mermaid diagrams are re-rendered with MUI (ProcessDiagramView) from
+  //     the spec text — no diagram library is added; the raw text stays in a collapsed section per diagram.
+  const renderTechSection = (fn: DocFunction) => {
+    const tech = DOC_TECH[fn.code]
+
+    if (!tech) return null
+
+    const subHeadSx = {
+      display: 'flex',
+      alignItems: 'baseline',
+      fontWeight: 800,
+      color: 'text.primary',
+      fontSize: '1.04rem',
+      mt: 3,
+      mb: 0.75,
+      scrollMarginTop: 88
+    } as const
+
+    const codeBlockSx = {
+      m: 0,
+      mt: 1,
+      p: 2,
+      bgcolor: 'action.hover',
+      border: '1px solid',
+      borderColor: 'divider',
+      borderRadius: 2,
+      fontFamily: 'monospace',
+      fontSize: '0.82rem',
+      lineHeight: 1.65,
+      overflowX: 'auto',
+      whiteSpace: 'pre',
+      color: 'text.primary',
+      textAlign: 'left'
+    } as const
+
+    const subHead = (label: string, suffix: string) => (
+      <Typography component='h4' className='doc-heading' sx={subHeadSx}>
+        {label}
+        <Permalink id={`${fn.anchor}-${suffix}`} />
+      </Typography>
+    )
+
+    return (
+      <>
+        <Typography component='h3' className='doc-heading' sx={h3Sx}>
+          Chi tiết kỹ thuật
+          <Permalink id={`${fn.anchor}-chi-tiet-ky-thuat`} />
+        </Typography>
+        <Typography sx={bodySx}>
+          Phần dưới trình bày theo chuẩn tài liệu kỹ thuật (Phần A của đặc tả chức năng) để đối chiếu với màn hình
+          thật khi cần: đường dẫn các màn hình, sơ đồ bố cục giao diện, sơ đồ luồng xử lý, các API hệ thống gọi tới,
+          thành phần/file chính và cách kiểm chứng nhanh.
+        </Typography>
+
+        {tech.screens.length > 0 && (
+          <>
+            {subHead('Điều hướng & màn hình', 'dieu-huong')}
+            <Typography sx={bodySx}>
+              Vào <MenuPath path={fn.menuPath} /> Các màn hình của chức năng này (kèm tiền tố ngôn ngữ đang xem):
+            </Typography>
+            <Box component='ul' sx={{ m: 0, mt: 0.75, pl: 3 }}>
+              {tech.screens.map(screen => (
+                <Box component='li' key={screen} sx={{ ...bodySx, pl: 0.5, mb: 0.5 }}>
+                  <Box
+                    component='code'
+                    sx={{ fontFamily: 'monospace', fontSize: '0.92rem', bgcolor: 'action.hover', px: 0.75, py: 0.25, borderRadius: 1 }}
+                  >
+                    /{locale}
+                    {screen}
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          </>
+        )}
+
+        {tech.wireframe && (
+          <>
+            {subHead('Giao diện', 'giao-dien')}
+            <Box component='pre' sx={codeBlockSx}>
+              {tech.wireframe}
+            </Box>
+          </>
+        )}
+
+        {tech.processDiagrams.length > 0 && (
+          <>
+            {subHead('Sơ đồ xử lý', 'so-do-xu-ly')}
+            <Typography sx={bodySx}>Sơ đồ luồng xử lý với hệ thống nền:</Typography>
+            {tech.processDiagrams.map((diagram, index) => (
+              <ProcessDiagramView key={index} diagram={diagram} />
+            ))}
+          </>
+        )}
+
+        {tech.api.length > 0 && (
+          <>
+            {subHead('API sử dụng', 'api-su-dung')}
+            {/* VI: Bảng API dùng tableLayout cố định theo tỷ lệ cột 27%/33%/40% (Method+Đường dẫn gộp một cột,
+                chip method nằm trên đường dẫn) để cột nào cũng có bề ngang tự nhiên theo nội dung — trước đây bốn
+                cột tự co theo nội dung và đường dẫn bị break-all ép hẹp khiến mỗi dòng kéo dọc rất dài. overflowWrap
+                anywhere chỉ bẻ các chuỗi dài không có khoảng trắng (DTO/path) khi thật sự cần, không bẻ từng ký tự
+                ở bề ngang bình thường. minWidth 640 chỉ giữ cho màn hình hẹp cuộn ngang thay vì ép cột.
+                EN: The API table uses a fixed layout at 27%/33%/40% (Method+Path merged into one column, method chip
+                above the path) so every column gets a natural width — previously four auto columns squeezed the path
+                with break-all, stretching each row very tall. overflowWrap anywhere only breaks long unspaced strings
+                (DTOs/paths) when genuinely needed. minWidth 640 only keeps narrow screens scrolling sideways. */}
+            <Box sx={{ overflowX: 'auto', mt: 1 }}>
+              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', tableLayout: 'fixed', width: '100%', minWidth: 640 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary', width: '27%', p: 1.25 }}>Method · Đường dẫn</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary', width: '33%', p: 1.25 }}>Tham số chính</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary', width: '40%', p: 1.25 }}>Phản hồi / cách màn hình dùng</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {tech.api.map((row, index) => (
+                    <TableRow key={`${row.method}-${row.path}-${index}`}>
+                      <TableCell sx={{ verticalAlign: 'top', p: 1.25 }}>
+                        <Stack spacing={0.75} alignItems='flex-start'>
+                          <Chip
+                            label={row.method}
+                            size='small'
+                            variant='outlined'
+                            sx={{ fontFamily: 'monospace', fontSize: '0.76rem', fontWeight: 700 }}
+                          />
+                          <Box
+                            component='span'
+                            sx={{
+                              fontFamily: 'monospace',
+                              fontSize: '0.86rem',
+                              lineHeight: 1.55,
+                              color: 'text.primary',
+                              overflowWrap: 'anywhere'
+                            }}
+                          >
+                            {row.path}
+                          </Box>
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={{ ...bodySx, fontSize: '0.9rem', lineHeight: 1.6, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>
+                        {row.params}
+                      </TableCell>
+                      <TableCell sx={{ ...bodySx, fontSize: '0.9rem', lineHeight: 1.6, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>
+                        {row.response}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          </>
+        )}
+
+        {tech.files.length > 0 && (
+          <>
+            {subHead('Thành phần & file chính', 'thanh-phan-file')}
+            <Stack direction='row' spacing={0.75} flexWrap='wrap' useFlexGap sx={{ mt: 0.5 }}>
+              {tech.files.map(file => (
+                <Chip key={file} label={file} size='small' variant='outlined' sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }} />
+              ))}
+            </Stack>
+          </>
+        )}
+
+        {tech.quickCheck && (
+          <>
+            {subHead('Kiểm chứng nhanh', 'kiem-chung-nhanh')}
+            <Typography sx={bodySx}>{tech.quickCheck}</Typography>
+          </>
+        )}
+      </>
+    )
+  }
+
   const renderFunctionArticle = (fn: DocFunction) => (
     <Box key={fn.code} id={fn.anchor} sx={{ scrollMarginTop: 88 }}>
       <Typography component='h2' className='doc-heading' sx={h2Sx}>
@@ -323,14 +969,20 @@ const TaiLieu = () => {
 
       <Typography sx={{ ...bodySx, mt: 1.75 }}>
         Để mở chức năng, vào <MenuPath path={fn.menuPath} /> Hoặc bấm{' '}
+        {/* VI: Liên kết tới màn hình chức năng thật luôn mở ở tab trình duyệt mới để người dùng đọc tài liệu
+            liên tục mà không rời trang hướng dẫn (theo yêu cầu người dùng 2026-12-17).
+            EN: Links to the real functional screens always open in a new browser tab so the guide stays open
+            while the reader tries the function (user request, 2026-12-17). */}
         <Box
           component='a'
           href={`/${locale}${fn.route}`}
+          target='_blank'
+          rel='noopener noreferrer'
           sx={{ color: 'primary.main', fontWeight: 600, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
         >
           Mở {fn.title.toLowerCase()} ↗
-        </Box>
-        .
+        </Box>{' '}
+        (mở ở tab mới).
       </Typography>
 
       {fn.prerequisites && fn.prerequisites.length > 0 && (
@@ -380,12 +1032,12 @@ const TaiLieu = () => {
             thường, không phải lỗi. Rê chuột lên nút để xem chữ đầy đủ; nút đang khoá vẫn đọc được lý do qua dòng
             chú thích hiện khi rê chuột.
           </Typography>
-          <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1.5 }}>
+          <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1.5, tableLayout: 'fixed', width: '100%' }}>
             <TableBody>
               {fn.actions.map(row => (
                 <TableRow key={row.status}>
-                  <TableCell sx={{ width: 230, verticalAlign: 'top', fontWeight: 700, color: 'primary.main' }}>{row.status}</TableCell>
-                  <TableCell sx={{ ...bodySx, fontSize: '0.94rem', verticalAlign: 'top' }}>{row.actions}</TableCell>
+                  <TableCell sx={{ width: '27%', verticalAlign: 'top', fontWeight: 700, color: 'primary.main', p: 1.25 }}>{row.status}</TableCell>
+                  <TableCell sx={{ ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>{row.actions}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -414,12 +1066,12 @@ const TaiLieu = () => {
             Các trường quan trọng — sửa được hay chỉ xem
             <Permalink id={`${fn.anchor}-cac-truong-quan-trong`} />
           </Typography>
-          <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 0.5 }}>
+          <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 0.5, tableLayout: 'fixed', width: '100%' }}>
             <TableBody>
               {fn.fields.map(field => (
                 <TableRow key={field.name}>
-                  <TableCell sx={{ width: 230, verticalAlign: 'top', fontWeight: 700, color: 'primary.main' }}>{field.name}</TableCell>
-                  <TableCell sx={{ ...bodySx, fontSize: '0.94rem', verticalAlign: 'top' }}>{field.detail}</TableCell>
+                  <TableCell sx={{ width: '27%', verticalAlign: 'top', fontWeight: 700, color: 'primary.main', p: 1.25 }}>{field.name}</TableCell>
+                  <TableCell sx={{ ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>{field.detail}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -447,6 +1099,36 @@ const TaiLieu = () => {
           </Typography>
           <Typography sx={bodySx}>{fn.outcome}</Typography>
         </>
+      )}
+
+      {/* VI: Liên kết xuống — chức năng này là dữ liệu nền/đầu vào của những chức năng nào và đổi dữ liệu ở đây
+          sẽ làm thay đổi gì ở các màn hình đó (thiếu mục này thì tài liệu chỉ mô tả từng chức năng đứng lẻ).
+          EN: Downstream links — which other functions consume this one as background/input data, and what
+          changes there when data here changes (without this section each function reads as standalone). */}
+      {fn.impacts && fn.impacts.length > 0 && (
+        <>
+          <Typography component='h3' className='doc-heading' sx={h3Sx}>
+            Chức năng này ảnh hưởng tới đâu
+            <Permalink id={`${fn.anchor}-anh-huong-toi-dau`} />
+          </Typography>
+          <Box component='ul' sx={{ m: 0, pl: 3 }}>
+            {fn.impacts.map(item => (
+              <Box component='li' key={item} sx={{ ...bodySx, pl: 0.5, mb: 0.6 }}>
+                {item}
+              </Box>
+            ))}
+          </Box>
+        </>
+      )}
+
+      {/* VI: Ví dụ minh họa một tình huống nghiệp vụ cụ thể đi xuyên qua nhiều chức năng liên quan.
+          EN: One concrete business scenario walking across the related functions. */}
+      {fn.scenario && (
+        <DocNote title='Ví dụ minh họa'>
+          <Typography variant='body2' sx={{ lineHeight: 1.7, fontSize: '0.94rem', color: 'text.primary' }}>
+            {fn.scenario}
+          </Typography>
+        </DocNote>
       )}
 
       {fn.examples && fn.examples.length > 0 && (
@@ -486,6 +1168,10 @@ const TaiLieu = () => {
           </Box>
         </DocNote>
       )}
+
+      {/* VI: Khối chi tiết kỹ thuật theo chuẩn Phần A (điều hướng/giao diện/sơ đồ/API/file/kiểm chứng) — xem renderTechSection.
+          EN: Part-A technical block (navigation/wireframe/diagrams/API/files/quick check) — see renderTechSection. */}
+      {renderTechSection(fn)}
 
       {fn.related && fn.related.length > 0 && (
         <Typography variant='body2' sx={{ mt: 2, color: 'text.primary', fontSize: '0.92rem', lineHeight: 1.7 }}>
@@ -536,7 +1222,7 @@ const TaiLieu = () => {
       {DOC_WORKFLOWS.map(w => (
         <Box key={w.anchor} sx={sidebarLinkSx(activeId === w.anchor, 1)} onClick={() => scrollToId(w.anchor)}>
           <i className={w.icon} style={{ fontSize: 16 }} />
-          {w.title.replace(/^Luồng [A-E] — /, '')}
+          {w.title.replace(/^Luồng [A-Z] — /, '')}
         </Box>
       ))}
 
@@ -661,7 +1347,8 @@ const TaiLieu = () => {
           direction='row'
           spacing={2}
           alignItems='center'
-          sx={{ height: 64, px: { xs: 2, md: 3.5 }, maxWidth: 1280, mx: 'auto' }}
+          justifyContent='space-between'
+          sx={{ height: 64, px: { xs: 2, md: 3.5 }, maxWidth: 1330, mx: 'auto' }}
         >
           <Stack direction='row' spacing={1.25} alignItems='center' sx={{ flexShrink: 0 }}>
             <Box
@@ -676,12 +1363,20 @@ const TaiLieu = () => {
             <Chip label='Hướng dẫn sử dụng ERP' size='small' variant='outlined' sx={{ fontWeight: 600, display: { xs: 'none', md: 'flex' } }} />
           </Stack>
 
+          {/* VI: Ô tìm kiếm canh phải ở cuối hàng header (justifyContent space-between trên hàng thay cho mx auto
+              canh giữa trước đây — theo yêu cầu người dùng 2026-12-19; không dùng ml auto vì margin trái 16px do
+              spacing của Stack áp cho phần tử con đè mất auto margin): vẫn giãn tối đa 460px như cũ nhưng mép
+              phải ghim sát mép phải hàng header, thẳng hàng với mép phải của khối nội dung bên dưới.
+              EN: Search box right-aligned at the end of the header row (justifyContent space-between on the row
+              instead of the previous centered mx auto — per user request on 2026-12-19; ml auto is not used
+              because the Stack's spacing margin-left on children overrides it): still flexes up to 460px, but its
+              right edge pins to the header row's right edge, in line with the content block below. */}
           <TextField
             size='small'
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder='Tìm trong tài liệu… (đối soát, nhập kho, trả lương…)'
-            sx={{ flex: 1, maxWidth: 460, mx: 'auto', display: { xs: 'none', sm: 'flex' } }}
+            sx={{ flex: 1, maxWidth: 460, display: { xs: 'none', sm: 'flex' } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position='start'>
@@ -698,25 +1393,11 @@ const TaiLieu = () => {
             }}
           />
 
-          <Stack direction='row' spacing={1} alignItems='center' sx={{ ml: 'auto', flexShrink: 0 }}>
-            <IconButton
-              size='small'
-              onClick={() => window.print()}
-              aria-label='In trang tài liệu'
-              title='In trang này'
-              sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}
-            >
-              <i className='tabler-printer' style={{ fontSize: 17 }} />
-            </IconButton>
-            <Button
-              variant='contained'
-              href={`/${locale}/accounting/entries`}
-              endIcon={<i className='tabler-arrow-up-right' />}
-              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 2, whiteSpace: 'nowrap' }}
-            >
-              Mở ứng dụng ERP
-            </Button>
-          </Stack>
+          {/* VI: Header tài liệu không còn nút In trang và nút "Mở ứng dụng ERP" (bỏ theo yêu cầu người dùng
+              2026-12-17) — liên kết tới màn hình chức năng thật trong nội dung vẫn mở ở tab mới tại chỗ từng chức năng.
+              EN: The docs header no longer carries a Print button or an "Open ERP app" button (removed at the user's
+              request on 2026-12-17) — links to the real functional screens inside the guide still open in a new tab
+              at each function section. */}
         </Stack>
         {/* Ô tìm kiếm riêng cho màn hình hẹp */}
         <Box sx={{ display: { xs: 'block', sm: 'none' }, px: 2, pb: 1.5 }}>
@@ -737,17 +1418,21 @@ const TaiLieu = () => {
         </Box>
       </Box>
 
-      {/* VI: Panel trái (300px) + content (tối đa 980px) là MỘT khối chung bề ngang 1280px và được canh giữa
+      {/* VI: Panel trái (350px) + content (tối đa 980px) là MỘT khối chung bề ngang 1330px và được canh giữa
           trang như một khối duy nhất (mx auto ở container này), không phải chỉ content tự canh giữa trong cột
-          của nó. Hàng header phía trên cũng dùng cùng bề ngang 1280px canh giữa để thẳng hàng với khối.
-          EN: The left panel (300px) + content (max 980px) form ONE combined 1280px-wide block centered on the
+          của nó. Hàng header phía trên cũng dùng cùng bề ngang 1330px canh giữa để thẳng hàng với khối. (Số đo
+          từ 2026-12-19: panel trái +20px thành 350px, cột nội dung −20px thành tối đa 980px theo yêu cầu người dùng —
+          khối chung giữ nguyên 1330px.)
+          EN: The left panel (350px) + content (max 980px) form ONE combined 1330px-wide block centered on the
           page as a single unit (mx auto on this container), not content centered alone inside its column. The
-          header row above uses the same centered 1280px width to align with the block. */}
+          header row above uses the same centered 1330px width to align with the block. (Sizes since 2026-12-19:
+          left panel +20px to 350px, content column −20px to max 980px per user request — the combined block
+          stays 1330px.) */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '300px minmax(0, 1fr)' },
-          maxWidth: 1280,
+          gridTemplateColumns: { xs: '1fr', lg: '350px minmax(0, 1fr)' },
+          maxWidth: 1330,
           mx: 'auto',
           alignItems: 'start'
         }}
@@ -783,12 +1468,12 @@ const TaiLieu = () => {
           sx={{
             minWidth: 0,
 
-            // VI: Trên desktop (từ lg, khi hiện panel trái 300px), text content cách mép phải của panel trái
+            // VI: Trên desktop (từ lg, khi hiện panel trái 350px), text content cách mép phải của panel trái
             //     khoảng 15px (pl 15px + bỏ canh giữa mx auto ở lg để khoảng cách luôn đúng 15px ở mọi bề rộng);
             //     padding phải cũng giảm xuống 15px ở lg cho cân với phía trái (panel cách mép trái khối ~14px,
             //     text cách panel 15px) thay vì 48px như trước. Dưới lg không có panel nên giữ padding ngang
             //     20px (xs) / 48px (md) như cũ.
-            // EN: On desktop (lg and up, with the 300px left panel shown), content text sits about 15px from
+            // EN: On desktop (lg and up, with the 350px left panel shown), content text sits about 15px from
             //     the panel's right edge (pl 15px + mx auto disabled at lg so the gap stays 15px at any width);
             //     right padding also drops to 15px at lg to balance the left side (panel text ~14px from the
             //     block's left edge, content text 15px from the panel) instead of the previous 48px. Below lg
@@ -872,7 +1557,7 @@ const TaiLieu = () => {
               { id: 'tong-quan', label: 'Tổng quan' },
               { id: 'bat-dau-nhanh', label: 'Bắt đầu nhanh' },
               { id: 'quy-uoc-chung', label: 'Quy ước chung' },
-              ...DOC_WORKFLOWS.map(w => ({ id: w.anchor, label: w.title.replace(/^Luồng [A-E] — /, '') })),
+              ...DOC_WORKFLOWS.map(w => ({ id: w.anchor, label: w.title.replace(/^Luồng [A-Z] — /, '') })),
               ...MODULE_GROUPS.map(g => ({ id: `nhom-${g.codes[0].toLowerCase()}`, label: g.title })),
               { id: 'pham-vi-he-thong', label: 'Phạm vi' },
               { id: 'thuat-ngu', label: 'Thuật ngữ' },
@@ -901,7 +1586,7 @@ const TaiLieu = () => {
               </Typography>
               <Typography sx={{ ...bodySx, fontSize: '1.06rem', mt: 1.5 }}>
                 Hệ thống hoạch định nguồn lực doanh nghiệp (ERP) gồm các phân hệ kế toán, mua hàng, bán hàng,
-                kho bãi, nhân sự — lương và bộ báo cáo kế toán trên một nền tảng thống nhất. Tài liệu này giới
+                kho bãi, nhân sự, bảng lương và bộ báo cáo kế toán trên một nền tảng thống nhất. Tài liệu này giới
                 thiệu từng chức năng và hướng dẫn thao tác cụ thể trên giao diện: tổng quan hệ thống, thiết lập
                 nền ban đầu, quy ước dùng chung, quy trình thao tác từng bước, các luồng nghiệp vụ đầu-cuối và
                 cách xử lý sự cố thường gặp.
@@ -928,7 +1613,7 @@ const TaiLieu = () => {
                 {[
                   'Chứng từ tự sinh, người dùng không tạo tay: xác nhận/phê duyệt một đơn mua sẽ tự sinh phiếu nhập nháp, xác nhận một đơn bán tự sinh phiếu giao nháp, lập hoá đơn chỉ lấy phần hàng đã nhận/đã giao và chưa lập hoá đơn, trả lương tự sinh chứng từ thanh toán cho từng dòng phải trả. Đừng tự nhập bút toán thay cho các bước này vì sẽ làm lệch liên kết giữa đơn, kho và sổ.',
                   'Tiền và hàng tách bạch: giao/nhập hàng xong là tồn kho đổi, nhưng hoá đơn phải lập riêng từ đơn; tiền thu/chi xong phải đối soát với hoá đơn thì hoá đơn mới hết nợ. Có hàng về kho chưa chắc đã có hoá đơn, có tiền về ngân hàng chưa chắc hoá đơn đã hết nợ — hai việc này không tự thay nhau.',
-                  'Sửa sai có đường riêng theo trạng thái: chứng từ nháp sửa trực tiếp; chứng từ đã ghi sổ phải đưa về nháp trước (đối soát cũ vẫn giữ cho tới khi sửa số liệu nhạy cảm); phiếu kho đã hoàn thành sửa bằng phiếu trả ngược; hoá đơn đã chốt không sửa dòng trên giao diện hiện tại. Mỗi trang chức năng đều có bảng “Nút bấm theo trạng thái” cho biết lúc nào làm được việc gì.'
+                  'Sửa sai có đường riêng theo trạng thái: chứng từ nháp sửa trực tiếp (hoá đơn nháp sửa dòng hàng ngay ở tab “Chi tiết hoá đơn”); chứng từ đã ghi sổ phải đưa về nháp trước — riêng hoá đơn và phiếu lương, đối soát với chứng từ thanh toán bị gỡ khi về nháp (chứng từ thanh toán giữ nguyên) và chỉ gắn lại được sau khi ghi sổ/xác nhận lại bằng Đối soát hoặc Thanh toán, không tự về Đã thanh toán/Đã trả (xem Luồng H); phiếu kho đã hoàn thành sửa bằng phiếu trả ngược. Mỗi trang chức năng đều có bảng “Nút bấm theo trạng thái” cho biết lúc nào làm được việc gì.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
@@ -958,6 +1643,21 @@ const TaiLieu = () => {
                   </Box>
                 ))}
               </Box>
+
+              {/* VI: Bản đồ hệ thống trực quan — chuỗi giá trị từ dữ liệu nền tới sổ sách, hai nhánh
+                  mua–bán–kho và nhân sự–lương hội tụ ở chứng từ tiền (dữ liệu SYSTEM_MAP trong docsData).
+                  EN: Visual system map — the value chain from foundation data to books, with the
+                  purchase–sales–warehouse and HR–payroll branches converging at payment documents. */}
+              <Typography component='h3' className='doc-heading' sx={h3Sx}>
+                Bản đồ hệ thống — một nghiệp vụ chảy qua các phân hệ như thế nào
+                <Permalink id='ban-do-he-thong' />
+              </Typography>
+              <Typography sx={bodySx}>
+                Sơ đồ dưới đây là khung xương của toàn bộ tài liệu: đọc từ trái sang phải để thấy chứng từ nào sinh ra
+                chứng từ nào (các luồng A–I ở mục sau là bản chi tiết của từng đoạn trên bản đồ này).
+              </Typography>
+              <BusinessDiagram nodes={SYSTEM_MAP} />
+              <Typography sx={{ ...bodySx, mt: 1.25 }}>{SYSTEM_MAP_NOTE}</Typography>
             </Box>
 
             {/* ── Bắt đầu nhanh ─────────────────────────────────────────────── */}
@@ -998,7 +1698,26 @@ const TaiLieu = () => {
                   'Thanh công cụ luôn theo thứ tự: nút Tải lại → nút Tạo mới (ở các trang có tạo mới) → ô tìm kiếm → bộ lọc phụ (trạng thái, ngày…). Gõ tìm kiếm, hệ thống chờ một nhịp ngắn rồi mới tìm theo từ khoá mới nhất và đưa về trang đầu.',
                   'Chuyển trang diễn ra mượt mà: dữ liệu cũ mờ đi kèm vạch tiến trình nhỏ trong lúc tải trang mới. STT đếm liên tục qua các trang (trang 2 bắt đầu từ số tiếp theo), không phải mã của bản ghi. Cỡ trang thường là 20 dòng; Nhân viên 3 dòng/trang; Phiếu lương 3 phiếu mỗi trang trên tối đa 100 phiếu mới nhất (ngoại lệ riêng của trang này); Đối soát không phân trang mà tải tối đa 200 dòng còn mở mỗi lần. Nếu xoá/lưu trữ hết dòng cuối của một trang, hệ thống tự lùi về trang hợp lệ cuối cùng thay vì để bảng trống.',
                   'Bấm vào một dòng của bảng để mở chi tiết; sửa xong bấm Lưu (icon đĩa mềm ở đầu trang chi tiết). Ở các trang danh mục có công tắc “Hiển thị đã lưu trữ”: tắt là chỉ hiện bản ghi đang dùng, bật là hiện cả bản ghi đã ngừng dùng. Thùng rác ở trang danh mục là lưu trữ (ngưng dùng, giữ lịch sử), không phải xoá hẳn.',
-                  'Cột Trạng thái ở danh sách là một khối nhỏ ôm sát chữ, hiện đúng chữ hệ thống cấp cho dòng đó nhưng đã ép về chữ thường (ví dụ draft, posted, purchase, done) — ở trang danh mục nó hiện true (đang dùng) hoặc false (đã lưu trữ). Đây là mã ngắn gọn, không phải câu tiếng Việt; bảng dịch ở mục ngay dưới giúp đọc nhanh. Ở trang chi tiết, cùng trạng thái được trình bày bằng thanh nhiều đoạn tiếng Việt dễ đọc hơn (ví dụ Nháp → Đã ghi sổ → Đã huỷ). Riêng trang Hoá đơn có thêm cột Thanh toán đã dịch sẵn tiếng Việt — đừng nhầm hai cột này.'
+                  'Cột Trạng thái ở danh sách là một khối nhỏ ôm sát chữ canh giữa cột, hiện đúng chữ hệ thống cấp cho dòng đó nhưng đã ép về chữ thường (ví dụ draft, posted, purchase, done) — ở trang danh mục nó hiện true (đang dùng) hoặc false (đã lưu trữ). Đây là mã ngắn gọn, không phải câu tiếng Việt; bảng dịch ở mục ngay dưới giúp đọc nhanh. Ở trang chi tiết, cùng trạng thái được trình bày bằng thanh nhiều đoạn tiếng Việt dễ đọc hơn (ví dụ Nháp → Đã ghi sổ → Đã huỷ). Riêng trang Hoá đơn có thêm cột Thanh toán đã dịch sẵn tiếng Việt — đừng nhầm hai cột này.',
+                  'Ẩn/hiện cột trên bảng: nút “Chọn cột hiển thị” (icon cột bảng) ở ô cuối hàng tiêu đề của mọi bảng danh sách/bảng dòng — bấm để tick/bỏ tick các cột muốn xem (cột khoá như STT luôn tick sẵn và không tắt được; lựa chọn chỉ có hiệu lực trong phiên trang hiện tại). Nút này canh phải sát mép phải của bảng, cách lề ngoài bằng với các nút ở header của trang. Ẩn cột chỉ ẩn hiển thị — dữ liệu cột ẩn vẫn được gửi đi khi lưu và vẫn tham gia tính toán (ví dụ cân bằng bút toán vẫn tính trên mọi cột đã ẩn).'
+                ].map(item => (
+                  <Box component='li' key={item} sx={{ ...bodySx, pl: 0.5, mb: 0.6 }}>
+                    {item}
+                  </Box>
+                ))}
+              </Box>
+
+              <Typography component='h3' className='doc-heading' sx={h3Sx}>
+                Cách hệ thống tính số — ai tính, trang nào cho ra kết quả
+                <Permalink id='cach-he-thong-tinh-so' />
+              </Typography>
+              <Box component='ul' sx={{ m: 0, pl: 3 }}>
+                {[
+                  'Giao diện chỉ trình bày và thu thập dữ liệu nhập; mọi phép tính giá trị (thuế, tổng tiền, số dư, ngày công, dòng lương…) đều do hệ thống nền tính khi lưu/ghi sổ/đọc dữ liệu. Vì vậy sửa một con số trên màn hình chi tiết (ví dụ tổng đơn hàng) thường không có tác dụng — hãy sửa dữ liệu đầu vào (số lượng, đơn giá, thuế, quy tắc…) rồi lưu lại để hệ thống tính lại.',
+                  'Chấm công (F-02) là ngoại lệ dễ hiểu nhầm: giờ thường/tăng ca trên lưới do hệ thống nền phân loại theo quy tắc thời gian ngay khi đọc dữ liệu (chạy thử để tính, không ghi lại ca), nên mở trang là thấy số đã phân loại theo từng loại công và đoạn cửa sổ giờ (ca đêm) — không cần bấm nút “tính lại” nào. Lưới cố ý không hiện giờ thiếu của ngày; xem giải thích ở bài Chấm công.',
+                  'Tiền không tự hết nợ và hàng không tự thành hoá đơn: phiếu kho xác nhận xong chỉ đổi tồn kho và cột đã nhận/đã giao trên đơn; hoá đơn phải lập riêng từ đơn (phần đã nhận/giao), và công nợ chỉ giảm khi chứng từ thanh toán đã đối soát thật với hoá đơn. Đây là nguyên tắc xuyên suốt các luồng A và B.',
+                  'Không trang nào tự sửa chứng từ ở trạng thái đã khoá: sửa sai luôn đi theo vòng đời — đưa về nháp (hoặc đặt lại/huỷ) ở chính chứng từ đó, sửa dữ liệu nguồn ở trang nền, hoặc lập chứng từ bù (phiếu trả hàng/chứng từ hoàn trả) tuỳ loại. Phiếu lương đã lập là chỉ đọc; muốn đổi kỳ lương thì sửa ở nguồn (chấm công đã xác nhận, đơn nghỉ đã duyệt, quy tắc lương) rồi lập lại phiếu của kỳ chưa trả lương.',
+                  'Khối “Chi tiết kỹ thuật” ở cuối mỗi bài dùng các từ kỹ thuật (API, envelope, payload, DTO, Mermaid, dryRun…). Đọc nhanh như sau: API là đường gọi dữ liệu giữa giao diện và hệ thống nền; envelope là cách hệ thống nền gói kết quả trả về (có khi bọc trong một lớp “data”, có khi trả thẳng mảng/danh sách — trang kỹ thuật luôn ghi rõ từng endpoint); payload là gói dữ liệu giao diện gửi đi khi lưu; dryRun là chế độ chạy thử không ghi dữ liệu; Mermaid là cú pháp vẽ sơ đồ xử lý dạng văn bản. Người dùng cuối không cần thuộc các từ này để thao tác — chỉ cần đọc các mục thao tác/quy tắc phía trên khối kỹ thuật.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, pl: 0.5, mb: 0.6 }}>
                     {item}
@@ -1014,13 +1733,13 @@ const TaiLieu = () => {
                 Cột Trạng thái ở danh sách hiện mã ngắn gọn bằng chữ thường. Bảng dưới đây dịch các mã thường gặp;
                 ở trang chi tiết bạn sẽ thấy các trạng thái này được viết đầy đủ bằng tiếng Việt trên thanh trạng thái.
               </Typography>
-              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1.5 }}>
+              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1.5, tableLayout: 'fixed', width: '100%' }}>
                 <TableBody>
                   {STATUS_CODE_GUIDE.map(item => (
                     <TableRow key={item.code}>
-                      <TableCell sx={{ width: 120, verticalAlign: 'top', fontWeight: 700, color: 'primary.main' }}>{item.code}</TableCell>
-                      <TableCell sx={{ ...bodySx, fontSize: '0.94rem', verticalAlign: 'top' }}>{item.meaning}</TableCell>
-                      <TableCell sx={{ ...bodySx, fontSize: '0.94rem', verticalAlign: 'top', color: 'text.secondary' }}>{item.where}</TableCell>
+                      <TableCell sx={{ width: '14%', verticalAlign: 'top', fontWeight: 700, color: 'primary.main', p: 1.25 }}>{item.code}</TableCell>
+                      <TableCell sx={{ width: '48%', ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>{item.meaning}</TableCell>
+                      <TableCell sx={{ width: '38%', ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, verticalAlign: 'top', color: 'text.secondary', overflowWrap: 'anywhere', p: 1.25 }}>{item.where}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -1030,7 +1749,7 @@ const TaiLieu = () => {
                 Ý nghĩa các nút
                 <Permalink id='y-nghia-nut' />
               </Typography>
-              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider' }}>
+              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', tableLayout: 'fixed', width: '100%' }}>
                 <TableBody>
                   {[
                     { icon: 'tabler-device-floppy', text: 'Lưu — ghi dữ liệu đang nhập (một số trang còn có Ghi sổ riêng bằng icon ổ khoá).' },
@@ -1051,7 +1770,7 @@ const TaiLieu = () => {
                       <TableCell sx={{ width: 64, textAlign: 'center' }}>
                         <i className={item.icon} style={{ fontSize: 19 }} />
                       </TableCell>
-                      <TableCell sx={{ ...bodySx, fontSize: '0.94rem' }}>{item.text}</TableCell>
+                      <TableCell sx={{ ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, overflowWrap: 'anywhere', p: 1.25 }}>{item.text}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -1060,8 +1779,10 @@ const TaiLieu = () => {
                 <Typography variant='body2' sx={{ lineHeight: 1.7, fontSize: '0.92rem', color: 'text.primary' }}>
                   Mọi nút icon đều có tooltip khi rê chuột và nhãn trợ năng tường minh. Panel “Lịch sử trên trang” ở
                   bên phải các màn hình chức năng ghi lại thao tác của bạn ngay trên trang đó trong phiên trình
-                  duyệt — kéo viền dọc để chỉnh độ rộng (240–640px), đóng/mở bằng nút ở góc phải hàng tiêu đề.
-                  Riêng bốn trang Báo cáo kế toán không có panel này.
+                  duyệt — kéo viền dọc để chỉnh độ rộng (240–640px), đóng/mở bằng nút ở góc phải trên cùng hàng
+                  tiêu đề. Nút này luôn đứng đúng một vị trí ở cả danh sách lẫn màn hình chi tiết/tạo mới khi
+                  chuyển qua lại (ghim ở góc phải trên cùng, không nhảy theo cụm nút hành động). Riêng bốn trang
+                  Báo cáo kế toán không có panel này.
                 </Typography>
               </DocNote>
             </Box>
@@ -1074,6 +1795,21 @@ const TaiLieu = () => {
                   <Permalink id={workflow.anchor} />
                 </Typography>
                 <Typography sx={bodySx}>{workflow.summary}</Typography>
+                {workflow.diagram && workflow.diagram.length > 0 && (
+                  <>
+                    <Typography component='h3' className='doc-heading' sx={h3Sx}>
+                      Sơ đồ nghiệp vụ
+                      <Permalink id={`${workflow.anchor}-so-do-nghiep-vu`} />
+                    </Typography>
+                    <Typography sx={bodySx}>
+                      Nhìn nhanh toàn bộ chuỗi chứng từ/trạng thái của luồng theo thứ tự xử lý (số trong nút là thứ tự
+                      các bước chi tiết ngay dưới sơ đồ; dòng nhỏ bắt đầu bằng ↳ là nhánh phụ hay gặp như backorder,
+                      thanh toán một phần):
+                    </Typography>
+                    <BusinessDiagram nodes={workflow.diagram} />
+                    {workflow.diagramNote && <Typography sx={{ ...bodySx, mt: 1.25 }}>{workflow.diagramNote}</Typography>}
+                  </>
+                )}
                 <Box component='ol' sx={{ m: 0, mt: 1.5, pl: 3.25 }}>
                   {workflow.steps.map(step => (
                     <Box component='li' key={step.title} sx={{ ...bodySx, pl: 0.75, mb: 1.1, '&::marker': { fontWeight: 700, color: 'text.primary' } }}>
@@ -1154,12 +1890,12 @@ const TaiLieu = () => {
                 Thuật ngữ nghiệp vụ
                 <Permalink id='thuat-ngu' />
               </Typography>
-              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1 }}>
+              <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1, tableLayout: 'fixed', width: '100%' }}>
                 <TableBody>
                   {GLOSSARY.map(item => (
                     <TableRow key={item.term}>
-                      <TableCell sx={{ width: 210, verticalAlign: 'top', fontWeight: 700, color: 'primary.main' }}>{item.term}</TableCell>
-                      <TableCell sx={{ ...bodySx, fontSize: '0.94rem', verticalAlign: 'top' }}>{item.meaning}</TableCell>
+                      <TableCell sx={{ width: '24%', verticalAlign: 'top', fontWeight: 700, color: 'primary.main', p: 1.25 }}>{item.term}</TableCell>
+                      <TableCell sx={{ ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>{item.meaning}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

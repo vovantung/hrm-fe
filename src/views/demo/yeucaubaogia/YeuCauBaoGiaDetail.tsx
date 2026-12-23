@@ -45,6 +45,7 @@ import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPa
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Dòng hàng hoá trên chi tiết yêu cầu báo giá (mirror purchase.order.line của Odoo) — trả về kèm đơn ở
 //     GET /acc/purchase-orders/{id}.
@@ -444,6 +445,23 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   const [dateOrder, setDateOrder] = useState<string>(todayInputValue())
   const [lines, setLines] = useState<EditableLineType[]>(() => [makeEmptyLine()])
 
+  // VI: Cột hiển thị của bảng dòng sản phẩm (Sản phẩm luôn hiện; cột xóa dòng chỉ khi sửa được không vào picker).
+  //     Ẩn cột sửa được chỉ không render ô — dữ liệu trong state vẫn nguyên vẹn khi lưu.
+  // EN: Visible columns of the product-lines table (Product always shown; the delete column shown only while
+  //     editable is not part of the picker). Hiding an editable column only skips its cell — state data stays
+  //     intact on save.
+  const productLinesCols = useColumnVisibility()
+
+  // VI: Cột hiển thị của bảng Hoá đơn mua hàng liên quan (Số hoá đơn luôn hiện; cột mở chi tiết cuối dòng
+  //     không vào picker). EN: Visible columns of the related vendor-bills table (bill number always shown;
+  //     the trailing open-detail icon column is not part of the picker).
+  const relatedBillsCols = useColumnVisibility()
+
+  // VI: Cột hiển thị của bảng Phiếu nhập kho liên quan (Số phiếu luôn hiện; cột mở chi tiết cuối dòng không
+  //     vào picker). EN: Visible columns of the related receipts table (picking number always shown; the
+  //     trailing open-detail icon column is not part of the picker).
+  const relatedReceiptsCols = useColumnVisibility()
+
   const [partnerOptions, setPartnerOptions] = useState<OptionType[]>([])
   const [productOptions, setProductOptions] = useState<OptionType[]>([])
   const [taxOptions, setTaxOptions] = useState<OptionType[]>([])
@@ -796,6 +814,17 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem) và màu chữ đậm nhất như các trang hệ thống mới.
   // EN: Table cells use the Odoo font (system-sans, 0.85rem) and the strongest text color like the newer system pages.
   const linesTableSx = (theme: Theme) => ({
+    // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+    //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+    // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+    //     separators between columns (lighter than the row lines); no dot at the boundary before the
+    //     trailing "Choose displayed columns" button column.
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    borderTop: `1px solid ${theme.palette.divider}`,
+    '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+      borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+    },
     '& .MuiTableCell-root': {
       fontSize: '0.85rem',
       fontFamily:
@@ -813,6 +842,24 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     { label: 'Thuế:', value: editable ? '—' : formatMoney(record?.amountTax) },
     { label: 'Tổng cộng', value: editable ? '—' : formatMoney(record?.amountTotal), bold: true }
   ]
+
+  // VI: Tổng số cột đang hiện của bảng dòng sản phẩm (Sản phẩm luôn tính 1 + các cột đang hiện + cột xóa dòng
+  //     khi sửa được + cột picker) để dòng trống trải đúng chiều rộng bảng ở mọi trạng thái ẩn/hiện cột.
+  // EN: Total visible columns of the product-lines table (Product always counts 1 + visible columns + the
+  //     delete column while editable + the picker column) so the empty row spans the table width in every
+  //     column show/hide state.
+  const productLinesColSpan =
+    1 +
+    (productLinesCols.isColumnVisible('datePlanned') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('quantity') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('uomName') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('qtyReceived') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('qtyInvoiced') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('priceUnit') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('taxNames') ? 1 : 0) +
+    (productLinesCols.isColumnVisible('priceSubtotal') ? 1 : 0) +
+    (editable ? 1 : 0) +
+    1
 
   const productsTabContent = (
     <Box>
@@ -859,15 +906,42 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           <TableHead>
             <TableRow>
               <TableCell sx={{ minWidth: 220 }}>Sản phẩm</TableCell>
-              <TableCell>Ngày giao dự kiến</TableCell>
-              <TableCell align='right'>Số lượng</TableCell>
-              <TableCell>Đơn vị</TableCell>
-              <TableCell align='right'>Đã nhận</TableCell>
-              <TableCell align='right'>Đã lập hoá đơn</TableCell>
-              <TableCell align='right'>Đơn giá</TableCell>
-              <TableCell sx={{ minWidth: 170 }}>Thuế</TableCell>
-              <TableCell align='right'>Thành tiền</TableCell>
+              {productLinesCols.isColumnVisible('datePlanned') && <TableCell>Ngày giao dự kiến</TableCell>}
+              {productLinesCols.isColumnVisible('quantity') && (
+                <TableCell align='right'>Số lượng</TableCell>
+              )}
+              {productLinesCols.isColumnVisible('uomName') && <TableCell>Đơn vị</TableCell>}
+              {productLinesCols.isColumnVisible('qtyReceived') && (
+                <TableCell align='right'>Đã nhận</TableCell>
+              )}
+              {productLinesCols.isColumnVisible('qtyInvoiced') && (
+                <TableCell align='right'>Đã lập hoá đơn</TableCell>
+              )}
+              {productLinesCols.isColumnVisible('priceUnit') && (
+                <TableCell align='right'>Đơn giá</TableCell>
+              )}
+              {productLinesCols.isColumnVisible('taxNames') && (
+                <TableCell sx={{ minWidth: 170 }}>Thuế</TableCell>
+              )}
+              {productLinesCols.isColumnVisible('priceSubtotal') && (
+                <TableCell align='right'>Thành tiền</TableCell>
+              )}
               {editable && <TableCell align='center' sx={{ width: 48 }} />}
+              <ColumnVisibilityPickerCell
+                lockedOptions={[{ key: 'productName', label: 'Sản phẩm' }]}
+                options={[
+                  { key: 'datePlanned', label: 'Ngày giao dự kiến' },
+                  { key: 'quantity', label: 'Số lượng' },
+                  { key: 'uomName', label: 'Đơn vị' },
+                  { key: 'qtyReceived', label: 'Đã nhận' },
+                  { key: 'qtyInvoiced', label: 'Đã lập hoá đơn' },
+                  { key: 'priceUnit', label: 'Đơn giá' },
+                  { key: 'taxNames', label: 'Thuế' },
+                  { key: 'priceSubtotal', label: 'Thành tiền' }
+                ]}
+                isColumnVisible={productLinesCols.isColumnVisible}
+                onToggleColumnVisible={productLinesCols.toggleColumnVisible}
+              />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -903,91 +977,124 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                     line.productName || line.name || '—'
                   )}
                 </TableCell>
-                <TableCell>
-                  {editable ? (
-                    <TextField
-                      size='small'
-                      type='date'
-                      value={line.datePlanned}
-                      disabled={busy}
-                      InputLabelProps={{ shrink: true }}
-                      onChange={event => updateLine(line.key, { datePlanned: event.target.value })}
-                    />
-                  ) : (
-                    formatDate(line.datePlanned)
-                  )}
-                </TableCell>
-                <TableCell align='right'>
-                  {editable ? (
-                    <TextField
-                      size='small'
-                      value={line.quantity}
-                      disabled={busy}
-                      inputProps={{ inputMode: 'decimal' }}
-                      onChange={event => updateLine(line.key, { quantity: event.target.value })}
-                    />
-                  ) : (
-                    formatMoney(line.quantity)
-                  )}
-                </TableCell>
-                <TableCell>{line.uomName || '—'}</TableCell>
-                <TableCell align='right'>{formatMoney(line.qtyReceived)}</TableCell>
-                <TableCell align='right'>{formatMoney(line.qtyInvoiced)}</TableCell>
-                <TableCell align='right'>
-                  {editable ? (
-                    <TextField
-                      size='small'
-                      value={line.priceUnit}
-                      disabled={busy}
-                      placeholder='Giá NCC/giá chuẩn'
-                      inputProps={{ inputMode: 'decimal' }}
-                      onChange={event => updateLine(line.key, { priceUnit: event.target.value })}
-                    />
-                  ) : (
-                    formatMoney(line.priceUnit)
-                  )}
-                </TableCell>
-                <TableCell>
-                  {editable ? (
-                    <Select
-                      fullWidth
-                      size='small'
-                      multiple
-                      value={line.taxIds}
-                      disabled={busy}
-                      displayEmpty
-                      renderValue={selected =>
-                        (selected as number[])
-                          .map(id => purchaseTaxOptions.find(t => t.id === id))
-                          .filter(Boolean)
-                          .map(t => optionLabel(t as OptionType))
-                          .join(', ') || '—'
-                      }
-                      onChange={event =>
-                        updateLine(line.key, {
-                          taxIds: (event.target.value as number[]).map(Number),
-                          taxNames: (event.target.value as number[])
+                {productLinesCols.isColumnVisible('datePlanned') && (
+                  <TableCell>
+                    {editable ? (
+                      <TextField
+                        size='small'
+                        type='date'
+                        value={line.datePlanned}
+                        disabled={busy}
+                        InputLabelProps={{ shrink: true }}
+                        onChange={event => updateLine(line.key, { datePlanned: event.target.value })}
+                      />
+                    ) : (
+                      formatDate(line.datePlanned)
+                    )}
+                  </TableCell>
+                )}
+                {productLinesCols.isColumnVisible('quantity') && (
+                  <TableCell align='right'>
+                    {editable ? (
+                      <TextField
+                        size='small'
+                        value={line.quantity}
+                        disabled={busy}
+                        inputProps={{ inputMode: 'decimal' }}
+                        onChange={event => updateLine(line.key, { quantity: event.target.value })}
+                      />
+                    ) : (
+                      formatMoney(line.quantity)
+                    )}
+                  </TableCell>
+                )}
+                {productLinesCols.isColumnVisible('uomName') && (
+                  <TableCell>{line.uomName || '—'}</TableCell>
+                )}
+                {productLinesCols.isColumnVisible('qtyReceived') && (
+                  <TableCell align='right'>{formatMoney(line.qtyReceived)}</TableCell>
+                )}
+                {productLinesCols.isColumnVisible('qtyInvoiced') && (
+
+                  // VI: Tô cam ô đã lập hoá đơn khi vượt đã nhận (cảnh báo bổ sung 2026-12-23, Odoo chỉ hiện
+                  // số không tô) — hoá đơn mua không tăng tồn kho nên cần nhập thêm qua phiếu nhập kho.
+                  // EN: Highlight invoiced beyond received in warning colour (added 2026-12-23; Odoo shows
+                  // plain figures) — vendor bills never move stock, so receive more via a receipt picking.
+                  <TableCell align='right'>
+                    {Number(line.qtyInvoiced) > Number(line.qtyReceived) ? (
+                      <Typography
+                        component='span'
+                        title='Đã lập hoá đơn vượt đã nhận — kiểm tra phiếu nhập kho'
+                        sx={{ color: 'warning.main', fontWeight: 600 }}
+                      >
+                        {formatMoney(line.qtyInvoiced)}
+                      </Typography>
+                    ) : (
+                      formatMoney(line.qtyInvoiced)
+                    )}
+                  </TableCell>
+                )}
+                {productLinesCols.isColumnVisible('priceUnit') && (
+                  <TableCell align='right'>
+                    {editable ? (
+                      <TextField
+                        size='small'
+                        value={line.priceUnit}
+                        disabled={busy}
+                        placeholder='Giá NCC/giá chuẩn'
+                        inputProps={{ inputMode: 'decimal' }}
+                        onChange={event => updateLine(line.key, { priceUnit: event.target.value })}
+                      />
+                    ) : (
+                      formatMoney(line.priceUnit)
+                    )}
+                  </TableCell>
+                )}
+                {productLinesCols.isColumnVisible('taxNames') && (
+                  <TableCell>
+                    {editable ? (
+                      <Select
+                        fullWidth
+                        size='small'
+                        multiple
+                        value={line.taxIds}
+                        disabled={busy}
+                        displayEmpty
+                        renderValue={selected =>
+                          (selected as number[])
                             .map(id => purchaseTaxOptions.find(t => t.id === id))
                             .filter(Boolean)
                             .map(t => optionLabel(t as OptionType))
-                        })
-                      }
-                    >
-                      {purchaseTaxOptions.map(tax => (
-                        <MenuItem key={tax.id} value={tax.id}>
-                          {optionLabel(tax)}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  ) : line.taxNames.length > 0 ? (
-                    line.taxNames.join(', ')
-                  ) : (
-                    '—'
-                  )}
-                </TableCell>
-                <TableCell align='right'>
-                  {editable ? linePreviewSubtotal(line) : formatMoney(line.priceSubtotal)}
-                </TableCell>
+                            .join(', ') || '—'
+                        }
+                        onChange={event =>
+                          updateLine(line.key, {
+                            taxIds: (event.target.value as number[]).map(Number),
+                            taxNames: (event.target.value as number[])
+                              .map(id => purchaseTaxOptions.find(t => t.id === id))
+                              .filter(Boolean)
+                              .map(t => optionLabel(t as OptionType))
+                          })
+                        }
+                      >
+                        {purchaseTaxOptions.map(tax => (
+                          <MenuItem key={tax.id} value={tax.id}>
+                            {optionLabel(tax)}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    ) : line.taxNames.length > 0 ? (
+                      line.taxNames.join(', ')
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+                )}
+                {productLinesCols.isColumnVisible('priceSubtotal') && (
+                  <TableCell align='right'>
+                    {editable ? linePreviewSubtotal(line) : formatMoney(line.priceSubtotal)}
+                  </TableCell>
+                )}
                 {editable && (
                   <TableCell align='center'>
                     <Tooltip title='Xóa dòng'>
@@ -1005,11 +1112,13 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                     </Tooltip>
                   </TableCell>
                 )}
+                {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                <TableCell />
               </TableRow>
             ))}
             {lines.length === 0 && (
               <TableRow>
-                <TableCell colSpan={editable ? 10 : 9} align='center' sx={{ py: 4, color: 'text.secondary' }}>
+                <TableCell colSpan={productLinesColSpan} align='center' sx={{ py: 4, color: 'text.secondary' }}>
                   {linesMissing
                     ? 'Không tải được dòng hàng từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.'
                     : 'Chưa có dòng sản phẩm nào.'}
@@ -1132,11 +1241,23 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             <TableHead>
               <TableRow>
                 <TableCell>Số hoá đơn</TableCell>
-                <TableCell>Ngày hoá đơn</TableCell>
-                <TableCell>Trạng thái</TableCell>
-                <TableCell>Thanh toán</TableCell>
-                <TableCell align='right'>Tổng tiền</TableCell>
-                <TableCell sx={{ width: 40 }} />
+                {relatedBillsCols.isColumnVisible('invoiceDate') && <TableCell>Ngày hoá đơn</TableCell>}
+                {relatedBillsCols.isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                {relatedBillsCols.isColumnVisible('paymentState') && <TableCell>Thanh toán</TableCell>}
+                {relatedBillsCols.isColumnVisible('amountTotal') && (
+                  <TableCell align='right'>Tổng tiền</TableCell>
+                )}
+                <ColumnVisibilityPickerCell
+                  lockedOptions={[{ key: 'billName', label: 'Số hoá đơn' }]}
+                  options={[
+                    { key: 'invoiceDate', label: 'Ngày hoá đơn' },
+                    { key: 'state', label: 'Trạng thái' },
+                    { key: 'paymentState', label: 'Thanh toán' },
+                    { key: 'amountTotal', label: 'Tổng tiền' }
+                  ]}
+                  isColumnVisible={relatedBillsCols.isColumnVisible}
+                  onToggleColumnVisible={relatedBillsCols.toggleColumnVisible}
+                />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -1149,13 +1270,20 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell sx={{ fontWeight: 500 }}>{bill.name && bill.name !== '/' ? bill.name : '(Chứng từ nháp)'}</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(bill.invoiceDate)}</TableCell>
-                  <TableCell>{billStateLabel(bill.state)}</TableCell>
-                  <TableCell>{billPaymentStateLabel(bill.paymentState)}</TableCell>
-                  <TableCell align='right'>{formatMoney(bill.amountTotal)}</TableCell>
-                  <TableCell align='center' sx={{ color: 'text.secondary' }}>
-                    <i className='tabler-external-link' aria-hidden />
-                  </TableCell>
+                  {relatedBillsCols.isColumnVisible('invoiceDate') && (
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(bill.invoiceDate)}</TableCell>
+                  )}
+                  {relatedBillsCols.isColumnVisible('state') && (
+                    <TableCell align='center'>{billStateLabel(bill.state)}</TableCell>
+                  )}
+                  {relatedBillsCols.isColumnVisible('paymentState') && (
+                    <TableCell>{billPaymentStateLabel(bill.paymentState)}</TableCell>
+                  )}
+                  {relatedBillsCols.isColumnVisible('amountTotal') && (
+                    <TableCell align='right'>{formatMoney(bill.amountTotal)}</TableCell>
+                  )}
+                  {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                  <TableCell />
                 </TableRow>
               ))}
             </TableBody>
@@ -1180,10 +1308,19 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             <TableHead>
               <TableRow>
                 <TableCell>Số phiếu</TableCell>
-                <TableCell>Trạng thái</TableCell>
-                <TableCell>Ngày dự kiến</TableCell>
-                <TableCell>Ngày nhập thực tế</TableCell>
-                <TableCell sx={{ width: 40 }} />
+                {relatedReceiptsCols.isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                {relatedReceiptsCols.isColumnVisible('scheduledDate') && <TableCell>Ngày dự kiến</TableCell>}
+                {relatedReceiptsCols.isColumnVisible('doneDate') && <TableCell>Ngày nhập thực tế</TableCell>}
+                <ColumnVisibilityPickerCell
+                  lockedOptions={[{ key: 'pickingName', label: 'Số phiếu' }]}
+                  options={[
+                    { key: 'state', label: 'Trạng thái' },
+                    { key: 'scheduledDate', label: 'Ngày dự kiến' },
+                    { key: 'doneDate', label: 'Ngày nhập thực tế' }
+                  ]}
+                  isColumnVisible={relatedReceiptsCols.isColumnVisible}
+                  onToggleColumnVisible={relatedReceiptsCols.toggleColumnVisible}
+                />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -1200,12 +1337,17 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                     sx={{ cursor: pickingSlug ? 'pointer' : 'default' }}
                   >
                     <TableCell sx={{ fontWeight: 500 }}>{picking.name ?? '—'}</TableCell>
-                    <TableCell>{pickingStateLabel(picking.state)}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.doneDate)}</TableCell>
-                    <TableCell align='center' sx={{ color: 'text.secondary' }}>
-                      {pickingSlug ? <i className='tabler-external-link' aria-hidden /> : null}
-                    </TableCell>
+                    {relatedReceiptsCols.isColumnVisible('state') && (
+                      <TableCell align='center'>{pickingStateLabel(picking.state)}</TableCell>
+                    )}
+                    {relatedReceiptsCols.isColumnVisible('scheduledDate') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
+                    )}
+                    {relatedReceiptsCols.isColumnVisible('doneDate') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.doneDate)}</TableCell>
+                    )}
+                    {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                    <TableCell />
                   </TableRow>
                 )
               })}

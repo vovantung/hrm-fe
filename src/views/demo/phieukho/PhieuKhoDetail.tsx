@@ -43,6 +43,7 @@ import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPa
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 import {
   PICKING_STATUS_STEPS,
   formatDateTime,
@@ -200,6 +201,13 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
   const [createBackorder, setCreateBackorder] = useState<boolean>(true)
   const [returnValidateNow, setReturnValidateNow] = useState<boolean>(false)
   const [returnQtys, setReturnQtys] = useState<Record<string, string>>({})
+
+  // VI: Cột hiển thị riêng cho bảng dòng phiếu và bảng dòng trong hộp thoại Trả hàng (Sản phẩm luôn hiện ở cả hai
+  //     bảng). Ẩn cột chỉ ẩn ô — số đã thực hiện/lot trong state vẫn nguyên vẹn khi xác nhận/trả hàng.
+  // EN: Per-table visible columns for the move-lines table and the return dialog's lines table (Product always
+  //     shown in both). Hiding a column only hides its cells — done/lot values in state stay intact on validate/return.
+  const { isColumnVisible: isMoveColumnVisible, toggleColumnVisible: toggleMoveColumnVisible } = useColumnVisibility()
+  const { isColumnVisible: isReturnColumnVisible, toggleColumnVisible: toggleReturnColumnVisible } = useColumnVisibility()
 
   const normalizedState = (record?.state ?? '').toLowerCase()
   const isReturn = Boolean(record?.isReturn)
@@ -589,6 +597,17 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
   // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem) và màu chữ đậm nhất như các trang hệ thống mới.
   // EN: Table cells use the Odoo font (system-sans, 0.85rem) and the strongest text color like the newer system pages.
   const linesTableSx = (theme: Theme) => ({
+    // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+    //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+    // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+    //     separators between columns (lighter than the row lines); no dot at the boundary before the
+    //     trailing "Choose displayed columns" button column.
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    borderTop: `1px solid ${theme.palette.divider}`,
+    '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+      borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+    },
     '& .MuiTableCell-root': {
       fontSize: '0.85rem',
       fontFamily:
@@ -673,12 +692,27 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           <TableHead>
             <TableRow>
               <TableCell sx={{ minWidth: 220 }}>Sản phẩm</TableCell>
-              <TableCell sx={{ minWidth: 180 }}>Mô tả</TableCell>
-              <TableCell align='right'>Số lượng yêu cầu</TableCell>
-              <TableCell align='right'>Đã thực hiện</TableCell>
-              <TableCell>Đơn vị</TableCell>
-              <TableCell sx={{ minWidth: 180 }}>Lot/Serial</TableCell>
-              <TableCell>Trạng thái</TableCell>
+              {isMoveColumnVisible('description') && <TableCell sx={{ minWidth: 180 }}>Mô tả</TableCell>}
+              {isMoveColumnVisible('demandQty') && <TableCell align='right'>Số lượng yêu cầu</TableCell>}
+              {isMoveColumnVisible('doneQty') && <TableCell align='right'>Đã thực hiện</TableCell>}
+              {isMoveColumnVisible('uom') && <TableCell>Đơn vị</TableCell>}
+              {isMoveColumnVisible('lotSerial') && <TableCell sx={{ minWidth: 180 }}>Lot/Serial</TableCell>}
+              {isMoveColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+              {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (Sản phẩm khóa — luôn tick trong popover).
+                  EN: Column-picker button in the last header cell (Product locked — always ticked in the popover). */}
+              <ColumnVisibilityPickerCell
+                lockedOptions={[{ key: 'product', label: 'Sản phẩm' }]}
+                options={[
+                  { key: 'description', label: 'Mô tả' },
+                  { key: 'demandQty', label: 'Số lượng yêu cầu' },
+                  { key: 'doneQty', label: 'Đã thực hiện' },
+                  { key: 'uom', label: 'Đơn vị' },
+                  { key: 'lotSerial', label: 'Lot/Serial' },
+                  { key: 'state', label: 'Trạng thái' }
+                ]}
+                isColumnVisible={isMoveColumnVisible}
+                onToggleColumnVisible={toggleMoveColumnVisible}
+              />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -695,42 +729,63 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                     />
                   )}
                 </TableCell>
-                <TableCell>{move.description || '—'}</TableCell>
-                <TableCell align='right'>{formatQty(move.demandQty)}</TableCell>
-                <TableCell align='right'>
-                  {actionable ? (
-                    <TextField
-                      size='small'
-                      value={move.doneQtyInput}
-                      disabled={acting}
-                      inputProps={{ inputMode: 'decimal' }}
-                      onChange={event => updateMove(moveIndex, { doneQtyInput: event.target.value })}
-                    />
-                  ) : (
-                    formatQty(move.doneQtyRecorded)
-                  )}
-                </TableCell>
-                <TableCell>{move.uomName || '—'}</TableCell>
-                <TableCell>
-                  {actionable && move.tracking !== 'none' ? (
-                    <TextField
-                      fullWidth
-                      size='small'
-                      value={move.lotText}
-                      disabled={acting}
-                      placeholder={move.tracking === 'serial' ? 'SN-001, SN-002…' : 'Nhập số lot…'}
-                      onChange={event => updateMove(moveIndex, { lotText: event.target.value })}
-                    />
-                  ) : (
-                    '—'
-                  )}
-                </TableCell>
-                <TableCell>{pickingMoveStateLabel(move.state)}</TableCell>
+                {isMoveColumnVisible('description') && <TableCell>{move.description || '—'}</TableCell>}
+                {isMoveColumnVisible('demandQty') && (
+                  <TableCell align='right'>{formatQty(move.demandQty)}</TableCell>
+                )}
+                {isMoveColumnVisible('doneQty') && (
+                  <TableCell align='right'>
+                    {actionable ? (
+                      <TextField
+                        size='small'
+                        value={move.doneQtyInput}
+                        disabled={acting}
+                        inputProps={{ inputMode: 'decimal' }}
+                        onChange={event => updateMove(moveIndex, { doneQtyInput: event.target.value })}
+                      />
+                    ) : (
+                      formatQty(move.doneQtyRecorded)
+                    )}
+                  </TableCell>
+                )}
+                {isMoveColumnVisible('uom') && <TableCell>{move.uomName || '—'}</TableCell>}
+                {isMoveColumnVisible('lotSerial') && (
+                  <TableCell>
+                    {actionable && move.tracking !== 'none' ? (
+                      <TextField
+                        fullWidth
+                        size='small'
+                        value={move.lotText}
+                        disabled={acting}
+                        placeholder={move.tracking === 'serial' ? 'SN-001, SN-002…' : 'Nhập số lot…'}
+                        onChange={event => updateMove(moveIndex, { lotText: event.target.value })}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
+                )}
+                {isMoveColumnVisible('state') && <TableCell align='center'>{pickingMoveStateLabel(move.state)}</TableCell>}
+                {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                <TableCell />
               </TableRow>
             ))}
             {moves.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} align='center' sx={{ py: 4, color: 'text.secondary' }}>
+                <TableCell
+                  colSpan={
+                    1 +
+                    (isMoveColumnVisible('description') ? 1 : 0) +
+                    (isMoveColumnVisible('demandQty') ? 1 : 0) +
+                    (isMoveColumnVisible('doneQty') ? 1 : 0) +
+                    (isMoveColumnVisible('uom') ? 1 : 0) +
+                    (isMoveColumnVisible('lotSerial') ? 1 : 0) +
+                    (isMoveColumnVisible('state') ? 1 : 0) +
+                    1
+                  }
+                  align='center'
+                  sx={{ py: 4, color: 'text.secondary' }}
+                >
                   {movesMissing
                     ? 'Không tải được dòng hàng từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.'
                     : 'Phiếu chưa có dòng dịch chuyển nào.'}
@@ -960,26 +1015,43 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
               <TableHead>
                 <TableRow>
                   <TableCell>Sản phẩm</TableCell>
-                  <TableCell align='right'>Đã thực hiện</TableCell>
-                  <TableCell align='right'>Số lượng trả</TableCell>
+                  {isReturnColumnVisible('doneQty') && <TableCell align='right'>Đã thực hiện</TableCell>}
+                  {isReturnColumnVisible('returnQty') && <TableCell align='right'>Số lượng trả</TableCell>}
+                  {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (Sản phẩm khóa — luôn tick trong popover).
+                      EN: Column-picker button in the last header cell (Product locked — always ticked in the popover). */}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'product', label: 'Sản phẩm' }]}
+                    options={[
+                      { key: 'doneQty', label: 'Đã thực hiện' },
+                      { key: 'returnQty', label: 'Số lượng trả' }
+                    ]}
+                    isColumnVisible={isReturnColumnVisible}
+                    onToggleColumnVisible={toggleReturnColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
                 {(record?.moves ?? []).map((move: PickingMoveType) => (
                   <TableRow key={move.id ?? `${move.productId ?? ''}-${move.productName ?? ''}`}>
                     <TableCell>{move.productName ?? '—'}</TableCell>
-                    <TableCell align='right'>{formatQty(move.doneQty)}</TableCell>
-                    <TableCell align='right'>
-                      <TextField
-                        size='small'
-                        disabled={acting}
-                        inputProps={{ inputMode: 'decimal' }}
-                        value={move.id != null ? (returnQtys[String(move.id)] ?? '') : ''}
-                        onChange={event =>
-                          move.id != null && setReturnQtys(prev => ({ ...prev, [String(move.id)]: event.target.value }))
-                        }
-                      />
-                    </TableCell>
+                    {isReturnColumnVisible('doneQty') && (
+                      <TableCell align='right'>{formatQty(move.doneQty)}</TableCell>
+                    )}
+                    {isReturnColumnVisible('returnQty') && (
+                      <TableCell align='right'>
+                        <TextField
+                          size='small'
+                          disabled={acting}
+                          inputProps={{ inputMode: 'decimal' }}
+                          value={move.id != null ? (returnQtys[String(move.id)] ?? '') : ''}
+                          onChange={event =>
+                            move.id != null && setReturnQtys(prev => ({ ...prev, [String(move.id)]: event.target.value }))
+                          }
+                        />
+                      </TableCell>
+                    )}
+                    {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
+                    <TableCell />
                   </TableRow>
                 ))}
               </TableBody>

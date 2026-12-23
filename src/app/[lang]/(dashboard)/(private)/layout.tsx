@@ -38,6 +38,9 @@ const Layout = async (props: ChildrenType & { params: Promise<{ lang: Locale }> 
 
   // Vars
   const direction = i18n.langDirection[params.lang]
+
+  // VI: Từ điển theo ngôn ngữ từ src/data/dictionaries (khóa txu* cho các mục menu ERP ở cả ba ngôn ngữ).
+  // EN: Locale dictionary from src/data/dictionaries (txu* keys for the ERP menu items in all three locales).
   const dictionary = await getDictionary(params.lang)
   const mode = await getMode()
   const systemMode = await getSystemMode()

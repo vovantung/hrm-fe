@@ -290,6 +290,12 @@ export const UserHistoryPanel = () => {
 //     Product panel (kept in sync with the page's own button through the same store); on other functional
 //     pages it drives that page's own shared panel (open/width stored per page). Every page placing this button
 //     owns a panel; the disabled branch is only a safety net if it is ever mounted on a panel-less page.
+// VI: Nút luôn ghim ở góc phải trên cùng của hàng tiêu đề (hàng dùng alignItems 'flex-start'; trang chi tiết có
+//     wordmark đặt nút ở cuối hàng wordmark như trang Bút toán) nên đứng đúng một vị trí ở danh sách lẫn chi
+//     tiết/tạo mới — không xê dịch khi chuyển qua lại giữa các trang cha/con.
+// EN: The button is always pinned to the top-right corner of the title row (rows use alignItems 'flex-start';
+//     wordmark details place it at the end of the wordmark row like the journal page), so it sits in exactly the
+//     same spot on list and detail/create pages — no shifting when moving between parent and child pages.
 export const UserHistoryToggleButton = () => {
   const pathname = usePathname()
   const routeInfo = getUserHistoryRouteInfo(pathname)

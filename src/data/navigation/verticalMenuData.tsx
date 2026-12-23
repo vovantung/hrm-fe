@@ -114,14 +114,86 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
         href: '/hr/employees'
       },
       {
+        label: dictionary['navigation'].txuLoaiNhanVien,
+        icon: 'tabler-user-check',
+        href: '/hr/employee-types'
+      },
+      {
+        label: dictionary['navigation'].txuViTriCongViec,
+        icon: 'tabler-briefcase',
+        href: '/hr/job-positions'
+      },
+      {
+        label: dictionary['navigation'].txuPhongBan,
+        icon: 'tabler-building',
+        href: '/hr/departments'
+      }
+    ]
+  },
+
+  // VI: Menu gốc Bảng lương (theo yêu cầu người dùng 2026-12-19): trang nghiệp vụ nằm trực tiếp trong Bảng lương,
+  // 5 trang cấu hình gom vào nhóm con Cấu hình bảng lương ở cuối (đồng bộ VerticalMenu/HorizontalMenu).
+  // EN: Payroll root menu (per the user's 2026-12-19 request): operational pages sit directly under Payroll,
+  // the 5 configuration pages group into the trailing Payroll Configuration subgroup (mirrors the menu components).
+  {
+    label: dictionary['navigation'].txuBangLuong,
+    icon: 'tabler-cash-bank',
+    children: [
+      {
         label: dictionary['navigation'].txuBangChamCong,
         icon: 'tabler-calendar-check',
         href: '/hr/chamcong'
       },
       {
+        label: dictionary['navigation'].txuNghiPhep,
+        icon: 'tabler-calendar-off',
+        href: '/hr/leaves'
+      },
+      {
+        label: dictionary['navigation'].txuTongQuanNghiPhep,
+        icon: 'tabler-calendar-month',
+        href: '/hr/time-off'
+      },
+      {
+        label: dictionary['navigation'].txuPhanBoNghiPhep,
+        icon: 'tabler-calendar-plus',
+        href: '/hr/leave-allocations'
+      },
+      {
         label: dictionary['navigation'].txuPhieuLuong,
         icon: 'tabler-cash',
         href: '/hr/payslips'
+      },
+      {
+        label: dictionary['navigation'].txuBangLuongCauHinh,
+        icon: 'tabler-settings',
+        children: [
+          {
+            label: dictionary['navigation'].txuLoaiThoiGian,
+            icon: 'tabler-clock',
+            href: '/hr/time-types'
+          },
+          {
+            label: dictionary['navigation'].txuLichLamViec,
+            icon: 'tabler-calendar-time',
+            href: '/hr/working-schedules'
+          },
+          {
+            label: dictionary['navigation'].txuCauTrucLuong,
+            icon: 'tabler-sitemap',
+            href: '/hr/payroll-structures'
+          },
+          {
+            label: dictionary['navigation'].txuQuyTacLuong,
+            icon: 'tabler-list-check',
+            href: '/hr/salary-rules'
+          },
+          {
+            label: dictionary['navigation'].txuNhomQuyTacLuong,
+            icon: 'tabler-tag',
+            href: '/hr/salary-rule-categories'
+          }
+        ]
       }
     ]
   },

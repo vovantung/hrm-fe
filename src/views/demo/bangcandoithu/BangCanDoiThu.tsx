@@ -15,8 +15,6 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -775,19 +773,25 @@ const BangCanDoiThu = () => {
         minWidth: 0
       }}
     >
+      {/* VI: Hai cột hai bên của hàng tiêu đề ở mốc lg bằng nhau (minmax(0, 1fr)) nên cụm điều khiển luôn nằm đúng
+          tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng tâm tờ Print
+          căn giữa bên dưới.
+          EN: The two side columns of the title row are equal at lg (minmax(0, 1fr)), so the controls always sit at
+          the exact center of the full content width — never shifted by the report-title length — i.e. also centered
+          over the centered Print sheet below. */}
       <Box
         sx={{
           display: 'grid',
           gridTemplateAreas: { xs: '"title print" "controls controls"', lg: '"title controls print"' },
-          gridTemplateColumns: { xs: '1fr auto', lg: 'auto 1fr auto' },
+          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
           alignItems: 'center',
           columnGap: 3,
           rowGap: 2,
           mb: 4
         }}
       >
-        <Box sx={{ gridArea: 'title', display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-          <Typography variant='h5' sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+        <Box sx={{ gridArea: 'title', display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', minWidth: 0 }}>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>
             Bảng cân đối thử
           </Typography>
           {data?.balanced != null && (
@@ -824,27 +828,67 @@ const BangCanDoiThu = () => {
             }}
             sx={{ minWidth: 170 }}
           />
-          <ToggleButtonGroup
-            size='small'
-            exclusive
-            value={viewMode}
-            onChange={(_, value) => {
-              if (value) setViewMode(value)
-            }}
-            aria-label='Dạng hiển thị báo cáo'
-          >
-            <ToggleButton value='table'>Dạng bảng</ToggleButton>
-            <ToggleButton value='a4'>Print layout</ToggleButton>
-          </ToggleButtonGroup>
         </Box>
-        <Button
-          variant='outlined'
-          startIcon={<i className='tabler-printer' />}
-          onClick={handlePrint}
-          sx={{ gridArea: 'print', whiteSpace: 'nowrap' }}
+        {/* VI: Cụm nút chuyển dạng hiển thị + in báo cáo đứng ngay sau nhau ở vùng 'print' canh phải của hàng tiêu
+            đề, thẳng cạnh phải của vùng nội dung báo cáo bên dưới ở cả hai dạng bảng/Print layout; nếu cụm tràn
+            bề ngang thì tự xuống hàng riêng canh phải (khung vẫn nguyên).
+            EN: The cluster of the view-mode switch + print buttons sits consecutively in the right-aligned 'print'
+            header zone, flush with the right edge of the report content area below in both table and Print layout
+            views. */}
+        <Box
+          sx={{
+            gridArea: 'print',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 1
+          }}
         >
-          In báo cáo
-        </Button>
+          {/* VI: Hai nút dạng hiển thị thay nhau hiển thị: chỉ hiện nút của dạng còn lại — đang ở Dạng bảng thì hiện
+              nút Print layout để bấm chuyển sang, và ngược lại; nút icon 32px viền divider (như nút đóng/mở panel
+              lịch sử), nhãn đầy đủ ở tooltip/aria-label.
+              EN: The two view buttons alternate: only the other view's button is shown — in Table view the Print
+              layout button appears to switch to it, and vice versa; 32px divider-bordered icon buttons (like the
+              history-panel toggle), with full labels in tooltip/aria-label. */}
+          {viewMode === 'table' ? (
+            <Tooltip title='Print layout'>
+              <IconButton
+                size='small'
+                aria-label='Print layout'
+                onClick={() => setViewMode('a4')}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-file-text' />
+              </IconButton>
+            </Tooltip>
+          ) : (
+            <Tooltip title='Dạng bảng'>
+              <IconButton
+                size='small'
+                aria-label='Dạng bảng'
+                onClick={() => setViewMode('table')}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-table' />
+              </IconButton>
+            </Tooltip>
+          )}
+          {/* VI: In báo cáo đặt ngay sau nút chuyển dạng hiển thị (nút Print layout khi đang ở dạng bảng),
+              dạng nút icon 32px viền divider (như nút đóng/mở panel lịch sử), nhãn ở tooltip/aria-label.
+              EN: Print report placed right after the view-mode button (the Print layout button in table view), as a
+              32px divider-bordered icon button (like the history-panel toggle), label in tooltip/aria-label. */}
+          <Tooltip title='In báo cáo'>
+            <IconButton
+              size='small'
+              onClick={handlePrint}
+              aria-label='In báo cáo'
+              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+            >
+              <i className='tabler-printer' />
+            </IconButton>
+          </Tooltip>
+        </Box>
       </Box>
 
       {error && (
@@ -871,6 +915,16 @@ const BangCanDoiThu = () => {
           <Table
             size='small'
             sx={theme => ({
+              // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08
+              //     giữa các cột (nhạt hơn đường kẻ dòng).
+              // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+              //     separators between columns (lighter than the row lines).
+              borderCollapse: 'separate',
+              borderSpacing: 0,
+              borderTop: `1px solid ${theme.palette.divider}`,
+              '& .MuiTableCell-root:not(:last-of-type)': {
+                borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+              },
               tableLayout: 'fixed',
 
               // VI: Toàn bộ ô của dạng bảng dùng font Odoo (--font-sans-serif) và cỡ 0.85rem như trang Balance Sheet txu1
@@ -987,7 +1041,21 @@ const BangCanDoiThu = () => {
             <Alert severity='error'>{drillError}</Alert>
           ) : (
             <TableContainer>
-              <Table size='small'>
+              <Table
+                size='small'
+                sx={theme => ({
+                  // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08
+                  //     giữa các cột (nhạt hơn đường kẻ dòng).
+                  // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                  //     separators between columns (lighter than the row lines).
+                  borderCollapse: 'separate',
+                  borderSpacing: 0,
+                  borderTop: `1px solid ${theme.palette.divider}`,
+                  '& .MuiTableCell-root:not(:last-of-type)': {
+                    borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                  }
+                })}
+              >
                 <TableHead>
                   <TableRow>
                     <TableCell>Ngày</TableCell>

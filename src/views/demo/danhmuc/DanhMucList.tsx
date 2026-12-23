@@ -37,6 +37,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Số danh mục hiển thị trên mỗi trang (20/trang như các hệ thống trước; nhân viên là 3/trang); đồng thời
 //     là limit gửi BE cho mỗi lần gọi nên mỗi lần chỉ tải đúng 20 bản ghi bất kể danh sách dài tới đâu.
@@ -67,10 +68,10 @@ function formatDateOnly(value?: string | null): string {
   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : value
 }
 
-// VI: Danh sách danh mục từ ERP Java (GET /api/config/categories) theo sườn phân trang server-driven dùng chung
+// VI: Danh sách danh mục từ ERP Java (GET /api/config/product-categories) theo sườn phân trang server-driven dùng chung
 //     (useServerPagination + ServerPagination): mỗi lần gọi chỉ tải một trang (limit/offset phía BE, total dùng để
 //     tính tổng số trang), chuyển trang luôn tải lại từ BE — chuẩn phân trang để tránh tràn dữ liệu với danh sách lớn.
-// EN: Category list from the Java ERP (GET /api/config/categories) on the shared server-driven pagination skeleton
+// EN: Category list from the Java ERP (GET /api/config/product-categories) on the shared server-driven pagination skeleton
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const DanhMucList = () => {
@@ -84,6 +85,12 @@ const DanhMucList = () => {
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
   const [categories, setCategories] = useState<CategoryType[]>([])
   const pagination = useServerPagination(PAGE_SIZE)
+
+  // VI: Cột hiển thị của bảng danh sách qua nút chọn cột (STT luôn hiện); ẩn cột chỉ ẩn ô — dữ liệu trong state vẫn nguyên,
+  //     lựa chọn chỉ sống trong phiên trang, không lưu localStorage.
+  // EN: List-table columns shown via the column picker (STT always shown); hiding a column only hides its cells — its data
+  //     in state stays intact, and choices live only for this page session (never persisted to localStorage).
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Cache các trang đã tải (tối đa 20 trang LRU, hết hạn theo TTL) để quay lại trang cũ/prefetch hiển thị ngay không gọi lại BE.
   // EN: Cache of loaded pages (at most 20 LRU pages, TTL expiry) so revisiting a page/prefetched page renders instantly without refetching.
@@ -332,7 +339,7 @@ const DanhMucList = () => {
             Danh mục
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Button
             variant='contained'
             startIcon={<i className='tabler-plus' />}
@@ -404,6 +411,18 @@ const DanhMucList = () => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem — cùng đợt tăng cỡ chữ 0.8rem → 0.85rem cho nhóm
                 //     trang Sản phẩm/Danh mục) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
                 // EN: Table cells use the Odoo font (system-sans, 0.85rem — same 0.8rem → 0.85rem raise rolled out
@@ -419,11 +438,22 @@ const DanhMucList = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Tên danh mục</TableCell>
-                  <TableCell>Danh mục cha</TableCell>
-                  <TableCell align='center'>Số sản phẩm</TableCell>
-                  <TableCell>Cập nhật lần cuối</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('name') && <TableCell>Tên danh mục</TableCell>}
+                  {isColumnVisible('parentCategory') && <TableCell>Danh mục cha</TableCell>}
+                  {isColumnVisible('productCount') && <TableCell align='center'>Số sản phẩm</TableCell>}
+                  {isColumnVisible('updatedAt') && <TableCell>Cập nhật lần cuối</TableCell>}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'name', label: 'Tên danh mục' },
+                      { key: 'parentCategory', label: 'Danh mục cha' },
+                      { key: 'productCount', label: 'Số sản phẩm' },
+                      { key: 'updatedAt', label: 'Cập nhật lần cuối' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -442,20 +472,31 @@ const DanhMucList = () => {
                     onClick={() => openDetail(category.id)}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell align='center'>{pagination.rowNumber(categoryIndex)}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{category.complete_name ?? category.name ?? '—'}</TableCell>
-                    <TableCell>
-                      {category.parent_id != null
-                        ? (categoryNames[category.parent_id] ?? `Danh mục #${category.parent_id}`)
-                        : '—'}
-                    </TableCell>
-                    <TableCell align='center'>{category.product_count ?? '—'}</TableCell>
-                    <TableCell>{formatDateOnly(category.write_date)}</TableCell>
+                    <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(categoryIndex)}</TableCell>
+                    {isColumnVisible('name') && (
+                      <TableCell sx={{ fontWeight: 500 }}>
+                        {category.complete_name ?? category.name ?? '—'}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('parentCategory') && (
+                      <TableCell>
+                        {category.parent_id != null
+                          ? (categoryNames[category.parent_id] ?? `Danh mục #${category.parent_id}`)
+                          : '—'}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('productCount') && (
+                      <TableCell align='center'>{category.product_count ?? '—'}</TableCell>
+                    )}
+                    {isColumnVisible('updatedAt') && (
+                      <TableCell>{formatDateOnly(category.write_date)}</TableCell>
+                    )}
+                    <TableCell />
                   </TableRow>
                 ))}
                 {categories.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có danh mục nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>

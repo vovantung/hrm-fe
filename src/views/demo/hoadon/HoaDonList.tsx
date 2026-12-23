@@ -43,6 +43,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Số hoá đơn trên mỗi trang (20/trang như các trang hệ thống); đồng thời là limit gửi BE cho mỗi lần gọi
 //     nên mỗi lần chỉ tải đúng 20 bản ghi bất kể danh sách dài tới đâu.
@@ -165,6 +166,10 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
 
   const router = useRouter()
   const pathname = usePathname()
+
+  // VI: Ẩn/hiện cột chỉ ẩn hiển thị — dữ liệu state nguyên vẹn, không persist (không lưu lựa chọn).
+  // EN: Column show/hide only hides display — state data stays intact, nothing is persisted.
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Chỉ giữ các dòng của trang hiện tại tải từ BE (tối đa PAGE_SIZE bản ghi) — không giữ toàn bộ danh sách trong trình duyệt.
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
@@ -508,6 +513,18 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng font Odoo (system-sans, 0.85rem) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang hệ thống mới.
                 // EN: Table cells use the Odoo font (system-sans, 0.85rem) and strongest text color (black in light theme, white in dark) like the newer system pages.
                 '& .MuiTableCell-root': {
@@ -520,14 +537,30 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Số hoá đơn</TableCell>
-                  <TableCell>Ngày hoá đơn</TableCell>
-                  <TableCell>{config.partnerLabel}</TableCell>
-                  <TableCell align='right'>Tổng tiền</TableCell>
-                  <TableCell align='right'>{config.residualLabel}</TableCell>
-                  <TableCell>Thanh toán</TableCell>
-                  <TableCell>Trạng thái</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('number') && <TableCell>Số hoá đơn</TableCell>}
+                  {isColumnVisible('date') && <TableCell>Ngày hoá đơn</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{config.partnerLabel}</TableCell>}
+                  {isColumnVisible('amountTotal') && <TableCell align='right'>Tổng tiền</TableCell>}
+                  {isColumnVisible('amountResidual') && (
+                    <TableCell align='right'>{config.residualLabel}</TableCell>
+                  )}
+                  {isColumnVisible('paymentState') && <TableCell>Thanh toán</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'number', label: 'Số hoá đơn' },
+                      { key: 'date', label: 'Ngày hoá đơn' },
+                      { key: 'partner', label: config.partnerLabel },
+                      { key: 'amountTotal', label: 'Tổng tiền' },
+                      { key: 'amountResidual', label: config.residualLabel },
+                      { key: 'paymentState', label: 'Thanh toán' },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -541,27 +574,45 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
                     (pagination.rowNumber) — continuous and correct across pages however large the total gets. */}
                 {invoices.map((invoice, invoiceIndex) => (
                   <TableRow key={invoice.id} hover onClick={() => openDetail(invoice.id)} sx={{ cursor: 'pointer' }}>
-                    <TableCell align='center'>{pagination.rowNumber(invoiceIndex)}</TableCell>
-                    <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
-                      {invoice.name && invoice.name !== '/' ? invoice.name : '(Chứng từ nháp)'}
-                    </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(invoice.date)}</TableCell>
-                    <TableCell>{invoice.partnerName ?? '—'}</TableCell>
-                    <TableCell align='right' sx={{ fontWeight: 500 }}>
-                      {formatMoney(invoice.amountTotal)}
-                    </TableCell>
-                    <TableCell align='right'>{formatMoney(invoice.amountResidual)}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{hoaDonPaymentStateLabel(invoice.paymentState)}</TableCell>
+                    <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(invoiceIndex)}</TableCell>
+                    {isColumnVisible('number') && (
+                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                        {invoice.name && invoice.name !== '/' ? invoice.name : '(Chứng từ nháp)'}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('date') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(invoice.date)}</TableCell>
+                    )}
+                    {isColumnVisible('partner') && <TableCell>{invoice.partnerName ?? '—'}</TableCell>}
+                    {isColumnVisible('amountTotal') && (
+                      <TableCell align='right' sx={{ fontWeight: 500 }}>
+                        {formatMoney(invoice.amountTotal)}
+                      </TableCell>
+                    )}
+                    {isColumnVisible('amountResidual') && (
+                      <TableCell align='right'>{formatMoney(invoice.amountResidual)}</TableCell>
+                    )}
+                    {isColumnVisible('paymentState') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {hoaDonPaymentStateLabel(invoice.paymentState)}
+                      </TableCell>
+                    )}
                     {/* VI: Cột Trạng thái dạng wordmark một khối (chỉ hiển thị trạng thái hiện tại) thay chip dạng nút.
                         EN: The Status column is the single-block wordmark (current state only) instead of a button-like chip. */}
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <ListStatusWordmark value={invoice.state} ariaLabelPrefix={`Trạng thái ${config.invoiceLabel}`} />
-                    </TableCell>
+                    {isColumnVisible('state') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <ListStatusWordmark
+                          value={invoice.state}
+                          ariaLabelPrefix={`Trạng thái ${config.invoiceLabel}`}
+                        />
+                      </TableCell>
+                    )}
+                    <TableCell />
                   </TableRow>
                 ))}
                 {invoices.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : `Không có ${config.invoiceLabel} nào khớp điều kiện lọc.`}
                     </TableCell>
                   </TableRow>

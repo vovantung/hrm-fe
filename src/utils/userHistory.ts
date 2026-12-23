@@ -185,9 +185,9 @@ export type UserHistoryRouteInfo = {
 }
 
 // VI: Nhãn tiếng Việt của từng trang chức năng theo khóa "<nhóm>/<slug>" sau tiền tố ngôn ngữ — khớp danh mục
-//     F-01…F-23 trong FE_FUNCTIONAL_SPEC mục A.3 (bốn trang báo cáo F-11…F-14 cố ý không có trong bảng này).
+//     F-01…F-36 trong FE_FUNCTIONAL_SPEC mục A.3 (bốn trang báo cáo F-11…F-14 cố ý không có trong bảng này).
 // EN: Vietnamese labels per functional page keyed by "<group>/<slug>" after the locale prefix — matching the
-//     F-01…F-23 catalog in FE_FUNCTIONAL_SPEC section A.3 (the four report pages F-11…F-14 are deliberately absent).
+//     F-01…F-36 catalog in FE_FUNCTIONAL_SPEC section A.3 (the four report pages F-11…F-14 are deliberately absent).
 const ROUTE_LABELS: Record<string, string> = {
   'accounting/entries': 'Bút toán',
   'accounting/customer-payments': 'Chứng từ thanh toán',
@@ -199,13 +199,25 @@ const ROUTE_LABELS: Record<string, string> = {
   'accounting/thue': 'Hệ thống thuế',
   'hr/employees': 'Nhân viên',
   'hr/chamcong': 'Chấm công',
+  'hr/leaves': 'Ngày nghỉ',
+  'hr/time-off': 'Tổng quan ngày nghỉ',
+  'hr/leave-allocations': 'Phân bổ ngày nghỉ',
+  'hr/time-types': 'Loại thời gian',
+  'hr/working-schedules': 'Lịch làm việc',
+  'hr/payroll-structures': 'Cấu trúc lương',
+  'hr/salary-rules': 'Quy tắc lương',
+  'hr/salary-rule-categories': 'Nhóm quy tắc lương',
+  'hr/employee-types': 'Loại nhân viên',
+  'hr/job-positions': 'Vị trí công việc',
+  'hr/departments': 'Phòng ban',
   'hr/payslips': 'Phiếu lương',
   'demo/danhmuc': 'Danh mục',
   'demo/sanpham': 'Sản phẩm',
   'demo/receipts': 'Phiếu nhập kho',
   'demo/deliveries': 'Giao hàng',
   'demo/yeucaubaogia': 'Yêu cầu báo giá',
-  'demo/baogia': 'Báo giá'
+  'demo/baogia': 'Báo giá',
+  'demo/chaykiemthu': 'Chạy kiểm thử'
 }
 
 // VI: Nhận diện một pathname có thuộc các trang chức năng dùng panel lịch sử dùng chung hay không; trả null cho
@@ -253,12 +265,12 @@ export function getUserHistoryRouteInfo(pathname: string | null): UserHistoryRou
   return { key, label, detail, showPanel: key !== 'demo/sanpham' }
 }
 
-// VI: Nhãn của bốn trang Báo cáo kế toán (F-11…F-14) và trang Tài liệu hướng dẫn sử dụng — chỉ dùng cho tiêu đề
-//     tab trình duyệt, KHÔNG dùng cho panel lịch sử (các trang này không có panel nên getUserHistoryRouteInfo vẫn
-//     trả null với chúng).
+// VI: Nhãn của bốn trang Báo cáo kế toán (F-11…F-14) và trang Tài liệu hướng dẫn sử dụng — chỉ dùng cho tiêu
+//     đề tab trình duyệt, KHÔNG dùng cho panel lịch sử (các trang này không có panel nên
+//     getUserHistoryRouteInfo vẫn trả null với chúng).
 // EN: Labels of the four Accounting Report pages (F-11…F-14) and the User Guide documentation page — for the
-//     browser-tab title only, NOT for the history panel (these pages have no panel, so getUserHistoryRouteInfo
-//     still returns null for them).
+//     browser-tab title only, NOT for the history panel (these pages have no panel, so
+//     getUserHistoryRouteInfo still returns null for them).
 const REPORT_ROUTE_LABELS: Record<string, string> = {
   'demo/baocaocandoi': 'Bảng cân đối kế toán',
   'demo/bangcandoithu': 'Bảng cân đối thử',
@@ -268,10 +280,10 @@ const REPORT_ROUTE_LABELS: Record<string, string> = {
 }
 
 // VI: Tên trang chức năng hiện tại để dựng tiêu đề tab trình duyệt ("Txuq - <tên trang>"): mọi trang trong danh
-//     mục F-01…F-23 gồm cả bốn trang báo cáo và Sản phẩm; các trang con (chi tiết/tạo mới) vẫn lấy tên trang gốc.
+//     mục F-01…F-36 gồm cả bốn trang báo cáo và Sản phẩm; các trang con (chi tiết/tạo mới) vẫn lấy tên trang gốc.
 //     Trả null cho trang ngoài danh mục (template demo, trang chủ…) để giữ nguyên tiêu đề mặc định của layout.
 // EN: Current functional page name for building the browser-tab title ("Txuq - <page name>"): every page in the
-//     F-01…F-23 catalog including the four report pages and Product; sub-pages (detail/create) still take the
+//     F-01…F-36 catalog including the four report pages and Product; sub-pages (detail/create) still take the
 //     base page name. Returns null outside the catalog (template demos, home…) so the layout's default title stays.
 export function getDocumentTitleLabel(pathname: string | null): string | null {
   if (!pathname) return null

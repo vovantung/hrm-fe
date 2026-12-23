@@ -71,6 +71,7 @@
     "keen-slider": "6.8.6",
     "lowlight": "^3.3.0",
     "mapbox-gl": "3.9.0",
+    "mermaid": "^13.0.0",
     "negotiator": "1.0.0",
     "next": "15.1.9",
     "next-auth": "4.24.11",

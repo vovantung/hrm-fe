@@ -34,6 +34,84 @@ export type AttendanceRecordType = {
   departmentName?: string | null
   managerId?: number | null
   managerName?: string | null
+
+  // VI: Phân loại ngày công theo `hr.time.rule` do BE tính ở đường đọc (dry-run như lúc validate,
+  //     không ghi DB) từ 2026-12-19 — FE chỉ hiển thị, không tự phân loại lại. `normalWorkHours` /
+  //     `classifiedOvertimeHours` là phần của RIÊNG ca này; nhóm `day*` giống nhau trên mọi ca đã đóng
+  //     của cùng ngày (giờ thiếu = giờ chuẩn đã điều chỉnh − giờ thường của ngày). Nguồn phân loại:
+  //     materialized (đã vật chất hoá hr_leave) | computed (dry-run) | typed (ca tăng ca tường minh) |
+  //     unclassified/open (chưa có phân loại — FE quay về công thức cũ worked − overtime đã lưu).
+  // EN: hr.time.rule workday classification computed by the BE on the read path (validate-like
+  //     dry-run, no DB writes) since 2026-12-19 — FE only displays it. Per-shift fields belong to
+  //     this shift alone; the `day*` group is identical on every closed shift of the day (missing =
+  //     adjusted standard − day normal). Source: materialized | computed | typed |
+  //     unclassified/open (no classification — FE falls back to stored worked − overtime).
+  normalWorkHours?: number | null
+  classifiedOvertimeHours?: number | null
+  overtimeWorkEntryTypeId?: number | null
+  overtimeWorkEntryTypeCode?: string | null
+  overtimeWorkEntryTypeName?: string | null
+  classificationSource?: string | null
+  dayWorkedHours?: number | null
+  dayScheduledHours?: number | null
+  dayExpectedHours?: number | null
+  dayNormalWorkHours?: number | null
+  dayClassifiedOvertimeHours?: number | null
+  dayMissingHours?: number | null
+  blockedLeaveHours?: number | null
+  workSegments?: AttendanceWorkSegmentType[] | null
+}
+
+// VI: Một đoạn tăng ca đã phân loại thuộc về một ca (phần vượt chuẩn gán cho loại công theo rule,
+//     hoặc toàn bộ ca tăng ca tường minh). Giờ thường không nằm ở đây — suy từ worked − tăng ca của ca.
+// EN: One classified overtime segment of a shift (the excess part assigned to a work type by rule,
+//     or a whole explicit overtime shift). Normal hours are not listed here — they derive from
+//     the shift's worked − overtime.
+export type AttendanceWorkSegmentType = {
+  from?: string | null
+  to?: string | null
+  hours?: number | null
+
+  // VI: `overtime` (tăng ca theo tổng thời lượng ngày) | `window` (trong cửa sổ giờ của rule `day`, vd ca đêm — không cộng vào tăng ca).
+  // EN: `overtime` (day-total overtime) | `window` (inside a `day` rule's time window, e.g. night work — not added to overtime).
+  kind?: string | null
+  ruleName?: string | null
+  workEntryTypeId?: number | null
+  workEntryTypeCode?: string | null
+  workEntryTypeName?: string | null
+  timeRuleId?: number | null
+  source?: string | null
+}
+
+// VI: Ca này đã có phân loại phía BE dùng được chưa: nguồn materialized/computed/typed và có số giờ
+//     thường. Bản BE cũ (chưa có trường phân loại) và ngày không khớp rule nào trả unclassified/open
+//     — khi đó FE giữ nguyên công thức cũ để hiển thị không đổi.
+// EN: Whether this shift carries a usable BE classification: a materialized/computed/typed source
+//     with normal hours present. Legacy BE rows and rule-less days report unclassified/open —
+//     then FE keeps the previous stored worked − overtime formula so displays stay unchanged.
+export function isClassifiedRecord(record: AttendanceRecordType): boolean {
+  const source = (record.classificationSource ?? '').trim().toLowerCase()
+
+  return (
+    (source === 'materialized' || source === 'computed' || source === 'typed') &&
+    record.normalWorkHours != null
+  )
+}
+
+// VI: Giờ làm thường của một ca: ưu tiên số BE phân loại; chưa phân loại thì worked − overtime đã lưu như cũ.
+// EN: A shift's normal hours: BE-classified value first; otherwise stored worked − overtime as before.
+export function recordNormalHours(record: AttendanceRecordType): number {
+  if (isClassifiedRecord(record)) return Math.max(Number(record.normalWorkHours) || 0, 0)
+
+  return Math.max((Number(record.workedHours) || 0) - (Number(record.overtimeHours) || 0), 0)
+}
+
+// VI: Giờ tăng ca của một ca: ưu tiên số BE phân loại; chưa phân loại thì overtime_hours đã lưu như cũ.
+// EN: A shift's overtime hours: BE-classified value first; otherwise stored overtime_hours as before.
+export function recordOvertimeHours(record: AttendanceRecordType): number {
+  if (isClassifiedRecord(record)) return Math.max(Number(record.classifiedOvertimeHours) || 0, 0)
+
+  return Math.max(Number(record.overtimeHours) || 0, 0)
 }
 
 export function formatHours(value?: number | string | null): string {

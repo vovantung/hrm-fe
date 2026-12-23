@@ -48,6 +48,12 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import {
+  ColumnVisibilityPickerCell,
+  ResizableTableCell,
+  useColumnVisibility,
+  useResizableColumnWidths
+} from '@/components/erp/ColumnVisibilityPicker'
 
 // VI: Chuẩn font duy nhất của trang bút toán: một họ font (chuỗi system-sans kiểu Odoo) và một cỡ chữ 0.85rem
 //     áp cho mọi thành phần text trên trang (ô nhập/nhãn, ô bảng, wordmark trạng thái, phân trang, hộp thoại,
@@ -150,6 +156,50 @@ const ButToanList = () => {
 
   const router = useRouter()
   const pathname = usePathname()
+
+  // VI: Ẩn/hiện cột chỉ ẩn hiển thị — dữ liệu state nguyên vẹn, không persist (không lưu lựa chọn).
+  // EN: Column show/hide only hides display — state data stays intact, nothing is persisted.
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
+
+  // VI: Độ rộng cột kéo-được của bảng danh sách (kéo mép phải ô tiêu đề, lưu localStorage như panel lịch sử;
+  //     cột chọn-cột cuối giữ bề rộng cố định 48 trong defaults nhưng không kéo được). Cột STT thuộc
+  //     fixedColumnKeys: cố định 52 (chuẩn STT chung cho mọi bảng có cột STT), không kéo trực tiếp được và
+  //     không đổi khi kéo các cột khác.
+  // EN: Resizable column widths of the list table (drag a header cell's right edge, persisted to localStorage
+  //     like the history panel; the trailing column-picker column keeps its fixed 48 width in defaults but is
+  //     not resizable). The STT column is in fixedColumnKeys: fixed at 52 (the shared STT standard for every
+  //     table with an STT column), cannot be dragged directly and does not change when other columns are
+  //     dragged.
+  const listColumnWidths = useResizableColumnWidths(
+    'txu-buttoan-list-column-widths-v2',
+    {
+      stt: 52,
+      date: 115,
+      entryNumber: 165,
+      journal: 165,
+      partner: 230,
+      ref: 180,
+      amountTotal: 175,
+      state: 140,
+      actions: 95,
+      picker: 48
+    },
+    ['stt', 'picker']
+  )
+
+  const visibleListColumnKeys = [
+    'stt',
+    ...(isColumnVisible('date') ? ['date'] : []),
+    ...(isColumnVisible('entryNumber') ? ['entryNumber'] : []),
+    ...(isColumnVisible('journal') ? ['journal'] : []),
+    ...(isColumnVisible('partner') ? ['partner'] : []),
+    ...(isColumnVisible('ref') ? ['ref'] : []),
+    ...(isColumnVisible('amountTotal') ? ['amountTotal'] : []),
+    ...(isColumnVisible('state') ? ['state'] : []),
+    'actions'
+  ]
+
+  const renderedListColumnKeys = [...visibleListColumnKeys, 'picker']
 
   // VI: Chỉ giữ các dòng của trang hiện tại tải từ BE (tối đa PAGE_SIZE bản ghi) — không giữ toàn bộ danh sách trong trình duyệt.
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
@@ -608,25 +658,146 @@ const ButToanList = () => {
               sx={theme => ({
                 // VI: Ô bảng dùng chuẩn font duy nhất của trang bút toán (system-sans, 0.85rem) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
                 // EN: Table cells use the journal page's single font standard (system-sans, 0.85rem) and strongest text color (black in light theme, white in dark) like the report pages.
+                tableLayout: 'fixed',
+                width: '100%',
+
+                // VI: Nét chấm mịn dọc phân cách từng cột (mẫu lưới Chấm công), màu nhạt hơn đường kẻ dòng mặc định
+                //     (divider alpha 0.12; chấm dùng 0.08): borderCollapse separate để viền chấm hiển thị đúng như
+                //     khai báo thay vì bị mô hình gộp viền nuốt mất. Ngoại lệ cột đứng ngay trước cột nút "Chọn cột
+                //     hiển thị" (ô cuối bảng) không có nét chấm ở ranh giới này — selector loại trừ ô áp chót đang
+                //     render nên tự thích ứng khi ẩn/hiện cột. Gạch ngang trên cùng đúng định dạng đường kẻ dòng
+                //     (1px solid divider); hai đầu trái/phải không đóng bằng gạch dọc.
+                // EN: Fine dotted vertical separators between columns (the attendance-grid pattern), in a color
+                //     lighter than the default row lines (divider alpha 0.12; dots use 0.08): borderCollapse
+                //     separate so the dotted borders render as declared instead of being swallowed by the collapsing
+                //     model. Exception: the column right before the "Choose displayed columns" button column (the
+                //     table's last cell) gets no dotted line at that boundary — the selector excludes the rendered
+                //     penultimate cell, so it adapts as columns are hidden/shown. The top rule matches the row-line
+                //     format (1px solid divider); neither end is closed with a vertical rule.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
                 '& .MuiTableCell-root': {
                   fontSize: JOURNAL_TEXT_FONT_SIZE,
                   fontFamily:
                     JOURNAL_TEXT_FONT_FAMILY,
-                  color: theme.palette.mode === 'light' ? '#000000' : '#ffffff'
+                  color: theme.palette.mode === 'light' ? '#000000' : '#ffffff',
+                  overflow: 'hidden'
                 }
               })}
             >
+              {/* VI: Cột chọn-cột cuối cố định 48px không resize (các cột dữ liệu vẫn kéo độ rộng như cũ). EN: Fixed 48px picker column, no resizing (data columns keep resizing). */}
+              <colgroup>
+                {visibleListColumnKeys.map(key => (
+                  <col
+                    key={key}
+                    style={{ width: `${listColumnWidths.getColumnPercent(key, renderedListColumnKeys)}%` }}
+                  />
+                ))}
+                <col style={{ width: 48 }} />
+              </colgroup>
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Ngày</TableCell>
-                  <TableCell>Số chứng từ</TableCell>
-                  <TableCell>Sổ nhật ký</TableCell>
-                  <TableCell>Đối tác</TableCell>
-                  <TableCell>Tham chiếu</TableCell>
-                  <TableCell align='right'>Tổng tiền</TableCell>
-                  <TableCell>Trạng thái</TableCell>
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {/* VI: Cột STT cố định độ rộng hiện tại: không có đường kéo độ rộng và không tham gia phần bù khi
+                      kéo các cột khác (fixedColumnKeys). Vẫn dùng ResizableTableCell không kéo để ô mang
+                      data-txu-col làm mốc đo cho hook.
+                      EN: The STT column's width is fixed at its current value: no resize divider and no part in
+                      the compensation when other columns are dragged (fixedColumnKeys). It still uses a
+                      non-resizable ResizableTableCell so the cell carries data-txu-col as the hook's measure
+                      baseline. */}
+                  <ResizableTableCell columnKey='stt' align='center'>
+                    STT
+                  </ResizableTableCell>
+                  {isColumnVisible('date') && (
+                    <ResizableTableCell
+                      columnKey='date'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Ngày
+                    </ResizableTableCell>
+                  )}
+                  {isColumnVisible('entryNumber') && (
+                    <ResizableTableCell
+                      columnKey='entryNumber'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Số chứng từ'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Số chứng từ
+                    </ResizableTableCell>
+                  )}
+                  {isColumnVisible('journal') && (
+                    <ResizableTableCell
+                      columnKey='journal'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Sổ nhật ký
+                    </ResizableTableCell>
+                  )}
+                  {isColumnVisible('partner') && (
+                    <ResizableTableCell
+                      columnKey='partner'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đối tác'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Đối tác
+                    </ResizableTableCell>
+                  )}
+                  {isColumnVisible('ref') && (
+                    <ResizableTableCell
+                      columnKey='ref'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Tham chiếu'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Tham chiếu
+                    </ResizableTableCell>
+                  )}
+                  {isColumnVisible('amountTotal') && (
+                    <ResizableTableCell
+                      columnKey='amountTotal'
+                      align='right'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Tổng tiền'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Tổng tiền
+                    </ResizableTableCell>
+                  )}
+                  {isColumnVisible('state') && (
+                    <ResizableTableCell
+                      columnKey='state'
+                      align='center'
+                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
+                    >
+                      Trạng thái
+                    </ResizableTableCell>
+                  )}
+                  {/* VI: Cột Thao tác nằm ngay trước cột chọn-cột nên không có đường kéo độ rộng tại ranh giới này
+                      (cột vẫn tham gia colgroup/compensation như các cột khác).
+                      EN: The Actions column sits right before the column-picker column, so there is no resize
+                      divider at this boundary (the column still takes part in the colgroup/compensation). */}
+                  <ResizableTableCell columnKey='actions' align='center'>
+                    Thao tác
+                  </ResizableTableCell>
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'date', label: 'Ngày' },
+                      { key: 'entryNumber', label: 'Số chứng từ' },
+                      { key: 'journal', label: 'Sổ nhật ký' },
+                      { key: 'partner', label: 'Đối tác' },
+                      { key: 'ref', label: 'Tham chiếu' },
+                      { key: 'amountTotal', label: 'Tổng tiền' },
+                      { key: 'state', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                    popoverTextSx={journalTextSx}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -642,14 +813,24 @@ const ButToanList = () => {
                   return (
                     <TableRow key={entry.id} hover onClick={() => openDetail(entry.id)} sx={{ cursor: 'pointer' }}>
                       <TableCell align='center'>{pagination.rowNumber(entryIndex)}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(entry.date)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500 }}>{entry.name ?? '—'}</TableCell>
-                      <TableCell>{entry.journalName ?? (entry.journalId != null ? `Sổ #${entry.journalId}` : '—')}</TableCell>
-                      <TableCell>{entry.partnerName ?? '—'}</TableCell>
-                      <TableCell>{entry.ref ?? '—'}</TableCell>
-                      <TableCell align='right' sx={{ fontWeight: 500 }}>
-                        {formatMoney(entry.amountTotal)}
-                      </TableCell>
+                      {isColumnVisible('date') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(entry.date)}</TableCell>
+                      )}
+                      {isColumnVisible('entryNumber') && (
+                        <TableCell sx={{ fontWeight: 500 }}>{entry.name ?? '—'}</TableCell>
+                      )}
+                      {isColumnVisible('journal') && (
+                        <TableCell>
+                          {entry.journalName ?? (entry.journalId != null ? `Sổ #${entry.journalId}` : '—')}
+                        </TableCell>
+                      )}
+                      {isColumnVisible('partner') && <TableCell>{entry.partnerName ?? '—'}</TableCell>}
+                      {isColumnVisible('ref') && <TableCell>{entry.ref ?? '—'}</TableCell>}
+                      {isColumnVisible('amountTotal') && (
+                        <TableCell align='right' sx={{ fontWeight: 500 }}>
+                          {formatMoney(entry.amountTotal)}
+                        </TableCell>
+                      )}
                       {/* VI: Cột Trạng thái dạng wordmark một khối chữ nhật bo góc 3px ôm sát text, chỉ hiện trạng thái hiện tại
                           của dòng thay chip viền dạng nút — chỉ hiển thị, không phải nút bấm; click cả dòng vẫn
                           mở chi tiết như cũ. Ô này không đặt đệm/margin riêng cho wordmark (giữ đệm chuẩn của bảng);
@@ -657,9 +838,11 @@ const ButToanList = () => {
                           EN: The Status column is a single-block 3px-radius rectangular wordmark hugging its text, showing only the
                           row's current state instead of a button-like outlined chip — display only, not a
                           button; whole-row clicks still open the detail as before. */}
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <ListStatusWordmark value={entry.state} ariaLabelPrefix='Trạng thái bút toán' />
-                      </TableCell>
+                      {isColumnVisible('state') && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <ListStatusWordmark value={entry.state} ariaLabelPrefix='Trạng thái bút toán' />
+                        </TableCell>
+                      )}
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
                         {/* VI: Chỉ bút toán ĐÃ HỦY mới xóa được (nháp phải hủy trước ở trang chi tiết) — các trạng
                             thái khác không hiện nút xóa.
@@ -678,12 +861,13 @@ const ButToanList = () => {
                           </Tooltip>
                         )}
                       </TableCell>
+                      <TableCell />
                     </TableRow>
                   )
                 })}
                 {entries.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có bút toán nào khớp điều kiện lọc.'}
                     </TableCell>
                   </TableRow>

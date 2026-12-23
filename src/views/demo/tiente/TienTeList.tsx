@@ -46,6 +46,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 // Component Imports
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
+import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 
 
 // VI: Số tiền tệ hiển thị trên mỗi trang (20/trang như trang tài khoản; nhân viên là 3/trang); đồng thời là
@@ -124,6 +125,12 @@ const TienTeList = () => {
   // EN: Only the current page's rows loaded from the BE are kept (at most PAGE_SIZE records) — the full list never lives in the browser.
   const [currencies, setCurrencies] = useState<CurrencyType[]>([])
   const pagination = useServerPagination(PAGE_SIZE)
+
+  // VI: Cột hiển thị của bảng danh sách qua nút chọn cột (STT luôn hiện); ẩn cột chỉ ẩn ô — dữ liệu trong state vẫn nguyên,
+  //     lựa chọn chỉ sống trong phiên trang, không lưu localStorage.
+  // EN: List-table columns shown via the column picker (STT always shown); hiding a column only hides its cells — its data
+  //     in state stays intact, and choices live only for this page session (never persisted to localStorage).
+  const { isColumnVisible, toggleColumnVisible } = useColumnVisibility()
 
   // VI: Cache các trang đã tải (tối đa 20 trang LRU, hết hạn theo TTL) để quay lại trang cũ/prefetch hiển thị ngay không gọi lại BE.
   // EN: Cache of loaded pages (at most 20 LRU pages, TTL expiry) so revisiting a page/prefetched page renders instantly without refetching.
@@ -490,6 +497,18 @@ const TienTeList = () => {
             <Table
               size='small'
               sx={theme => ({
+                // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
+                //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
+                // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
+                //     separators between columns (lighter than the row lines); no dot at the boundary before the
+                //     trailing "Choose displayed columns" button column.
+                borderCollapse: 'separate',
+                borderSpacing: 0,
+                borderTop: `1px solid ${theme.palette.divider}`,
+                '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
+                  borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
                 // VI: Ô bảng dùng định dạng của trang Bút toán (ButToanList): chuẩn font duy nhất system-sans
                 //     0.85rem (LIST_TEXT_*) và màu chữ đậm nhất (đen theme sáng, trắng theme tối) như các trang báo cáo.
                 // EN: Table cells use the journal-entry page format (ButToanList): the single system-sans 0.85rem
@@ -503,14 +522,28 @@ const TienTeList = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell align='center'>STT</TableCell>
-                  <TableCell>Mã tiền tệ</TableCell>
-                  <TableCell>Ký hiệu</TableCell>
-                  <TableCell>Tên đầy đủ</TableCell>
-                  <TableCell>Làm tròn</TableCell>
-                  <TableCell>Số thập phân</TableCell>
-                  <TableCell>Trạng thái</TableCell>
+                  <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+                  {isColumnVisible('code') && <TableCell>Mã tiền tệ</TableCell>}
+                  {isColumnVisible('symbol') && <TableCell>Ký hiệu</TableCell>}
+                  {isColumnVisible('fullName') && <TableCell>Tên đầy đủ</TableCell>}
+                  {isColumnVisible('rounding') && <TableCell>Làm tròn</TableCell>}
+                  {isColumnVisible('decimalPlaces') && <TableCell>Số thập phân</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
                   <TableCell align='center'>Thao tác</TableCell>
+                  <ColumnVisibilityPickerCell
+                    lockedOptions={[{ key: 'stt', label: 'STT' }]}
+                    options={[
+                      { key: 'code', label: 'Mã tiền tệ' },
+                      { key: 'symbol', label: 'Ký hiệu' },
+                      { key: 'fullName', label: 'Tên đầy đủ' },
+                      { key: 'rounding', label: 'Làm tròn' },
+                      { key: 'decimalPlaces', label: 'Số thập phân' },
+                      { key: 'status', label: 'Trạng thái' }
+                    ]}
+                    isColumnVisible={isColumnVisible}
+                    onToggleColumnVisible={toggleColumnVisible}
+                    popoverTextSx={listTextSx}
+                  />
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -529,17 +562,25 @@ const TienTeList = () => {
                     onClick={() => openDetail(currency.id)}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell align='center'>{pagination.rowNumber(currencyIndex)}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{currency.name ?? '—'}</TableCell>
-                    <TableCell>{currency.symbol ?? '—'}</TableCell>
-                    <TableCell>{currency.full_name ?? '—'}</TableCell>
-                    <TableCell>{formatRounding(currency.rounding)}</TableCell>
-                    <TableCell>{currency.decimal_places ?? '—'}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn.
-                          EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping. */}
-                      <ListStatusWordmark value={currency.active} ariaLabelPrefix='Trạng thái tiền tệ' />
-                    </TableCell>
+                    <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(currencyIndex)}</TableCell>
+                    {isColumnVisible('code') && (
+                      <TableCell sx={{ fontWeight: 500 }}>{currency.name ?? '—'}</TableCell>
+                    )}
+                    {isColumnVisible('symbol') && <TableCell>{currency.symbol ?? '—'}</TableCell>}
+                    {isColumnVisible('fullName') && <TableCell>{currency.full_name ?? '—'}</TableCell>}
+                    {isColumnVisible('rounding') && (
+                      <TableCell>{formatRounding(currency.rounding)}</TableCell>
+                    )}
+                    {isColumnVisible('decimalPlaces') && (
+                      <TableCell>{currency.decimal_places ?? '—'}</TableCell>
+                    )}
+                    {isColumnVisible('status') && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn.
+                            EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping. */}
+                        <ListStatusWordmark value={currency.active} ariaLabelPrefix='Trạng thái tiền tệ' />
+                      </TableCell>
+                    )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
                       <Tooltip title='Xóa (lưu trữ) tiền tệ' slotProps={listTooltipSlotProps}>
                         <IconButton
@@ -553,11 +594,12 @@ const TienTeList = () => {
                         </IconButton>
                       </Tooltip>
                     </TableCell>
+                    <TableCell />
                   </TableRow>
                 ))}
                 {currencies.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
+                    <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
                       {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có tiền tệ nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>

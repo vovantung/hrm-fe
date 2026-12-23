@@ -135,7 +135,7 @@ const PhieuLuongCreate = () => {
     const inputs: { code: string | null; name: string | null; amount: number; inputTypeId: number | null }[] = []
 
     for (const row of inputRows) {
-      if (!row.code.trim() && !row.amount.trim() && !row.inputTypeId.trim()) continue
+      if (!row.code.trim() && !row.name.trim() && !row.amount.trim() && !row.inputTypeId.trim()) continue
 
       const amount = Number(row.amount)
 
@@ -145,11 +145,25 @@ const PhieuLuongCreate = () => {
         return
       }
 
+      // VI: Mỗi dòng nhập liệu đã chạm vào bắt buộc có Input Type ID dạng số nguyên dương — chặn ngay tại FE
+      //     thay vì gửi inputTypeId=null và nhận lỗi 400 "Payslip input type is required" từ BE
+      //     (đã kiểm chứng trực tiếp: POST kèm dòng thiếu inputTypeId trả 400 đó).
+      // EN: Every touched input row must carry a positive-integer Input Type ID — block here at the FE
+      //     instead of sending inputTypeId=null and getting the BE 400 "Payslip input type is required"
+      //     (verified live: POSTing a row without inputTypeId returns exactly that 400).
+      const inputTypeId = Number(row.inputTypeId)
+
+      if (row.inputTypeId.trim() === '' || !Number.isInteger(inputTypeId) || inputTypeId < 1) {
+        setError('Mỗi dòng nhập liệu phải có Input Type ID dạng số nguyên dương.')
+
+        return
+      }
+
       inputs.push({
         code: row.code.trim() || null,
         name: row.name.trim() || null,
         amount,
-        inputTypeId: row.inputTypeId.trim() ? Number(row.inputTypeId) : null
+        inputTypeId
       })
     }
 
@@ -230,7 +244,7 @@ const PhieuLuongCreate = () => {
         }
       }}
     >
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           <Tooltip title='Quay lại danh sách'>
             <IconButton
@@ -245,20 +259,24 @@ const PhieuLuongCreate = () => {
             Tạo phiếu lương
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt đầu cụm nút header như trang Sản phẩm. */}
-          {/* EN: Toggle for this page's own right history panel at the start of the header button cluster, like the Product page. */}
-          <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Button variant='contained' onClick={handleCreate} disabled={saving || !employeeId}>
             {saving ? 'Đang tạo…' : 'Tạo phiếu lương'}
           </Button>
+          {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt cuối cụm nút header, sau nút Tạo — góc phải
+              trên cùng như trang danh sách và chi tiết phiếu lương (hàng tiêu đề căn trên) nên nút đứng đúng một
+              vị trí khi chuyển qua lại giữa các trang.
+              EN: Toggle for this page's own right history panel at the end of the header button cluster, after the
+              Create button — the top-right corner like the list and payslip detail pages (top-aligned title row),
+              so the button sits in exactly the same spot when moving between pages. */}
+          <UserHistoryToggleButton />
         </Box>
       </Box>
 
       <Alert severity='info' sx={{ mt: 3 }}>
-        Phiếu lương sau khi tạo sẽ tự tính dòng lương theo cấu trúc lương của nhân viên. Backend yêu cầu mỗi dòng nhập
-        liệu phải có Input Type ID — nếu cấu trúc lương không cấu hình cho phép các loại nhập liệu này, ERP sẽ trả lỗi
-        rõ ràng.
+        Phiếu lương sau khi tạo sẽ tự tính dòng lương theo cấu trúc lương gắn trực tiếp trên nhân viên (không qua loại
+        cấu trúc). Backend yêu cầu mỗi dòng nhập liệu phải có Input Type ID — nếu cấu trúc lương không cấu hình cho
+        phép các loại nhập liệu này, ERP sẽ trả lỗi rõ ràng.
       </Alert>
 
       {error && (
@@ -366,8 +384,9 @@ const PhieuLuongCreate = () => {
                     size='small'
                     type='number'
                     label='Input Type ID'
+                    required
                     value={row.inputTypeId}
-                    inputProps={{ min: 1 }}
+                    inputProps={{ min: 1, step: 1 }}
                     onChange={event => updateRow(index, 'inputTypeId', event.target.value)}
                   />
                 </Grid>

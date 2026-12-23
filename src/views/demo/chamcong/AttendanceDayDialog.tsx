@@ -4,15 +4,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 // MUI Imports
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -27,6 +24,8 @@ import {
   formatDurationHours,
   formatTime,
   formatWeekdayVi,
+  recordNormalHours,
+  recordOvertimeHours,
   toVnDateKey,
   vnShiftToUtcNaive,
   workedHoursFromTimes,
@@ -51,10 +50,10 @@ type AttendanceDayDialogProps = {
   onChanged: () => void
 }
 
-// VI: Ngày công của một loại công chỉ có HAI trạng thái trên wordmark: Nháp → Đã xác nhận. Không có trạng thái
+// VI: Ngày chấm công chỉ có HAI trạng thái trên wordmark: Nháp → Đã xác nhận. Không có trạng thái
 //     "Từ chối": "Từ chối" là nút bấm khi đang Đã xác nhận để đưa trạng thái quay về Nháp (xem nút ở hàng trạng
 //     thái), đang Nháp thì chỉ có nút "Xác nhận". `state` null/khác lạ coi như nháp.
-// EN: A work-type day has only TWO wordmark states: Draft → Validated. There is no "Refused" state: "Từ chối"
+// EN: A work day has only TWO wordmark states: Draft → Validated. There is no "Refused" state: "Từ chối"
 //     is the button shown while Validated that sends the state back to Draft (see the status-row buttons);
 //     while Draft only the "Xác nhận" button shows. Null/unknown `state` counts as draft.
 const ATTENDANCE_STATE_STEPS = [
@@ -76,14 +75,12 @@ function attendanceStateStepIndex(state?: string | null): number {
   return normalizeAttendanceState(state) === 'validated' ? 1 : 0
 }
 
-// VI: Trạng thái của MỘT NHÓM loại công (một tab — Work, Tăng ca…) suy từ các ca trong đúng nhóm đó (không trộn
-//     hai loại công): mọi ca đã xác nhận thì nhóm Đã xác nhận; còn lại (chưa có ca nào/không phải mọi ca đã xác
-//     nhận) thì Nháp. Wordmark và nút Xác nhận/Từ chối luôn theo tab đang chọn nên hàm này chỉ được gọi với
-//     `activeGroup.records`.
-// EN: The state of ONE work-type GROUP (one tab — Work, Overtime…) derived from that group's shifts only (the two
-//     work types are never mixed): every shift validated means the group is Validated; anything else (no shifts /
-//     not all validated) is Draft. The wordmark and Confirm/Refuse buttons always follow the selected tab, so this
-//     is only called with `activeGroup.records`.
+// VI: Trạng thái của CẢ NGÀY suy từ mọi ca trong ngày (hộp thoại không còn tab theo loại công): mọi ca đã xác
+//     nhận thì ngày Đã xác nhận; còn lại (chưa có ca nào/không phải mọi ca đã xác nhận) thì Nháp. Wordmark và
+//     nút Xác nhận/Từ chối luôn áp cho toàn bộ ca trong ngày.
+// EN: The state of the WHOLE DAY derived from every shift of the day (the dialog no longer splits shifts into
+//     work-type tabs): every shift validated means the day is Validated; anything else (no shifts / not all
+//     validated) is Draft. The wordmark and Confirm/Refuse buttons always apply to all of the day's shifts.
 function aggregateGroupState(records: AttendanceRecordType[]): string {
   if (records.length > 0 && records.every(record => normalizeAttendanceState(record.state) === 'validated'))
     return 'validated'
@@ -110,7 +107,7 @@ const AttendanceStateWordmark = ({ state }: { state?: string | null }) => {
     <Box
       sx={{ display: 'flex', userSelect: 'none', flexShrink: 0 }}
       role='status'
-      aria-label='Trạng thái loại công đang chọn'
+      aria-label='Trạng thái chấm công trong ngày'
     >
       {ATTENDANCE_STATE_STEPS.map((step, index) => {
         const isActive = index === activeIndex
@@ -174,12 +171,6 @@ const AttendanceStateWordmark = ({ state }: { state?: string | null }) => {
   )
 }
 
-type ShiftGroupType = {
-  key: string
-  label: string
-  records: AttendanceRecordType[]
-}
-
 // VI: Thẻ số liệu nhỏ ở đầu nội dung (giờ thường / tăng ca) — kiểu thẻ KPI gọn của dashboard hiện đại.
 // EN: Small figure card at the top of the content (normal / overtime hours) — a compact modern-dashboard KPI tile.
 const SummaryStat = ({ label, value, warning }: { label: string; value: string; warning?: boolean }) => (
@@ -234,11 +225,21 @@ const AttendanceShiftEditor = ({
   const [checkInTime, setCheckInTime] = useState<string>(record.checkIn ? formatTime(record.checkIn) : '')
   const [checkOutTime, setCheckOutTime] = useState<string>(record.checkOut ? formatTime(record.checkOut) : '')
 
+  // VI: Nghỉ giữa ca (break_duration) là trường sửa được trên form chấm công của Odoo — hiện ở thẻ ca để
+  //     người dùng sửa trực tiếp; giá trị nhập theo giờ (dấu phẩy thập phân được chấp nhận), dùng cho cả
+  //     giờ tạm tính ở thẻ tổng đầu cửa sổ và khi Lưu. Bản ghi chưa có id (ca tạo mới từ ô trống) cũng
+  //     dùng cùng thẻ sửa này, chỉ khác đường lưu (POST thay vì PUT) và không có nút Xóa.
+  // EN: Break duration is an editable field on Odoo's attendance form — shown on the shift card so it can
+  //     be edited directly; entered in hours (decimal comma accepted), feeding both the provisional hours
+  //     in the header cards and the Save payload. Records without an id (a new shift created from an empty
+  //     cell) reuse this same editor, differing only in the save path (POST instead of PUT) and no Delete.
+  const isCreate = record.id == null
+  const [breakText, setBreakText] = useState<string>(record.breakDuration != null ? String(record.breakDuration) : '0')
+  const parsedBreak = Math.max(Number(breakText.replace(',', '.')) || 0, 0)
+
   const [saving, setSaving] = useState<boolean>(false)
   const [deleting, setDeleting] = useState<boolean>(false)
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false)
-  const [error, setError] = useState<string>('')
-  const [success, setSuccess] = useState<string>('')
 
   const busy = saving || deleting
 
@@ -254,11 +255,13 @@ const AttendanceShiftEditor = ({
 
     const storedIn = record.checkIn ? formatTime(record.checkIn) : ''
     const storedOut = record.checkOut ? formatTime(record.checkOut) : ''
-    const unchanged = checkInTime === storedIn && checkOutTime === storedOut
+
+    const unchanged =
+      checkInTime === storedIn && checkOutTime === storedOut && parsedBreak === Math.max(Number(record.breakDuration) || 0, 0)
 
     onLiveHoursChange(
       record.id,
-      unchanged ? null : workedHoursFromTimes(checkInTime, checkOutTime, record.breakDuration)
+      unchanged ? null : workedHoursFromTimes(checkInTime, checkOutTime, parsedBreak)
     )
   }, [
     checkInTime,
@@ -267,12 +270,11 @@ const AttendanceShiftEditor = ({
     record.checkIn,
     record.checkOut,
     record.breakDuration,
+    parsedBreak,
     onLiveHoursChange
   ])
 
   const handleSave = async () => {
-    setError('')
-    setSuccess('')
 
     const { checkIn, checkOut } = vnShiftToUtcNaive(date, checkInTime, checkOutTime)
 
@@ -281,7 +283,11 @@ const AttendanceShiftEditor = ({
     // EN: The break and validated-overtime fields are no longer shown in the quick editor, but their current values
     //     must still be echoed — null/omitted makes the BE recompute and can drop the approved overtime.
     if (!checkIn) {
-      setError('Giờ vào không hợp lệ. Nhập theo dạng HH:mm.')
+      // VI: Lỗi hiện bằng thông báo của trình duyệt (window.alert) chứ không dùng Alert trong hộp thoại:
+      //     Alert chèn vào luồng làm đổi chiều cao form và xuất hiện thanh cuộn dọc.
+      // EN: Errors surface via the browser's own alert (window.alert), never an in-dialog Alert: an Alert in
+      //     the flow changes the form height and brings up the vertical scrollbar.
+      window.alert('Giờ vào không hợp lệ. Nhập theo dạng HH:mm.')
 
       return
     }
@@ -289,24 +295,46 @@ const AttendanceShiftEditor = ({
     setSaving(true)
 
     try {
-      const res = await fetch(`${erpUrl}/hrm/hr/attendances/${record.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeId: record.employeeId,
-          checkIn,
-          checkOut,
-          breakDuration: record.breakDuration ?? 0,
-          validatedOvertimeHours: record.validatedOvertimeHours ?? 0,
-          workEntryTypeId: record.workEntryTypeId ?? null,
+      // VI: Ca mới (chưa có id, tạo từ ô trống như form "Tạo" của Odoo) lưu bằng POST với trạng thái Nháp;
+      //     lỗi chồng thời gian từ BE (validateNoOverlap) hiện nguyên văn bằng window.alert ở catch dưới —
+      //     cùng thông điệp mà Odoo hiện khi tạo đăng nhập/đăng xuất trùng giờ đã có. Lưu thành công không
+      //     hiện thông báo (số liệu thẻ tổng/wordmark đã phản ánh), tránh đổi chiều cao form.
+      // EN: A new shift (no id yet, created from an empty cell like Odoo's create form) saves via POST in
+      //     Draft state; the BE overlap error (validateNoOverlap) is shown verbatim via window.alert in the
+      //     catch below — the same rejection Odoo raises for an overlapping login/logout. A successful save
+      //     shows no notification (the totals/wordmark already reflect it), keeping the form height stable.
+      const res = isCreate
+        ? await fetch(`${erpUrl}/hrm/hr/attendances`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              employeeId: record.employeeId,
+              checkIn,
+              checkOut,
+              breakDuration: parsedBreak,
+              validatedOvertimeHours: 0,
+              workEntryTypeId: null,
+              state: 'draft'
+            })
+          })
+        : await fetch(`${erpUrl}/hrm/hr/attendances/${record.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              employeeId: record.employeeId,
+              checkIn,
+              checkOut,
+              breakDuration: parsedBreak,
+              validatedOvertimeHours: record.validatedOvertimeHours ?? 0,
+              workEntryTypeId: record.workEntryTypeId ?? null,
 
-          // VI: Gửi kèm trạng thái đã chuẩn hoá (NULL cũ của BE thành `draft` tường minh) để wordmark đọc lại
-          //     đúng sau khi lưu giờ, thay vì giữ NULL và lại rơi về nháp ngầm.
-          // EN: Send the normalized state (legacy BE NULL becomes an explicit `draft`) so the wordmark reads it
-          //     back correctly after a time save instead of falling back to implicit draft.
-          state: normalizeAttendanceState(record.state)
-        })
-      })
+              // VI: Gửi kèm trạng thái đã chuẩn hoá (NULL cũ của BE thành `draft` tường minh) để wordmark đọc lại
+              //     đúng sau khi lưu giờ, thay vì giữ NULL và lại rơi về nháp ngầm.
+              // EN: Send the normalized state (legacy BE NULL becomes an explicit `draft`) so the wordmark reads it
+              //     back correctly after a time save instead of falling back to implicit draft.
+              state: normalizeAttendanceState(record.state)
+            })
+          })
 
       const json = await res.json().catch(() => null)
 
@@ -317,17 +345,14 @@ const AttendanceShiftEditor = ({
       const updated = (json?.data && !json?.workedHours ? json.data : json) as AttendanceRecordType
 
       onSaved(updated)
-      setSuccess('Đã lưu thay đổi.')
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Không lưu được chấm công')
+      window.alert(exception instanceof Error ? exception.message : 'Không lưu được chấm công')
     } finally {
       setSaving(false)
     }
   }
 
   const handleDelete = async () => {
-    setError('')
-    setSuccess('')
     setDeleting(true)
 
     try {
@@ -340,7 +365,7 @@ const AttendanceShiftEditor = ({
 
       onDeleted(Number(record.id))
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Không xóa được chấm công')
+      window.alert(exception instanceof Error ? exception.message : 'Không xóa được chấm công')
       setDeleting(false)
     }
   }
@@ -357,10 +382,10 @@ const AttendanceShiftEditor = ({
         //     separated by the pb: 2 on the bottom rule below.
         mb: 0,
 
-        // VI: Không vẽ đường bao quanh nội dung ca; chỉ dùng đường kẻ dưới để tách các ca cùng một tab.
-        //     Ca cuối (hoặc tab chỉ có một ca) không có đường kẻ.
-        // EN: No outline around the shift content; only a bottom rule separates multiple shifts inside one tab.
-        //     The last shift (or a single-shift tab) gets no rule.
+        // VI: Không vẽ đường bao quanh nội dung ca; chỉ dùng đường kẻ dưới để tách các ca trong ngày.
+        //     Ca cuối cùng trong ngày không có đường kẻ.
+        // EN: No outline around the shift content; only a bottom rule separates the day's shifts.
+        //     The last shift of the day gets no rule.
         ...(showDivider ? { borderBottom: 1, borderColor: 'divider', pb: 4 } : {})
       }}
     >
@@ -383,35 +408,50 @@ const AttendanceShiftEditor = ({
           InputLabelProps={{ shrink: true }}
           disabled={busy}
         />
+        {/* VI: Nghỉ giữa ca theo giờ như trường Break Duration trên form Odoo — sửa trực tiếp tại thẻ ca,
+            dùng cho giờ tạm tính và khi Lưu (xem handleSave). */}
+        <TextField
+          size='small'
+          type='text'
+          inputMode='decimal'
+          label='Nghỉ giữa ca (giờ)'
+          value={breakText}
+          onChange={event => setBreakText(event.target.value)}
+          disabled={busy}
+          sx={{ gridColumn: { xs: '1 / -1', sm: '1 / -1' } }}
+        />
       </Box>
 
-      {error && (
-        <Alert severity='error' sx={{ mt: 2 }}>
-          {error}
-        </Alert>
-      )}
-
-      {success && (
-        <Alert severity='success' sx={{ mt: 2 }}>
-          {success}
-        </Alert>
-      )}
+      {/* VI: Dòng "Phân loại BE: …" của ca (giờ thường/tăng ca theo đoạn phân loại hr.time.rule) đã bỏ
+          theo yêu cầu người dùng — số liệu phân loại vẫn thể hiện ở thẻ tổng đầu hộp thoại và tooltip ô
+          trên lưới; bỏ dòng này cũng giúp một ca vừa khung, hết thanh cuộn dọc. Hộp thoại cũng không dùng
+          Alert thông báo nào (lỗi qua window.alert, thành công qua số liệu/wordmark phản ánh tại chỗ) vì
+          Alert chèn vào luồng sẽ đổi chiều cao form làm xuất hiện thanh cuộn.
+          EN: The shift's "BE classification: …" line (normal/overtime per hr.time.rule segment) is gone
+          per user request — classification figures still show in the header cards and the grid cell tooltip;
+          removing it also lets one shift fit the frame with no vertical scrollbar. The dialog likewise uses
+          no Alert notifications (errors via window.alert, success reflected in place by figures/wordmark)
+          because an in-flow Alert would change the form height and bring up the scrollbar. */}
 
       {/* VI: Dấu ngắt tách hai ô giờ ở trên khỏi cụm nút Lưu/Xóa ở dưới; my: 6 (24px mỗi phía theo spacing
           4px/đơn vị của theme) cho khoảng thở cân nhau trên/dưới: từ ô giờ xuống dấu ngắt và từ dấu ngắt
-          xuống cụm nút đều xa, không dính nhau — cân với khoảng thở phía trên ô giờ trong tab. mx: -6
+          xuống cụm nút đều xa, không dính nhau — cân với khoảng thở phía trên ô giờ trong thân hộp thoại. mx: -6
           (-24px) triệt tiêu đúng padding ngang spacing(6) của DialogContent để đường kẻ chạy suốt bề
-          ngang hộp thoại, chạm hai mép cửa sổ thay vì dừng ở vùng nội dung.
+          ngang hộp thoại, chạm hai mép cửa sổ thay vì dừng ở vùng nội dung. Cụm nút bên dưới kéo lên
+          thêm 8px bằng mt: -2 (khoảng thở dưới dấu ngắt còn 16px) theo yêu cầu người dùng — cả hai cụm
+          Lưu/Xóa và Xác nhận xóa/Hủy cùng mt: -2 nên đổi cụm không xê dịch hàng.
           EN: Divider between the time fields above and the Save/Delete buttons below; my: 6 (24px on each
           side at this theme's 4px spacing unit) gives equal breathing room top and bottom: a clear gap from
           the time fields down to the divider and from the divider down to the buttons, matching the gap
-          above the time fields inside the tab. mx: -6 (-24px) exactly cancels DialogContent's horizontal
+          above the time fields in the dialog body. mx: -6 (-24px) exactly cancels DialogContent's horizontal
           spacing(6) padding so the rule runs the full width of the dialog, edge to edge, instead of
-          stopping at the content area. */}
+          stopping at the content area. The button rows below are pulled up another 8px via mt: -2 (16px of
+          breathing room under the divider) per user request — both the Save/Delete and Confirm-delete/Cancel
+          clusters share mt: -2, so swapping clusters never shifts the row. */}
       <Divider sx={{ my: 6, mx: -6 }} />
 
       {confirmDelete ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mt: -2 }}>
           <Typography sx={{ fontSize: '0.85rem', color: 'error.main', fontWeight: 600 }}>
             Xóa ca này?
           </Typography>
@@ -436,7 +476,7 @@ const AttendanceShiftEditor = ({
           </Button>
         </Box>
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mt: -2 }}>
           {/* VI: Nút Lưu/Xóa chốt cao 32px như chuẩn nút hành động trong thẻ ca (nút icon Xác nhận/Từ chối ở hàng
               trạng thái thu xuống 28px cho cân với wordmark — hai hàng khác nhau nên không cần cùng chiều cao);
               chuyển đổi cụm nút (Lưu/Xóa ↔ Xác nhận xóa/Hủy) không xê dịch hàng. Khoảng cách giữa hai nút là
@@ -455,17 +495,21 @@ const AttendanceShiftEditor = ({
           >
             Lưu
           </Button>
-          <Button
-            size='small'
-            color='error'
-            variant='outlined'
-            startIcon={<i className='tabler-trash' />}
-            onClick={() => setConfirmDelete(true)}
-            disabled={busy}
-            sx={{ height: 32 }}
-          >
-            Xóa
-          </Button>
+          {/* VI: Ca mới chưa lưu chưa có gì để xóa — ẩn nút Xóa (form "Tạo" của Odoo cũng không có Delete,
+              chỉ bản ghi đã lưu mới có). */}
+          {!isCreate && (
+            <Button
+              size='small'
+              color='error'
+              variant='outlined'
+              startIcon={<i className='tabler-trash' />}
+              onClick={() => setConfirmDelete(true)}
+              disabled={busy}
+              sx={{ height: 32 }}
+            >
+              Xóa
+            </Button>
+          )}
         </Box>
       )}
     </Box>
@@ -489,7 +533,6 @@ const AttendanceDayDialog = ({
   onChanged
 }: AttendanceDayDialogProps) => {
   const [items, setItems] = useState<AttendanceRecordType[]>([])
-  const [activeTab, setActiveTab] = useState<string>('')
 
   // VI: Giờ làm tạm tính theo hai ô Giờ vào/Giờ ra đang sửa, chưa lưu — để thẻ số liệu ở đầu cửa sổ cập nhật ngay.
   //     Khoá theo id bản ghi; không có mục nào thì dùng số giờ đã lưu của bản ghi.
@@ -497,14 +540,13 @@ const AttendanceDayDialog = ({
   //     cards update live. Keyed by record id; a missing entry falls back to the record's stored hours.
   const [liveWorked, setLiveWorked] = useState<Record<number, number | null>>({})
 
-  // VI: Cờ đang gửi thao tác Xác nhận/Từ chối của TAB đang chọn + thông báo lỗi riêng (xoá khi đổi tab).
-  //     Không có thông báo thành công dạng Alert: wordmark và nút đổi ngay tại chỗ là phản hồi thành công,
-  //     chèn thêm Alert vào luồng sẽ đẩy các thẻ ca bên dưới xê dịch mỗi lần thao tác xong.
-  // EN: Busy flag for the selected tab's confirm/refuse action plus its error feedback (cleared on tab switch).
-  //     No success Alert: the wordmark and button swap in place is the success feedback, and inserting an Alert
-  //     into the flow would shove the shift cards below on every successful action.
+  // VI: Cờ đang gửi thao tác Xác nhận/Từ chối cho cả ngày. Hộp thoại không dùng Alert thông báo nào: thành
+  //     công phản ánh qua wordmark/nút đổi ngay tại chỗ, lỗi hiện bằng window.alert — Alert chèn vào luồng
+  //     sẽ đổi chiều cao form và làm xuất hiện thanh cuộn dọc.
+  // EN: Busy flag for the whole-day confirm/refuse action. The dialog uses no Alert notifications at all:
+  //     success is reflected in place by the wordmark/button swap, errors surface via window.alert — an
+  //     in-flow Alert would change the form height and bring up the vertical scrollbar.
   const [stateBusy, setStateBusy] = useState<boolean>(false)
-  const [stateError, setStateError] = useState<string>('')
 
   // VI: Chỉ nạp lại danh sách ca khi cửa sổ mở cho một nhân viên/ngày mới; không đồng bộ lại theo prop `records`
   //     trong lúc đang mở để tránh đè lên nội dung người dùng đang sửa khi lưới tải lại ngầm.
@@ -513,10 +555,8 @@ const AttendanceDayDialog = ({
   useEffect(() => {
     if (open) {
       setItems(records)
-      setActiveTab('')
       setLiveWorked({})
       setStateBusy(false)
-      setStateError('')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, employee?.id, date])
@@ -531,9 +571,10 @@ const AttendanceDayDialog = ({
   // EN: Day totals = normal + overtime. While the user is editing times, split them like the BE does: overtime is
   //     the part beyond the shift's expected hours (an overtime-type row has expected 0, so all of it is overtime),
   //     the rest is normal. When no provisional hours can be computed, keep the record's stored figures.
-  const { totalNormal, totalOvertime } = useMemo(() => {
+  const { totalNormal, totalOvertime, totalBlockedLeave } = useMemo(() => {
     let normal = 0
     let overtime = 0
+    let blockedLeave = 0
 
     for (const record of items) {
       const liveHours = record.id != null ? liveWorked[record.id] : undefined
@@ -545,59 +586,56 @@ const AttendanceDayDialog = ({
         overtime += liveOvertime
         normal += liveHours - liveOvertime
       } else {
-        const storedWorked = Number(record.workedHours) || 0
-        const storedOvertime = Number(record.overtimeHours) || 0
-
-        overtime += storedOvertime
-        normal += Math.max(storedWorked - storedOvertime, 0)
+        // VI: Số đã lưu ưu tiên bản phân loại hr.time.rule của BE (normalWorkHours/classifiedOvertimeHours);
+        //     bản BE cũ/chưa khớp rule thì quay về worked − overtime đã lưu như trước.
+        // EN: Stored figures prefer the BE hr.time.rule classification; legacy BE rows / rule-less days
+        //     keep the stored worked − overtime split as before.
+        overtime += recordOvertimeHours(record)
+        normal += recordNormalHours(record)
       }
+
+      // VI: Giờ bị nghỉ lịch chặn là số của CẢ NGÀY do BE gửi kèm từng ca — lấy lớn nhất trong ngày.
+      //     Giờ thiếu (`dayMissingHours`) không còn hiển thị ở trang Chấm công theo yêu cầu người dùng.
+      // EN: Blocked-leave hours are a whole-DAY figure repeated by the BE on every shift — take the day max.
+      //     Missing hours (`dayMissingHours`) are no longer displayed on the attendance page per user request.
+      blockedLeave = Math.max(blockedLeave, Math.max(Number(record.blockedLeaveHours) || 0, 0))
     }
 
-    return { totalNormal: normal, totalOvertime: overtime }
+    return { totalNormal: normal, totalOvertime: overtime, totalBlockedLeave: blockedLeave }
   }, [items, liveWorked])
 
-  // VI: Gom các ca theo kiểu công (work entry type). Mỗi kiểu công thành một tab, để một ngày có ca thường
-  //     lẫn ca tăng ca riêng không bị trộn lẫn trong cùng một danh sách dài.
-  // EN: Group shifts by work entry type. Each type becomes one tab so a day mixing a regular shift with a separate
-  //     overtime shift is not flattened into one long list.
-  const groups = useMemo<ShiftGroupType[]>(() => {
-    const map = new Map<string, ShiftGroupType>()
+  // VI: Trạng thái hiển thị trên wordmark là trạng thái của CẢ NGÀY (không còn tabs theo loại công), suy từ
+  //     mọi ca trong ngày; nút Xác nhận/Từ chối cũng áp cho toàn bộ ca, cờ ca đang mở xét trên mọi ca.
+  // EN: The wordmark state is the WHOLE DAY's state (no more work-type tabs), derived from every shift of the
+  //     day; the Confirm/Refuse button likewise applies to all shifts, and the open-shift flag considers all.
+  const groupState = useMemo(() => aggregateGroupState(items), [items])
+  const hasOpenShift = items.some(record => record.open)
 
-    for (const record of items) {
-      const key = String(record.workEntryTypeId ?? record.workEntryTypeCode ?? record.workEntryTypeName ?? 'other')
-      const existing = map.get(key)
+  // VI: Chiều cao hộp thoại tính theo nội dung thật để một ca (kèm trường Nghỉ giữa ca) luôn nằm gọn, không
+  //     còn thanh cuộn dọc: ngày trống 314px (thanh tiêu đề 41 + padding DialogContent 48 + hàng tổng giờ ~42 +
+  //     dòng gợi ý ~28 + thẻ ca ~161 + biên đệm); ngày đã có ca gồm hàng trạng thái (~62) và ~161 cho mỗi ca
+  //     trong ngày (+17 đệm đường kẻ pb: 4 giữa các ca) trên nền ~192px đã gồm đệm an toàn (nền cũ ~236px đã
+  //     trừ ~44px của thanh Tabs vừa bỏ). Các đợt tăng/giảm vài px trước đó không còn cộng dồn vào số này.
+  //     DraggableDialog vẫn kẹp không vượt khung nhìn nên nhiều ca thì phần thừa mới cuộn.
+  // EN: Dialog height computed from the real content so one shift (with the Break Duration field) always fits
+  //     with no vertical scrollbar: empty day 314px (41 title bar + 48 DialogContent padding + ~42 totals row +
+  //     ~28 hint line + ~161 shift card + buffer); a day with shifts adds the status row (~62) and ~161 per
+  //     shift of the day (+17 for the pb: 4 rule between shifts) on a ~192px base that already includes the
+  //     safety buffer (the old ~236px base less the ~44px Tabs bar just removed). The earlier few-px passes no
+  //     longer accumulate into this figure. DraggableDialog still caps at the viewport, so only content beyond
+  //     that scrolls.
 
-      if (existing) {
-        existing.records.push(record)
-      } else {
-        map.set(key, {
-          key,
-          label: record.workEntryTypeName || record.workEntryTypeCode || 'Chưa phân loại',
-          records: [record]
-        })
-      }
-    }
-
-    return Array.from(map.values())
-  }, [items])
-
-  // VI: Tab đang chọn suy ra từ danh sách nhóm, nên sau khi xóa hết ca của một kiểu công, giao diện tự rơi về
-  //     nhóm còn lại thay vì trỏ tới một tab không còn tồn tại.
-  // EN: The active tab is derived from the groups, so deleting every shift of a type falls back to the remaining
-  //     group instead of pointing at a tab that no longer exists.
-  const activeGroup = groups.find(group => group.key === activeTab) ?? groups[0]
-
-  // VI: Trạng thái hiển thị trên wordmark là của TAB ĐANG CHỌN (Work hay Tăng ca), suy từ đúng các ca của tab đó;
-  //     đổi tab thì wordmark + nút Xác nhận/Từ chối tự chuyển theo loại công tương ứng. Cờ ca đang mở cũng chỉ xét
-  //     trong tab đang chọn.
-  // EN: The wordmark state belongs to the SELECTED TAB (Work or Overtime), derived from that tab's shifts only;
-  //     switching tabs moves the wordmark + Confirm/Refuse button to the matching work type. The open-shift flag
-  //     likewise only considers the selected tab.
-  const groupState = useMemo(() => aggregateGroupState(activeGroup?.records ?? []), [activeGroup])
-  const hasOpenShiftInGroup = (activeGroup?.records ?? []).some(record => record.open)
+  const dialogHeight =
+    items.length === 0 ? 314 : 192 + items.length * 161 + Math.max(items.length - 1, 0) * 17
 
   const handleSaved = (updated: AttendanceRecordType) => {
-    setItems(prev => prev.map(record => (record.id === updated.id ? { ...record, ...updated } : record)))
+    // VI: Ca vừa tạo (id mới chưa có trong danh sách) được thêm ngay vào ngày; ca đã có thì cập nhật dòng đó.
+    // EN: A just-created shift (new id not yet listed) is appended to the day; existing shifts update in place.
+    setItems(prev =>
+      updated.id != null && prev.some(record => record.id === updated.id)
+        ? prev.map(record => (record.id === updated.id ? { ...record, ...updated } : record))
+        : [...prev, updated]
+    )
 
     // VI: Bỏ giờ tạm tính của ca vừa lưu để thẻ số liệu quay về đúng số BE vừa tính (có thể làm tròn tăng ca).
     // EN: Drop the saved shift's provisional hours so the figure cards show exactly what the BE just computed
@@ -629,22 +667,18 @@ const AttendanceDayDialog = ({
     onChanged()
   }
 
-  // VI: Xác nhận/Từ chối theo TAB ĐANG CHỌN: chỉ gửi lại các ca thuộc đúng loại công của tab đó (Work riêng,
-  //     Tăng ca riêng — không bao giờ đụng tới ca của loại công còn lại) với `state` mới, giữ nguyên giờ vào/ra,
-  //     nghỉ giữa ca, tăng ca đã duyệt và loại công hiện có để PUT không làm mất dữ liệu. Ca đã đúng trạng thái
-  //     đích thì bỏ qua. Nút "Từ chối" (chỉ hiện khi Đã xác nhận) gửi `draft` để đưa trạng thái về Nháp — không
-  //     có trạng thái "bị từ chối" trên wordmark. Nhãn nhóm được giữ lại từ lúc bấm để thông báo đúng loại vừa làm.
-  // EN: Confirm/Refuse for the SELECTED TAB: resend only the shifts of that tab's work type (Work and Overtime
-  //     stay separate — the other type's shifts are never touched) with the new `state`, echoing times, break,
-  //     validated overtime and work type so the PUT cannot drop any data. Shifts already in the target state are
-  //     skipped. The "Từ chối" button (shown only while Validated) sends `draft` back to Draft — there is no
-  //     "refused" state on the wordmark. The group label is captured at click time for accurate feedback.
+  // VI: Xác nhận/Từ chối cho CẢ NGÀY (không còn tabs theo loại công): gửi lại mọi ca trong ngày chưa ở trạng
+  //     thái đích với `state` mới, giữ nguyên giờ vào/ra, nghỉ giữa ca, tăng ca đã duyệt và loại công hiện
+  //     có để PUT không làm mất dữ liệu. Nút "Từ chối" (chỉ hiện khi Đã xác nhận) gửi `draft` để đưa trạng
+  //     thái về Nháp — không có trạng thái "bị từ chối" trên wordmark. Lỗi hiện bằng window.alert (không dùng
+  //     Alert trong hộp thoại để không đổi chiều cao form); thành công phản ánh qua wordmark/nút đổi ngay.
+  // EN: Confirm/Refuse for the WHOLE DAY (no more work-type tabs): resend every shift of the day not yet in
+  //     the target state with the new `state`, echoing times, break, validated overtime and work type so the
+  //     PUT cannot drop any data. The "Từ chối" button (shown only while Validated) sends `draft` back to
+  //     Draft — there is no "refused" state on the wordmark. Errors surface via window.alert (no in-dialog
+  //     Alert, so the form height never changes); success is reflected in place by the wordmark/button swap.
   const handleGroupStateChange = async (nextState: 'validated' | 'draft') => {
-    setStateError('')
-
-    const groupLabel = activeGroup?.label ?? ''
-
-    const targets = (activeGroup?.records ?? []).filter(
+    const targets = items.filter(
       record => record.id != null && normalizeAttendanceState(record.state) !== nextState
     )
 
@@ -653,7 +687,7 @@ const AttendanceDayDialog = ({
     // VI: PUT bắt buộc có giờ vào; thiếu thì dừng trước khi gửi để tránh cập nhật dở dang.
     // EN: PUT requires a check-in; abort before sending when one is missing so no half-done update happens.
     if (targets.some(record => !record.checkIn)) {
-      setStateError(`Có ca thiếu giờ vào nên không đổi được trạng thái ca ${groupLabel}.`)
+      window.alert('Có ca thiếu giờ vào nên không đổi được trạng thái chấm công trong ngày.')
 
       return
     }
@@ -692,7 +726,7 @@ const AttendanceDayDialog = ({
       // EN: No success Alert: the just-saved shifts are applied to `items` in the finally below, so the wordmark
       //     and button swap in place — that is the feedback; an inserted Alert would shove the cards at that moment.
     } catch (exception) {
-      setStateError(exception instanceof Error ? exception.message : `Không đổi được trạng thái ca ${groupLabel}`)
+      window.alert(exception instanceof Error ? exception.message : 'Không đổi được trạng thái chấm công trong ngày')
     } finally {
       // VI: Áp cả các ca đã đổi thành công trước khi lỗi (nếu có) để wordmark phản ánh đúng trạng thái hiện tại,
       //     rồi tải lại lưới tháng một lần.
@@ -728,160 +762,64 @@ const AttendanceDayDialog = ({
       //     the window bar as requested; the bar ellipsizes long names itself).
       title={`Chấm công — ${employee?.name ?? `Nhân viên #${employee?.id ?? ''}`} · ${formatWeekdayVi(date)}`}
 
-      // VI: Cao 364px (giảm 14px từ 378px): thanh tiêu đề 41 + padding DialogContent 48 + hàng tổng giờ
-      //     (−8 margin trên + ~44 + mb 6) + Tabs 38+6 (cao 38px như các trang chi tiết) + khoảng thở trên
-      //     trong tab 16 + hàng trạng thái trong tab 30+16 + một thẻ ca ~121 ≈ 358px, chừa ~6px thở. Ngày nằm
-      //     trên thanh tiêu đề, dòng mô tả "n ca · Giờ Việt Nam" đã bỏ; nhiều ca/alert thì phần thừa tự cuộn
-      //     bên trong như trước.
-      // EN: 364px tall (14px down from 378px): 41 title bar + 48 DialogContent padding + totals row
-      //     (−8 top margin + ~44 + mb 6) + 38+6 Tabs (38px tall like the detail pages) + 16 in-tab top gap +
-      //     30+16 in-tab status row + ~121 for one shift card ≈ 358px, leaving ~6px breathing room. The date
-      //     now sits on the title bar and the "n shifts · Vietnam time" line is gone; extra shifts/alerts still
-      //     scroll inside as before.
-      height={364}
+      // VI: Chiều cao theo `dialogHeight` tính phía trên (ngày trống 314px; ngày có ca cộng hàng trạng thái
+      //     và từng ca trong ngày) nên một ca kèm trường Nghỉ giữa ca nằm gọn không cuộn dọc; trường
+      //     Break Duration thêm một hàng ~48px mỗi thẻ ca là nguyên nhân 350px cũ bị tràn cuộn.
+      // EN: Height follows the `dialogHeight` computed above (empty day 314px; a day with shifts adds the
+      //     status row and each shift of the day), so one shift with its Break Duration field
+      //     fits without a vertical scrollbar; the Break field's extra ~48px row per card is what overflowed
+      //     the old fixed 350px height.
+      height={dialogHeight}
     >
-      {items.length > 0 ? (
-        <>
+      <>
           {/* VI: Đầu nội dung chỉ còn hai thẻ số liệu giờ thường/tăng ca của cả ngày (canh phải như trước);
               dòng ngày đã chuyển lên thanh tiêu đề cửa sổ, dòng "n ca · Giờ Việt Nam (UTC+7)" đã bỏ theo yêu cầu.
               EN: Content header now holds only the day's normal/overtime figure cards (right-aligned as before);
               the date line moved to the window title bar and the "n shifts · Vietnam time (UTC+7)" line is gone
               as requested. */}
           {/* VI: Khoảng cách quanh hàng tổng giờ thu hẹp cả hai phía: mt: -2 kéo lên sát padding trên của
-              DialogContent (24px → ~16px), mb: 1.5 (6px) thay vì 3 (12px) ở các đợt trước để gần đường kẻ chân tab.
+              DialogContent (24px → ~16px), mb: 1.5 (6px) thay vì 3 (12px) ở các đợt trước để gần hàng trạng thái.
               EN: Gaps around the totals row shrink on both sides: mt: -2 pulls it toward DialogContent's top
-              padding (24px → ~16px), mb: 1.5 (6px) instead of the previous mb: 3 (12px) toward the tab rule. */}
+              padding (24px → ~16px), mb: 1.5 (6px) instead of the previous mb: 3 (12px) toward the status row. */}
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap', mt: -2, mb: 1.5 }}>
             <SummaryStat label='Giờ thường' value={formatDurationHours(totalNormal)} />
             <SummaryStat label='Tăng ca' value={formatDurationHours(totalOvertime)} warning={totalOvertime > 0} />
+            {/* VI: Thẻ giờ bị nghỉ lịch chặn do BE dry-run theo hr.time.rule gửi kèm — chỉ hiện khi > 0.
+                Giờ thiếu (`dayMissingHours`) BE vẫn trả nhưng không còn hiển thị ở trang Chấm công.
+                EN: Blocked-leave card from the BE hr.time.rule dry-run — shown only when > 0.
+                Missing hours (`dayMissingHours`) are still returned by the BE but no longer displayed
+                on the attendance page. */}
+            {totalBlockedLeave > 0 && <SummaryStat label='Nghỉ theo lịch' value={formatDurationHours(totalBlockedLeave)} />}
           </Box>
 
-          {groups.length > 0 && (
-            <Tabs
-              value={activeGroup?.key ?? ''}
-              onChange={(_event, value: string) => {
-                setActiveTab(value)
-
-                // VI: Xoá thông báo lỗi trạng thái của loại công trước khi chuyển tab để không lẫn sang tab mới.
-                // EN: Clear the previous work type's status error when switching tabs.
-                setStateError('')
-              }}
-              variant='scrollable'
-              scrollButtons='auto'
-              sx={theme => {
-                const isLight = theme.palette.mode === 'light'
-                const selectedColor = isLight ? theme.palette.primary.main : theme.palette.primary.light
-
-                // VI: Thang nền tab theo đúng định dạng các trang chi tiết (strongTabColors của OdooTabs): cùng
-                //     một sắc primary tăng dần — thường nhạt thấy màu, hover đậm vừa nhưng nhạt hơn active,
-                //     active đậm nhất, hover trên active đậm nữa.
-                // EN: Tab background ladder matching the detail pages' formatting (OdooTabs strongTabColors):
-                //     one primary hue rising in alpha — pale-but-visible inactive, mid hover still lighter than
-                //     active, darkest active, darker still on active hover.
-                const tabBackgroundColor = alpha(theme.palette.primary.main, isLight ? 0.12 : 0.2)
-                const tabHoverBackgroundColor = alpha(theme.palette.primary.main, isLight ? 0.22 : 0.3)
-                const selectedBackgroundColor = alpha(theme.palette.primary.main, isLight ? 0.38 : 0.45)
-                const selectedHoverBackgroundColor = alpha(theme.palette.primary.main, isLight ? 0.46 : 0.52)
-
-                return {
-                  borderBottom: 1,
-                  borderColor: 'divider',
-                  minHeight: 38,
-                  mb: 1.5,
-                  '& .MuiTabs-flexContainer': { gap: '2px' },
-                  '& .MuiTab-root': {
-                    textTransform: 'none',
-                    fontWeight: 500,
-                    fontSize: '0.85rem',
-                    minHeight: 38,
-                    px: 2,
-                    color: 'text.secondary',
-                    backgroundColor: tabBackgroundColor,
-
-                    // VI: Mọi góc của tab đều vuông 0px, trừ góc trên-trái của nút đầu và góc trên-phải
-                    //     của nút cuối bo 2px (hai rule :first-of-type/:last-of-type ngay dưới) — đúng
-                    //     chuẩn bo góc 2px của dự án, ghi chuỗi '2px' vì số bị nhân với borderRadius theme.
-                    // EN: Every tab corner is square 0px except the first tab's top-left and the last tab's
-                    //     top-right at 2px (the :first-of-type/:last-of-type rules below) — the project's
-                    //     2px radius as a string, since numbers get multiplied by the theme borderRadius.
-                    borderTopLeftRadius: 0,
-                    borderTopRightRadius: 0,
-                    borderBottomLeftRadius: 0,
-                    borderBottomRightRadius: 0,
-                    transition: 'background-color 0.2s ease, color 0.2s ease',
-                    '&:hover': {
-                      backgroundColor: tabHoverBackgroundColor,
-                      color: 'text.primary'
-                    }
-                  },
-
-                  // VI: Chỉ nút đầu bo góc trên-trái 2px; chỉ nút cuối bo góc trên-phải 2px (một tab duy
-                  //     nhất là cả đầu lẫn cuối nên được bo cả hai góc trên) — chọn bằng cả :first-of-type/
-                  //     :last-of-type lẫn vị trí con trực tiếp đầu/cuối trong flexContainer như OdooTabs.
-                  // EN: Only the first tab rounds its top-left corner to 2px; only the last rounds its
-                  //     top-right (a single tab is both first and last, so it rounds both top corners) —
-                  //     matched by :first-of-type/:last-of-type and by direct-child position in the
-                  //     flexContainer, like OdooTabs.
-                  '& .MuiTab-root:first-of-type, & .MuiTabs-flexContainer > .MuiTab-root:first-child': {
-                    borderTopLeftRadius: '2px'
-                  },
-                  '& .MuiTab-root:last-of-type, & .MuiTabs-flexContainer > .MuiTab-root:last-child': {
-                    borderTopRightRadius: '2px'
-                  },
-                  '& .MuiTab-root.Mui-selected': {
-                    color: selectedColor,
-                    fontWeight: 600,
-
-                    // VI: Tab đang chọn có nền primary đậm nhất trong thang (0.38 light / 0.45 dark) — đậm hơn
-                    //     cả nền thường lẫn nền khi rê chuột của các tab khác.
-                    // EN: The active tab carries the ladder's darkest primary fill (0.38 light / 0.45 dark) —
-                    //     stronger than both the inactive and hovered backgrounds of the other tabs.
-                    backgroundColor: selectedBackgroundColor
-                  },
-                  '& .MuiTab-root.Mui-selected:hover': {
-                    backgroundColor: selectedHoverBackgroundColor
-                  },
-                  '& .MuiTabs-indicator': {
-                    height: 2
-                  }
-                }
-              }}
-            >
-              {groups.map(group => (
-                <Tab key={group.key} value={group.key} label={group.label} />
-              ))}
-            </Tabs>
-          )}
-
-          {/* VI: Phần nội dung trong tab bắt đầu bằng khoảng thở trên: pt: 4 (16px theo spacing 4px của
-              theme) cộng mb: 1.5 của Tabs (6px) thành ~22px từ đường kẻ tab xuống hàng trạng thái —
+          {items.length > 0 && (
+            <>
+          {/* VI: Phần thân khi đã có ca bắt đầu bằng khoảng thở trên: pt: 4 (16px theo spacing 4px của
+              theme) cộng mb: 1.5 của hàng tổng giờ (6px) thành ~22px từ thẻ tổng xuống hàng trạng thái —
               cân với dấu ngắt Divider my: 6 (24px mỗi phía) bên dưới ô giờ. Hàng trạng thái cách các
               thẻ ca bên dưới bằng mb: 4 (16px) của chính nó.
-              EN: The in-tab panel starts with top breathing room: pt: 4 (16px at this theme's 4px spacing
-              unit) plus the Tabs' mb: 1.5 (6px) makes ~22px from the tab rule down to the status row —
+              EN: The body with existing shifts starts with top breathing room: pt: 4 (16px at this theme's
+              4px spacing unit) plus the totals row's mb: 1.5 (6px) makes ~22px down to the status row —
               matching the Divider below the time fields (my: 6, 24px each side). The status row sits
               16px (its mb: 4) above the shift cards below it. */}
           <Box sx={{ pt: 4 }}>
-          {/* VI: Hàng trạng thái NẰM TRONG tab, ngay đầu phần nội dung tab: nút Xác nhận/Từ chối canh
-              trái, wordmark (kèm cờ "Ca đang mở" khi tab có ca đang mở) canh phải — cả hai đều là của
-              TAB đang chọn ở hàng phía trên. Hàng cao cố định 30px theo wordmark đã giảm 4px (nút icon Xác
-              nhận/Từ chối thu xuống 28px cho cân với wordmark, chip 30px, tất cả canh giữa) nên đổi tab/đổi
-              trạng thái/ẩn-hiện chip không làm hàng cao thấp khác nhau.
+          {/* VI: Hàng trạng thái của CẢ NGÀY, ngay đầu phần thân khi đã có ca: nút Xác nhận/Từ chối canh
+              trái, wordmark (kèm cờ "Ca đang mở" khi ngày có ca đang mở) canh phải. Hàng cao cố định 30px
+              theo wordmark đã giảm 4px (nút icon Xác nhận/Từ chối thu xuống 28px cho cân với wordmark,
+              chip 30px, tất cả canh giữa) nên đổi trạng thái/ẩn-hiện chip không làm hàng cao thấp khác nhau.
               Chỉ có hai trạng thái: đang Nháp thì nút "Xác nhận", đang Đã xác nhận thì nút "Từ chối" để quay
               về Nháp.
-              EN: Status row INSIDE the tab, at the top of the tab panel: the Confirm/Refuse button
-              left-aligned, the wordmark (plus the "open shift" flag when the tab has one) right-aligned
-              — both belong to the tab selected in the row above. The row is a fixed 30px tall following the
-              wordmark reduced by 4px (Confirm/Refuse icon buttons shrunk to 28px to balance the wordmark, chip
-              30px, all centered), so tab/state switches and chip show/hide never change its height. Only two
-              states exist: Draft shows
-              "Xác nhận", Validated shows
-              "Từ chối" to return to Draft. */}
+              EN: Status row for the WHOLE DAY, at the top of the body when shifts exist: the Confirm/Refuse
+              button left-aligned, the wordmark (plus the "open shift" flag when the day has one)
+              right-aligned. The row is a fixed 30px tall following the wordmark reduced by 4px (Confirm/
+              Refuse icon buttons shrunk to 28px to balance the wordmark, chip 30px, all centered), so state
+              switches and chip show/hide never change its height. Only two states exist: Draft shows
+              "Xác nhận", Validated shows "Từ chối" to return to Draft. */}
           <Box sx={{ display: 'flex', alignItems: 'center', height: 30, mb: 4 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              {/* VI: Hai nút Xác nhận/Từ chối thay nhau hiển thị theo trạng thái của tab đang chọn: Đã xác
+              {/* VI: Hai nút Xác nhận/Từ chối thay nhau hiển thị theo trạng thái của cả ngày: Đã xác
                   nhận thì chỉ nút Từ chối tồn tại (gửi `draft` quay về Nháp), Nháp thì chỉ nút Xác nhận.
-                  EN: The Confirm/Refuse buttons alternate with the selected tab's state: while Validated
+                  EN: The Confirm/Refuse buttons alternate with the whole day's state: while Validated
                   only Refuse exists (sends `draft` back to Draft), while Draft only Confirm exists. */}
               {groupState === 'validated' ? (
 
@@ -936,20 +874,18 @@ const AttendanceDayDialog = ({
               )}
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, ml: 'auto', pl: 2 }}>
-              {hasOpenShiftInGroup && (
+              {hasOpenShift && (
                 <Chip size='small' color='warning' variant='outlined' label='Ca đang mở' sx={{ height: 30 }} />
               )}
               <AttendanceStateWordmark state={groupState} />
             </Box>
           </Box>
 
-          {stateError && (
-            <Alert severity='error' sx={{ mb: 2 }}>
-              {stateError}
-            </Alert>
-          )}
-
-          {activeGroup?.records.map((record, index) => (
+          {/* VI: Mọi ca trong ngày hiện ở một danh sách duy nhất (không còn tab theo loại công); lỗi đổi
+              trạng thái hiện bằng window.alert ở trên, không chèn Alert vào luồng làm đổi chiều cao form.
+              EN: Every shift of the day lists in one single list (no more work-type tabs); state-change
+              errors surface via window.alert above, never an in-flow Alert that would change form height. */}
+          {items.map((record, index) => (
             <AttendanceShiftEditor
               key={record.id ?? index}
               record={record}
@@ -960,17 +896,40 @@ const AttendanceDayDialog = ({
               //     overnight shift does not move a day back on Save; only records without check-in fall back to the cell date.
               date={toVnDateKey(record.checkIn) || date}
               erpUrl={erpUrl}
-              showDivider={index < (activeGroup?.records.length ?? 0) - 1}
+              showDivider={index < items.length - 1}
               onSaved={handleSaved}
               onDeleted={handleDeleted}
               onLiveHoursChange={handleLiveHours}
             />
           ))}
           </Box>
-        </>
-      ) : (
-        <Alert severity='info'>Ngày này không còn ca chấm công nào.</Alert>
-      )}
+            </>
+          )}
+
+          {/* VI: Ngày trống dùng luôn chính hộp thoại xem/cập nhật này để tạo ca mới (không gắn thêm khối tạo
+              vào dưới các ca đã có): cùng thanh tiêu đề/thẻ tổng giờ ở trên, phần thân là một thẻ ca chưa lưu
+              (POST, trạng thái Nháp); lưu xong hộp thoại tự chuyển sang chế độ xem/cập nhật các ca đã có.
+              Ngày đã có ca chỉ hiện các thẻ xem/sửa ở trên, không có thêm khối tạo ca nào.
+              EN: An empty day uses this very view/update dialog to create a new shift (no create block is
+              appended below existing shifts): the same title bar/totals cards above, and the body is a single
+              unsaved shift card (POST, Draft state); once saved the dialog switches to viewing/editing the
+              day's shifts. A day with shifts shows only the view/edit cards above, with no extra create block. */}
+          {items.length === 0 && (
+            <Box>
+              <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', mb: 2 }}>
+                Ngày này chưa có ca chấm công — nhập giờ vào/ra để tạo ca mới.
+              </Typography>
+              <AttendanceShiftEditor
+                record={{ id: null, employeeId: employee?.id ?? null, breakDuration: 0 }}
+                date={date}
+                erpUrl={erpUrl}
+                onSaved={handleSaved}
+                onDeleted={handleDeleted}
+                onLiveHoursChange={handleLiveHours}
+              />
+            </Box>
+          )}
+      </>
     </DraggableDialog>
   )
 }

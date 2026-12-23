@@ -842,7 +842,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
       }}
     >
       {/* Header kiểu Odoo: nút quay lại + tiêu đề bên trái, trạng thái + nút Lưu luôn hiển thị bên phải */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại và nút Lưu đều chốt 32px (trước 40px) cho header gọn cân với ô nhập liệu small;
               nút quay lại dùng size small + hộp 32x32, icon theo đó nhỏ từ 24px xuống 20px.
@@ -883,7 +883,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
             icon — because the floppy glyph reads smaller and lighter than the arrow at the same font size. Full
             label lives in the tooltip + aria-label (span-wrapped so it shows while disabled); a 24px spinner
             replaces the icon while saving. */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Tooltip title={saveLabel}>
             <span>
               <IconButton

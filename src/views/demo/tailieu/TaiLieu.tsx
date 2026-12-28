@@ -1,25 +1,25 @@
 'use client'
 
-// VI: Trang tài liệu hướng dẫn sử dụng chính thức (/demo/tailieu) — từ 2026-12-28 là bản NHIỀU TRANG LỚN
+// VI: Trang tài liệu hướng dẫn sử dụng chính thức (/demo/tailieu), từ 2026-12-28 là bản NHIỀU TRANG LỚN
 //     riêng lẻ (thay bản một trang dài cũ, trước đó phát triển tại /demo/tailieumoi nay đã xoá): panel trái
 //     (350px) là mục lục các trang lớn, bấm trang nào thì cột content chỉ hiển thị trang lớn đó; panel phải
-//     (350px, từ xl) là các mục con trong trang lớn đang xem — cuộn content thì mục con đang hiển thị nổi
+//     (350px, từ xl) là các mục con trong trang lớn đang xem, cuộn content thì mục con đang hiển thị nổi
 //     bật, bấm mục con thì content cuộn đến đúng mục đó. Nội dung nằm ở docsData.ts + docsTechData.ts cùng
 //     thư mục này; các khối render bài viết (mục đích/bước thao tác/bảng trường/luồng/sơ đồ/khối kỹ thuật...)
 //     giữ nguyên cơ chế render. Không còn hàng breadcrumb dính ở đầu content (panel trái đã thể hiện điều
 //     hướng). Trang nằm trong (blank-layout-pages) nên KHÔNG dùng layout dashboard chung; header tài liệu
 //     không có nút In trang hay nút "Mở ứng dụng ERP".
-// EN: Official user-guide documentation page (/demo/tailieu) — since 2026-12-28 the MULTIPLE-LARGE-PAGES
+// EN: Official user-guide documentation page (/demo/tailieu), since 2026-12-28 the MULTIPLE-LARGE-PAGES
 //     version (replacing the old one-long-page version, developed earlier at /demo/tailieumoi, now removed):
 //     the left panel (350px) is the table of contents of the large pages; clicking one shows only that large
 //     page in the content column; the right panel (350px, from xl) lists the sub-items inside the page being
-//     viewed — scrolling highlights the one on display, clicking one scrolls the content to it. Content lives
+//     viewed, scrolling highlights the one on display, clicking one scrolls the content to it. Content lives
 //     in docsData.ts + docsTechData.ts in this folder; the article renderers (purpose/steps/field
 //     tables/workflows/diagrams/technical block...) keep their rendering mechanism. No sticky breadcrumb row
 //     at the top of the content (the left panel already shows navigation). Still in (blank-layout-pages) with
 //     its own Odoo-docs header, no Print / "Open ERP app" buttons.
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { useParams } from 'next/navigation'
@@ -80,18 +80,18 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
       { id: 'tong-quan-he-thong', label: 'Tổng quan hệ thống' },
       { id: 'cac-phan-he-tren-menu', label: 'Hệ thống gồm những phân hệ nào trên menu ứng dụng' },
       { id: 'tung-phan-he', label: 'Từng phân hệ làm gì và nối với nhau thế nào' },
-      { id: 'phan-he-ke-toan', label: 'Kế toán — nơi mọi nghiệp vụ hội tụ thành tiền và sổ sách', depth: 1 },
-      { id: 'phan-he-nhan-su', label: 'Nhân sự — hồ sơ và cơ cấu tổ chức', depth: 1 },
-      { id: 'phan-he-bang-luong', label: 'Bảng lương — thời gian, nghỉ phép và tính lương', depth: 1 },
-      { id: 'phan-he-kho', label: 'Kho — hàng thật và vị trí của hàng trong kho', depth: 1 },
-      { id: 'phan-he-mua-ban', label: 'Mua hàng & Bán hàng — đơn là gốc của mọi chuỗi nghiệp vụ', depth: 1 },
-      { id: 'phan-he-tai-lieu-kiem-thu', label: 'Tài liệu & kiểm thử — tra cứu và chạy kiểm chứng', depth: 1 },
+      { id: 'phan-he-ke-toan', label: 'Kế toán, nơi mọi nghiệp vụ hội tụ thành tiền và sổ sách', depth: 1 },
+      { id: 'phan-he-nhan-su', label: 'Nhân sự, hồ sơ và cơ cấu tổ chức', depth: 1 },
+      { id: 'phan-he-bang-luong', label: 'Bảng lương, thời gian, nghỉ phép và tính lương', depth: 1 },
+      { id: 'phan-he-kho', label: 'Kho, hàng thật và vị trí của hàng trong kho', depth: 1 },
+      { id: 'phan-he-mua-ban', label: 'Mua hàng & Bán hàng, đơn là gốc của mọi chuỗi nghiệp vụ', depth: 1 },
+      { id: 'phan-he-tai-lieu-kiem-thu', label: 'Tài liệu & kiểm thử, tra cứu và chạy kiểm chứng', depth: 1 },
       { id: 'ba-nguyen-tac-xuyen-suot', label: 'Ba nguyên tắc xuyên suốt giúp đọc cả hệ thống' },
-      { id: 'ban-do-he-thong', label: 'Bản đồ hệ thống — một nghiệp vụ chảy qua các phân hệ như thế nào' },
+      { id: 'ban-do-he-thong', label: 'Bản đồ hệ thống, một nghiệp vụ chảy qua các phân hệ như thế nào' },
       { id: 'cach-he-thong-tinh-so-nhat-quan', label: 'Cách hệ thống tính số và giữ nhất quán giữa các phân hệ' },
       { id: 'cac-luong-nghiep-vu', label: 'Các luồng nghiệp vụ chính trong tài liệu' },
       { id: 'vong-doi-va-sua-sai', label: 'Vòng đời chứng từ và cách sửa sai theo trạng thái' },
-      { id: 'chua-co-tren-giao-dien', label: 'Hệ thống chưa có gì trên giao diện — đọc trước khi kết luận' },
+      { id: 'chua-co-tren-giao-dien', label: 'Hệ thống chưa có gì trên giao diện, đọc trước khi kết luận' },
       { id: 'ai-dung-va-ngon-ngu', label: 'Ai dùng hệ thống, quyền truy cập và ngôn ngữ giao diện' },
       { id: 'cach-dung-tai-lieu', label: 'Cách dùng tài liệu này' },
       { id: 'chuan-bi-truoc-khi-bat-dau', label: 'Cần chuẩn bị gì trước khi bắt đầu' }
@@ -101,7 +101,7 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
   if (sectionId === 'quy-uoc-chung') {
     return [
       { id: 'doc-danh-sach', label: 'Đọc danh sách chuẩn' },
-      { id: 'cach-he-thong-tinh-so', label: 'Cách hệ thống tính số — ai tính, trang nào cho ra kết quả' },
+      { id: 'cach-he-thong-tinh-so', label: 'Cách hệ thống tính số, ai tính, trang nào cho ra kết quả' },
       { id: 'doc-ma-trang-thai', label: 'Đọc mã trạng thái ở danh sách' },
       { id: 'y-nghia-nut', label: 'Ý nghĩa các nút' }
     ]
@@ -121,13 +121,13 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
     if (fn.prerequisites && fn.prerequisites.length > 0) items.push({ id: `${fn.anchor}-chuan-bi-truoc`, label: 'Cần chuẩn bị trước' })
     if (fn.actions && fn.actions.length > 0) items.push({ id: `${fn.anchor}-nut-theo-trang-thai`, label: 'Nút bấm theo trạng thái' })
     items.push({ id: `${fn.anchor}-cach-thao-tac`, label: 'Cách thao tác' })
-    if (fn.fields && fn.fields.length > 0) items.push({ id: `${fn.anchor}-cac-truong-quan-trong`, label: 'Các trường quan trọng — sửa được hay chỉ xem' })
+    if (fn.fields && fn.fields.length > 0) items.push({ id: `${fn.anchor}-cac-truong-quan-trong`, label: 'Các trường quan trọng, sửa được hay chỉ xem' })
     items.push({ id: `${fn.anchor}-khi-nao-dung`, label: 'Khi nào dùng' })
     if (fn.outcome) items.push({ id: `${fn.anchor}-lam-xong-se-thay-gi`, label: 'Làm xong sẽ thấy gì' })
     if (fn.impacts && fn.impacts.length > 0) items.push({ id: `${fn.anchor}-anh-huong-toi-dau`, label: 'Chức năng này ảnh hưởng tới đâu' })
     if (fn.scenario) items.push({ id: `${fn.anchor}-vi-du-minh-hoa`, label: 'Ví dụ minh họa' })
     if (fn.examples && fn.examples.length > 0) items.push({ id: `${fn.anchor}-tinh-huong-thuong-gap`, label: 'Tình huống thường gặp' })
-    items.push({ id: `${fn.anchor}-luu-y-quy-tac`, label: 'Lưu ý — quy tắc cần nhớ' })
+    items.push({ id: `${fn.anchor}-luu-y-quy-tac`, label: 'Lưu ý, quy tắc cần nhớ' })
     if (fn.limits.length > 0) items.push({ id: `${fn.anchor}-gioi-han`, label: 'Giới hạn hiện tại' })
 
     const tech = DOC_TECH[fn.code]
@@ -185,8 +185,8 @@ const DocNote = ({ title, tone = 'info', children }: { title: string; tone?: 'in
   )
 }
 
-// VI: Dấu ¶ permalink hiện khi rê chuột trên tiêu đề — kiểu Sphinx của Odoo.
-// EN: The ¶ permalink shown on heading hover — Sphinx style from Odoo docs.
+// VI: Dấu ¶ permalink hiện khi rê chuột trên tiêu đề, kiểu Sphinx của Odoo.
+// EN: The ¶ permalink shown on heading hover, Sphinx style from Odoo docs.
 const Permalink = ({ id }: { id: string }) => (
   <Box
     component='a'
@@ -197,12 +197,12 @@ const Permalink = ({ id }: { id: string }) => (
       scrollToId(id)
     }}
     sx={{
-      // VI: Neo nằm trên thẻ permalink này (nằm trong tiêu đề) nên mốc cuộn phải đặt tại đây — đặt ở
+      // VI: Neo nằm trên thẻ permalink này (nằm trong tiêu đề) nên mốc cuộn phải đặt tại đây, đặt ở
       //     Typography tiêu đề không có tác dụng khi cuộn theo neo, tiêu đề sẽ dính sát mép trên và
       //     bị header dính che mất. Mốc 85px = header 64px + viền 1px + khoảng thở; màn xs header cao
       //     thêm hàng tìm kiếm riêng nên mốc 140px.
       // EN: The anchor lives on this permalink element (inside the heading), so the scroll margin must
-      //     be here — setting it on the heading Typography has no effect when scrolling to the anchor,
+      //     be here, setting it on the heading Typography has no effect when scrolling to the anchor,
       //     and the heading would stick to the top edge hidden under the sticky header. 85px = 64px
       //     header + 1px border + breathing room; on xs the header grows by its own search row, so 140px.
       scrollMarginTop: { xs: 140, sm: 85 },
@@ -239,10 +239,10 @@ const MenuPath = ({ path }: { path: string }) => (
 
 // VI: Sơ đồ nghiệp vụ dạng chuỗi nút đánh số theo thứ tự xử lý (mũi tên phải giữa các nút; nút tự xuống
 //     dòng ở màn hình hẹp nên số thứ tự trong nút giữ đúng mạch đọc). Nhánh phụ hiện nhỏ dưới nhãn nút.
-//     Thuần trình bày từ dữ liệu (docsData) — không thêm thư viện vẽ sơ đồ.
+//     Thuần trình bày từ dữ liệu (docsData), không thêm thư viện vẽ sơ đồ.
 // EN: Business diagram as a numbered node chain in processing order (right arrows between nodes; nodes wrap
 //     on narrow screens so the number badge keeps the reading order). Side branches show small under the
-//     node label. Pure presentation from docsData — no diagram library added.
+//     node label. Pure presentation from docsData, no diagram library added.
 const BusinessDiagram = ({ nodes }: { nodes: DocDiagramNode[] }) => {
   const theme = useTheme()
 
@@ -469,7 +469,7 @@ const ProcessDiagramFallbackView = ({ diagram }: { diagram: string }) => {
             <ParticipantChip key={alias} alias={alias} />
           ))}
           <Typography sx={{ alignSelf: 'center', fontSize: '0.8rem', color: 'text.secondary' }}>
-            — mũi tên liền là lời gọi đi, mũi tên đứt/rẽ trái là kết quả trả về
+            mũi tên liền là lời gọi đi, mũi tên đứt/rẽ trái là kết quả trả về
           </Typography>
         </Box>
       )}
@@ -533,8 +533,8 @@ const ProcessDiagramFallbackView = ({ diagram }: { diagram: string }) => {
               <Typography sx={{ flex: 1, minWidth: 0, fontSize: '0.88rem', lineHeight: 1.55, overflowWrap: 'anywhere' }}>
                 {methodMatch ? (
                   <>
-                    {/* VI: Nhãn method dùng span inline thay Chip (Chip render div — div trong Typography/p gây lỗi hydration).
-                        EN: Method label is an inline span instead of Chip (Chip renders a div — div inside Typography/p breaks hydration). */}
+                    {/* VI: Nhãn method dùng span inline thay Chip (Chip render div, div trong Typography/p gây lỗi hydration).
+                        EN: Method label is an inline span instead of Chip (Chip renders a div, div inside Typography/p breaks hydration). */}
                     <Box
                       component='span'
                       sx={{
@@ -721,8 +721,8 @@ const TaiLieu = () => {
         ...(fn.fields ?? []).flatMap(f => [f.name, f.detail]),
         ...fn.steps.flatMap(s => [s.title, s.detail]),
 
-        // VI: Khối chi tiết kỹ thuật (Phần A) cũng nằm trong từ khoá tìm kiếm — gõ tên endpoint/file là tìm thấy chức năng.
-        // EN: The Part-A technical block is searchable too — typing an endpoint or file name finds the function.
+        // VI: Khối chi tiết kỹ thuật (Phần A) cũng nằm trong từ khoá tìm kiếm, gõ tên endpoint/file là tìm thấy chức năng.
+        // EN: The Part-A technical block is searchable too, typing an endpoint or file name finds the function.
         ...(tech?.screens ?? []),
         tech?.wireframe ?? '',
         ...(tech?.processDiagrams ?? []),
@@ -741,9 +741,9 @@ const TaiLieu = () => {
   const visibleCodes = useMemo(() => new Set(visibleFunctions.map(fn => fn.code)), [visibleFunctions])
 
   // VI: Trang tài liệu nằm ngoài dashboard layout nên HistoryPanelSplit (nơi gắn tiêu đề tab cho các trang
-  //     chức năng) không mount — tự đặt document.title tại đây theo cùng chuẩn "Txuyen - <tên trang>".
+  //     chức năng) không mount, tự đặt document.title tại đây theo cùng chuẩn "Txuyen - <tên trang>".
   // EN: This page lives outside the dashboard layout, so HistoryPanelSplit (which sets tab titles for the
-  //     functional pages) never mounts — set document.title here following the same "Txuyen - <page>" standard.
+  //     functional pages) never mounts, set document.title here following the same "Txuyen - <page>" standard.
   useEffect(() => {
     const label = getDocumentTitleLabel(window.location.pathname)
 
@@ -752,13 +752,18 @@ const TaiLieu = () => {
 
   // VI: Giữ rãnh thanh cuộn cửa sổ ổn định trong phạm vi trang này: trang thấp hơn tầm nhìn (ví dụ
   //     "Bắt đầu nhanh" cao đúng bằng viewport) không có thanh cuộn cửa sổ nên toàn layout rộng hơn
-  //     15px và xê dịch sang phải so với các trang dài — đo CDP cả 54 trang: cột content 935px ở 53
+  //     15px và xê dịch sang phải so với các trang dài, đo CDP cả 54 trang: cột content 935px ở 53
   //     trang nhưng 950px ở trang đó. scrollbar-gutter: stable giữ bề ngang không đổi theo từng trang.
+  //     Dùng useLayoutEffect để set trước paint đầu tiên, tránh lúc load mà thanh cuộn xuất hiện
+  //     (content load muộn) khiến chiều rộng layout đổi 1920 → 1905 và khối canh giữa "dịch" ~7,5px.
   // EN: Keep the window scrollbar gutter stable within this page: a page shorter than the viewport
   //     (e.g. "Bắt đầu nhanh", exactly one viewport tall) has no window scrollbar, so the whole layout
-  //     widens by 15px and shifts right versus taller pages — CDP audit of all 54 pages: content column
+  //     widens by 15px and shifts right versus taller pages, CDP audit of all 54 pages: content column
   //     935px on 53 pages but 950px on that one. scrollbar-gutter: stable keeps the width constant.
-  useEffect(() => {
+  //     Use useLayoutEffect to set before the first paint, so that when the scrollbar appears
+  //     (late content load) the layout width does not change 1920 → 1905 and the centered block
+  //     shifts ~7.5px.
+  useLayoutEffect(() => {
     const root = document.documentElement
 
     root.style.setProperty('scrollbar-gutter', 'stable')
@@ -782,7 +787,7 @@ const TaiLieu = () => {
 
           return {
             id: fn.anchor,
-            label: `${fn.code} — ${fn.title}`,
+            label: fn.title,
             parent: g.title,
             parentId: `nhom-${g.codes[0].toLowerCase()}`
           }
@@ -818,14 +823,28 @@ const TaiLieu = () => {
     if (fn && !visibleCodes.has(fn.code) && visibleFunctions[0]) setActiveId(visibleFunctions[0].anchor)
   }, [searching, visibleCodes, visibleFunctions, activeId])
 
-  // VI: Panel phải — mục con đang hiển thị trong trang lớn hiện tại. Đổi trang lớn (activeId) thì các mục
+  // VI: Panel phải, mục con đang hiển thị trong trang lớn hiện tại. Đổi trang lớn (activeId) thì các mục
   //     con trong panel phải đổi theo; cuộn nội dung qua từng mục con thì mục tương ứng nổi bật trong
   //     panel phải; bấm mục con trong panel phải thì nội dung cuộn đến đúng neo của mục đó.
-  // EN: Right panel — the sub-item currently shown inside the current large page. Changing the page
+  // EN: Right panel, the sub-item currently shown inside the current large page. Changing the page
   //     (activeId) swaps the right panel's sub-items; scrolling past each sub-item highlights it in the
   //     right panel; clicking a sub-item scrolls the content to its anchor.
   const [activeSubId, setActiveSubId] = useState<string | null>(null)
+  const leftPanelRef = useRef<HTMLDivElement | null>(null)
   const rightPanelRef = useRef<HTMLDivElement | null>(null)
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+
+  // VI: Đánh dấu panel đã được đặt đúng vị trí (set true trong useLayoutEffect đo khối chung
+  //     bên dưới, khi vị trí đo của khối đã ổn định — hai lần đo ra cùng một giá trị —
+  //     tránh khi load trang panel trái/phải hiển thị ở vị trí dự phòng (dựa trên
+  //     100vw) lệch vài px rồi "dịch" sang vị trí đo chính xác).
+  // EN: Marks whether the panels have been placed at their exact position (set true in the
+  //     layout effect that measures the combined block below, once the block position has
+  //     stabilized — two consecutive measurements agree). Used to hide the panels until
+  //     then, because the sx fallback position (based on 100vw, which includes the window
+  //     scrollbar) can be off by a few px — avoids the one-time panel shift (fallback →
+  //     measured position) seen when loading the page.
+  const [panelsPlaced, setPanelsPlaced] = useState(false)
 
   // VI: Trong lúc đang cuộn tự động tới mục con vừa bấm ở panel phải thì scrollspy tạm nhường cho mục
   //     đã bấm (tránh dấu nổi bật bị các mục đi qua giữa đường giành lại, nhất là ở cuối trang ngắn
@@ -890,28 +909,115 @@ const TaiLieu = () => {
     }
   }, [activeSubItems])
 
-  // VI: Tự cuộn panel phải CHỈ khi mục con đang nổi bật nằm ngoài tầm nhìn của panel (mục đã nhìn thấy
-  //     thì giữ nguyên — tránh text panel phải xê dịch nhẹ mỗi lần cuộn content qua đầu/cuối trang).
-  //     Chỉ cuộn khung panel, không cuộn trang chính.
-  // EN: Auto-scroll the right panel ONLY when the highlighted sub-item is outside the panel's own
-  //     viewport (already-visible items stay put — no slight text shifts when scrolling the content
-  //     to the top/bottom of a page). Scrolls only the panel viewport, never the main page.
+  // VI: Panel phải KHÔNG tự cuộn theo mục nổi bật nữa (đo CDP 2026-12-28: tự cuộn khiến menu panel phải
+  //     xê dịch mỗi lần cuộn content chạm đầu/cuối trang). Scrollspy ở trên chỉ đổi dấu nổi bật; panel
+  //     phải đứng yên tại chỗ người dùng đã cuộn (nếu cần xem mục ngoài tầm nhìn thì tự cuộn panel).
+  // EN: The right panel no longer auto-scrolls to the highlighted item (CDP-measured 2026-12-28: auto-scroll
+  //     made the right-panel menu shift whenever content scrolling reached the top/bottom). The scrollspy
+  //     above only moves the highlight; the panel stays where the user scrolled it (scroll it manually
+  //     if the highlighted item is out of view).
+
+  // VI: Lăn chuột trên panel trái/phải thì cuộn TRANG chứ không cuộn panel (đo CDP 2026-12-28: cuộn lồng
+  //     khiến mục trong panel dịch trước khi trang cuộn — cuộn lên một chút từ đáy trang thì panel dịch
+  //     ngược thay vì trang dịch). Panel vẫn cuộn được bằng cách kéo thanh cuộn riêng của nó. Listener
+  //     native không passive vì wheel mặc định của React là passive không preventDefault được.
+  // EN: Mouse wheel over either panel scrolls the PAGE, not the panel (CDP-measured 2026-12-28: nested
+  //     scrolling moved panel items before the page moved — scrolling up a bit from the page bottom
+  //     shifted the panel back instead of the page). Panels remain scrollable by dragging their own
+  //     scrollbar. Native non-passive listener because React's default wheel listener is passive.
   useEffect(() => {
-    const cont = rightPanelRef.current
+    const panels = [leftPanelRef.current, rightPanelRef.current].filter(Boolean) as HTMLElement[]
 
-    if (!cont || !activeSubId) return
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaX !== 0) return
 
-    const el = cont.querySelector<HTMLElement>(`[data-subid="${activeSubId}"]`)
+      e.preventDefault()
 
-    if (!el) return
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY
 
-    const viewTop = cont.scrollTop
-    const viewBottom = viewTop + cont.clientHeight
-
-    if (el.offsetTop < viewTop || el.offsetTop + el.offsetHeight > viewBottom) {
-      cont.scrollTo({ top: Math.max(0, el.offsetTop - cont.clientHeight / 2), behavior: 'smooth' })
+      window.scrollBy(0, dy)
     }
-  }, [activeSubId])
+
+    panels.forEach(panel => panel.addEventListener('wheel', onWheel, { passive: false }))
+
+    return () => panels.forEach(panel => panel.removeEventListener('wheel', onWheel))
+  }, [])
+
+  // VI: Hai panel dùng position:fixed (trước đây sticky): lớp panel đứng yên theo cửa sổ nên không bị
+  //     trình duyệt raster lại theo vị trí cuộn phân số — đó là nguyên nhân chữ trong panel sticky bị
+  //     lệch 1px từng dòng khi animation cuộn mượt dừng ở cuối trang (phân tích video người dùng
+  //     2026-12-28 + đo CDP Chrome thật: sticky lệch ở một số mốc cuộn phân số, fixed không lệch mốc nào).
+  //     Đặt mép trái panel theo đúng mép khối chung (đo trực tiếp bằng getBoundingClientRect, cập nhật
+  //     khi đổi kích thước cửa sổ) để panel thẳng hàng khối chung ở mọi bề rộng như layout sticky cũ.
+  // EN: Both panels use position:fixed (previously sticky): the panel layer stays put relative to the
+  //     window, so the browser never re-rasterizes it at fractional scroll offsets — that re-raster was
+  //     making individual panel text lines jump 1px when a smooth-scroll animation settled at the page
+  //     bottom (video analysis 2026-12-28 + real-Chrome CDP: sticky flipped at some fractional scroll
+  //     positions, fixed at none). Panels are placed at the combined block's measured edges (updated on
+  //     resize) so they stay aligned with the block at every width, as with the old sticky layout.
+  useLayoutEffect(() => {
+    const place = () => {
+      const wrap = wrapRef.current
+
+      if (!wrap) return
+
+      const r = wrap.getBoundingClientRect()
+
+      if (leftPanelRef.current) leftPanelRef.current.style.left = `${r.left}px`
+      if (rightPanelRef.current) rightPanelRef.current.style.left = `${r.right - 350}px`
+    }
+
+    place()
+    window.addEventListener('resize', place)
+
+    // VI: Chỉ reveal panel khi vị trí đo của khối đã ổn định (hai frame liên tiếp
+    //     giữ nguyên left) — tránh panel hiển thị ở vị trí dự phòng (dựa trên
+    //     100vw, lệch vài px) rồi "dịch" sang vị trí đo chính xác.
+    // EN: Only reveal the panels once the block position has stabilized (two
+    //     consecutive frames hold the same left) — avoids the panel being shown
+    //     at the wrong fallback position (based on 100vw, off by a few px) and
+    //     then shifting to the measured position.
+    let lastLeft: number | null = null
+    let stableFrames = 0
+    let settleRaf = 0
+
+    const settle = () => {
+      let revealed = false
+      const wrap = wrapRef.current
+
+      if (wrap) {
+        const left = wrap.getBoundingClientRect().left
+
+        if (lastLeft === null || Math.abs(left - lastLeft) > 0.5) {
+          lastLeft = left
+          stableFrames = 0
+        } else {
+          stableFrames += 1
+
+          if (stableFrames >= 2) {
+            setPanelsPlaced(true)
+            revealed = true
+          }
+        }
+      }
+
+      if (!revealed) {
+        settleRaf = requestAnimationFrame(settle)
+      }
+    }
+
+    settleRaf = requestAnimationFrame(settle)
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
+
+    if (ro) ro.observe(document.documentElement)
+
+    return () => {
+      cancelAnimationFrame(settleRaf)
+      window.removeEventListener('resize', place)
+      ro?.disconnect()
+    }
+  }, [])
 
   const primary = theme.palette.primary.main
 
@@ -941,9 +1047,9 @@ const TaiLieu = () => {
   } as const
 
   // VI: Thân bài của trang tài liệu dùng cỡ lớn hơn chuẩn toàn cục (0.85rem) và màu chữ đậm hơn
-  //     (text.primary thay vì text.secondary) theo yêu cầu người dùng — chỉ áp trong trang này.
+  //     (text.primary thay vì text.secondary) theo yêu cầu người dùng, chỉ áp trong trang này.
   // EN: Docs body text uses a larger size than the global standard (0.85rem) and a darker color
-  //     (text.primary instead of text.secondary) per the user's request — scoped to this page only.
+  //     (text.primary instead of text.secondary) per the user's request, scoped to this page only.
   const bodySx = { lineHeight: 1.8, fontSize: '0.94rem', color: 'text.primary' } as const
 
   // VI: Mục con hai panel không tô đậm khi đang xem (cuộn tới) hay khi rê chuột. Đổi màu chính + gạch chân
@@ -976,13 +1082,13 @@ const TaiLieu = () => {
   //     (mục 2 điều hướng/màn hình, mục 3 giao diện/wireframe, mục 6 sơ đồ xử lý Mermaid,
   //     mục 7 bảng API, mục 8 thành phần & file chính, mục 9 kiểm chứng nhanh). Các mục nghiệp vụ
   //     còn lại của Phần A (tổng quan/cách thao tác/quy tắc/giới hạn đã có ở các khối phía trên của
-  //     bài viết). Sơ đồ Mermaid được vẽ lại bằng MUI (ProcessDiagramView) từ nguyên văn đặc tả —
+  //     bài viết). Sơ đồ Mermaid được vẽ lại bằng MUI (ProcessDiagramView) từ nguyên văn đặc tả,
   //     không thêm thư viện vẽ sơ đồ; nguyên văn vẫn xem được trong mục thu gọn dưới mỗi sơ đồ.
   // EN: The "Technical details" block following Phần A of FE_FUNCTIONAL_SPEC.md per function
   //     (section 2 navigation/screens, 3 wireframe, 6 Mermaid diagrams, 7 API table, 8 main files,
   //     9 quick check). The remaining Phần A business sections (overview/steps/rules/limits) already
   //     appear in the blocks above. Mermaid diagrams are re-rendered with MUI (ProcessDiagramView) from
-  //     the spec text — no diagram library is added; the raw text stays in a collapsed section per diagram.
+  //     the spec text, no diagram library is added; the raw text stays in a collapsed section per diagram.
   const renderTechSection = (fn: DocFunction) => {
     const tech = DOC_TECH[fn.code]
 
@@ -1080,12 +1186,12 @@ const TaiLieu = () => {
           <>
             {subHead('API sử dụng', 'api-su-dung')}
             {/* VI: Bảng API dùng tableLayout cố định theo tỷ lệ cột 27%/33%/40% (Method+Đường dẫn gộp một cột,
-                chip method nằm trên đường dẫn) để cột nào cũng có bề ngang tự nhiên theo nội dung — trước đây bốn
+                chip method nằm trên đường dẫn) để cột nào cũng có bề ngang tự nhiên theo nội dung, trước đây bốn
                 cột tự co theo nội dung và đường dẫn bị break-all ép hẹp khiến mỗi dòng kéo dọc rất dài. overflowWrap
                 anywhere chỉ bẻ các chuỗi dài không có khoảng trắng (DTO/path) khi thật sự cần, không bẻ từng ký tự
                 ở bề ngang bình thường. minWidth 640 chỉ giữ cho màn hình hẹp cuộn ngang thay vì ép cột.
                 EN: The API table uses a fixed layout at 27%/33%/40% (Method+Path merged into one column, method chip
-                above the path) so every column gets a natural width — previously four auto columns squeezed the path
+                above the path) so every column gets a natural width, previously four auto columns squeezed the path
                 with break-all, stretching each row very tall. overflowWrap anywhere only breaks long unspaced strings
                 (DTOs/paths) when genuinely needed. minWidth 640 only keeps narrow screens scrolling sideways. */}
             <Box sx={{ overflowX: 'auto', mt: 1 }}>
@@ -1160,10 +1266,7 @@ const TaiLieu = () => {
   const renderFunctionArticle = (fn: DocFunction) => (
     <Box key={fn.code} id={fn.anchor} sx={{ scrollMarginTop: { xs: 140, sm: 85 } }}>
       <Typography component='h2' className='doc-heading' sx={h2Sx}>
-        <Box component='span' sx={{ color: 'text.secondary', fontWeight: 700 }}>
-          {fn.code}
-        </Box>{' '}
-        — {fn.title}
+        {fn.title}
         <Permalink id={fn.anchor} />
       </Typography>
 
@@ -1230,7 +1333,7 @@ const TaiLieu = () => {
             <Permalink id={`${fn.anchor}-nut-theo-trang-thai`} />
           </Typography>
           <Typography sx={bodySx}>
-            Nút chỉ xuất hiện khi chứng từ đang ở trạng thái cho phép thao tác đó — vì vậy nút “biến mất” là bình
+            Nút chỉ xuất hiện khi chứng từ đang ở trạng thái cho phép thao tác đó, vì vậy nút “biến mất” là bình
             thường, không phải lỗi. Rê chuột lên nút để xem chữ đầy đủ; nút đang khoá vẫn đọc được lý do qua dòng
             chú thích hiện khi rê chuột.
           </Typography>
@@ -1265,7 +1368,7 @@ const TaiLieu = () => {
       {fn.fields && fn.fields.length > 0 && (
         <>
           <Typography component='h3' className='doc-heading' sx={h3Sx}>
-            Các trường quan trọng — sửa được hay chỉ xem
+            Các trường quan trọng, sửa được hay chỉ xem
             <Permalink id={`${fn.anchor}-cac-truong-quan-trong`} />
           </Typography>
           <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 0.5, tableLayout: 'fixed', width: '100%' }}>
@@ -1303,9 +1406,9 @@ const TaiLieu = () => {
         </>
       )}
 
-      {/* VI: Liên kết xuống — chức năng này là dữ liệu nền/đầu vào của những chức năng nào và đổi dữ liệu ở đây
+      {/* VI: Liên kết xuống, chức năng này là dữ liệu nền/đầu vào của những chức năng nào và đổi dữ liệu ở đây
           sẽ làm thay đổi gì ở các màn hình đó (thiếu mục này thì tài liệu chỉ mô tả từng chức năng đứng lẻ).
-          EN: Downstream links — which other functions consume this one as background/input data, and what
+          EN: Downstream links, which other functions consume this one as background/input data, and what
           changes there when data here changes (without this section each function reads as standalone). */}
       {fn.impacts && fn.impacts.length > 0 && (
         <>
@@ -1352,7 +1455,7 @@ const TaiLieu = () => {
       )}
 
       <Box id={`${fn.anchor}-luu-y-quy-tac`} sx={{ scrollMarginTop: { xs: 140, sm: 85 } }}>
-        <DocNote title='Lưu ý — quy tắc cần nhớ'>
+        <DocNote title='Lưu ý, quy tắc cần nhớ'>
           <Box component='ul' sx={{ m: 0, pl: 2.25 }}>
             {fn.rules.map(item => (
               <Typography component='li' key={item} variant='body2' sx={{ lineHeight: 1.7, mb: 0.5, fontSize: '0.92rem', color: 'text.primary' }}>
@@ -1377,8 +1480,8 @@ const TaiLieu = () => {
         </Box>
       )}
 
-      {/* VI: Khối chi tiết kỹ thuật theo chuẩn Phần A (điều hướng/giao diện/sơ đồ/API/file/kiểm chứng) — xem renderTechSection.
-          EN: Part-A technical block (navigation/wireframe/diagrams/API/files/quick check) — see renderTechSection. */}
+      {/* VI: Khối chi tiết kỹ thuật theo chuẩn Phần A (điều hướng/giao diện/sơ đồ/API/file/kiểm chứng), xem renderTechSection.
+          EN: Part-A technical block (navigation/wireframe/diagrams/API/files/quick check), see renderTechSection. */}
       {renderTechSection(fn)}
 
       {fn.related && fn.related.length > 0 && (
@@ -1430,7 +1533,7 @@ const TaiLieu = () => {
       {DOC_WORKFLOWS.map(w => (
         <Box key={w.anchor} sx={sidebarLinkSx(activeId === w.anchor, 1)} onClick={() => selectSection(w.anchor)}>
           <i className={w.icon} style={{ fontSize: 16 }} />
-          {w.title.replace(/^Luồng [A-Z] — /, '')}
+          {w.title.replace(/^Luồng [A-Z], /, '')}
         </Box>
       ))}
 
@@ -1475,9 +1578,6 @@ const TaiLieu = () => {
                     sx={sidebarLinkSx(activeId === fn!.anchor, 1)}
                     onClick={() => selectSection(fn!.anchor)}
                   >
-                    <Box component='span' sx={{ fontWeight: 600 }}>
-                      {fn!.code}
-                    </Box>{' '}
                     {fn!.title}
                   </Box>
                 ))}
@@ -1559,11 +1659,11 @@ const TaiLieu = () => {
           </Stack>
 
           {/* VI: Ô tìm kiếm canh phải ở cuối hàng header (justifyContent space-between trên hàng thay cho mx auto
-              canh giữa trước đây — theo yêu cầu người dùng 2026-12-19; không dùng ml auto vì margin trái 16px do
+              canh giữa trước đây, theo yêu cầu người dùng 2026-12-19; không dùng ml auto vì margin trái 16px do
               spacing của Stack áp cho phần tử con đè mất auto margin): vẫn giãn tối đa 460px như cũ nhưng mép
               phải ghim sát mép phải hàng header, thẳng hàng với mép phải của khối nội dung bên dưới.
               EN: Search box right-aligned at the end of the header row (justifyContent space-between on the row
-              instead of the previous centered mx auto — per user request on 2026-12-19; ml auto is not used
+              instead of the previous centered mx auto, per user request on 2026-12-19; ml auto is not used
               because the Stack's spacing margin-left on children overrides it): still flexes up to 460px, but its
               right edge pins to the header row's right edge, in line with the content block below. */}
           <TextField
@@ -1589,9 +1689,9 @@ const TaiLieu = () => {
           />
 
           {/* VI: Header tài liệu không còn nút In trang và nút "Mở ứng dụng ERP" (bỏ theo yêu cầu người dùng
-              2026-12-17) — liên kết tới màn hình chức năng thật trong nội dung vẫn mở ở tab mới tại chỗ từng chức năng.
+              2026-12-17), liên kết tới màn hình chức năng thật trong nội dung vẫn mở ở tab mới tại chỗ từng chức năng.
               EN: The docs header no longer carries a Print button or an "Open ERP app" button (removed at the user's
-              request on 2026-12-17) — links to the real functional screens inside the guide still open in a new tab
+              request on 2026-12-17), links to the real functional screens inside the guide still open in a new tab
               at each function section. */}
         </Stack>
         {/* Ô tìm kiếm riêng cho màn hình hẹp */}
@@ -1616,34 +1716,43 @@ const TaiLieu = () => {
       {/* VI: Panel trái (350px) + content (tối đa 980px) là MỘT khối chung bề ngang 1330px và được canh giữa
           trang như một khối duy nhất (mx auto ở container này), không phải chỉ content tự canh giữa trong cột
           của nó. Hàng header phía trên cũng dùng cùng bề ngang 1330px canh giữa để thẳng hàng với khối. (Số đo
-          từ 2026-12-19: panel trái +20px thành 350px, cột nội dung −20px thành tối đa 980px theo yêu cầu người dùng —
+          từ 2026-12-19: panel trái +20px thành 350px, cột nội dung −20px thành tối đa 980px theo yêu cầu người dùng,
           khối chung giữ nguyên 1330px.)
           EN: The left panel (350px) + content (max 980px) form ONE combined 1330px-wide block centered on the
           page as a single unit (mx auto on this container), not content centered alone inside its column. The
           header row above uses the same centered 1330px width to align with the block. (Sizes since 2026-12-19:
-          left panel +20px to 350px, content column −20px to max 980px per user request — the combined block
+          left panel +20px to 350px, content column −20px to max 980px per user request, the combined block
           stays 1330px.) */}
       <Box
+        ref={wrapRef}
         sx={{
           display: 'grid',
 
           // VI: Ba cột trên xl: panel trái 350px | nội dung linh hoạt | panel phải 350px (hai panel
-          //     bằng nhau, mỗi bên +20px từ 330px theo yêu cầu người dùng — đợt đầu +15px, đợt sau
+          //     bằng nhau, mỗi bên +20px từ 330px theo yêu cầu người dùng, đợt đầu +15px, đợt sau
           //     thêm 5px; khối chung giữ 1700px nên cột nội dung giảm đúng 10px ở đợt sau).
           //     Dưới xl panel phải ẩn (giống panel trái ẩn dưới lg) nên content hưởng trọn bề ngang
-          //     còn lại (tối đa 960px — giảm thêm 10px từ 970px) và khối chung thu đúng bằng panel trái +
+          //     còn lại (tối đa 960px, giảm thêm 10px từ 970px) và khối chung thu đúng bằng panel trái +
           //     content (1310px) thay vì 1700px để mép phải content luôn thẳng hàng ô tìm kiếm trên header.
           //     Dưới lg không còn panel nào: khối chung và content rộng 100% toàn cửa sổ (không trần 960px
           //     khóa cứng như trước).
           // EN: Three columns on xl: 350px left panel | flexible content | 350px right panel (both
-          //     panels equal, each widened 20px from 330px per user request — first +15px, then +5px
+          //     panels equal, each widened 20px from 330px per user request, first +15px, then +5px
           //     more; the combined block stays 1700px so the content column shrinks by exactly 10px
           //     in the second step). Below xl the right panel is hidden (like the left panel below lg),
-          //     so content gets the remaining width (max 960px — down another 10px from 970px) and the
+          //     so content gets the remaining width (max 960px, down another 10px from 970px) and the
           //     combined block narrows to exactly the left panel + content (1310px) instead of 1700px,
           //     keeping the content's right edge aligned with the header search box. Below lg no panel
           //     remains: the block and the content take 100% of the window (no hard 960px cap as before).
-          gridTemplateColumns: { xs: '1fr', lg: '350px minmax(0, 1fr)', xl: '350px minmax(0, 1fr) 350px' },
+          // VI: Hai panel là fixed (ngoài luồng grid) nên khối chung chỉ còn một cột content; chỗ của hai
+          //     panel được chừa bằng padding 350px bên trái từ lg và 350px bên phải từ xl — bề ngang content
+          //     và mép phải content thẳng hàng ô tìm kiếm trên header giữ nguyên như layout 3 cột cũ.
+          // EN: Both panels are fixed (out of the grid flow), so the block has a single content column;
+          //     their space is reserved by 350px padding on the left from lg and on the right from xl —
+          //     content width and its right-edge alignment with the header search box are unchanged.
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          paddingLeft: { lg: '350px' },
+          paddingRight: { xl: '350px' },
           maxWidth: { xs: 'none', lg: 1310, xl: 1700 },
           mx: 'auto',
           alignItems: 'start'
@@ -1651,19 +1760,48 @@ const TaiLieu = () => {
       >
         {/* Sidebar cây mục lục */}
         <Box
+          ref={leftPanelRef}
           sx={{
             display: { xs: 'none', lg: 'block' },
-            position: 'sticky',
+            position: 'fixed',
+            width: 350,
+            zIndex: 900,
+            bgcolor: 'background.paper',
 
-            // VI: top 65px (không phải 64px) để mốc dính trùng đúng vị trí tự nhiên của sidebar ngay dưới
-            //     header (hàng header cao 64px + viền dưới 1px) — đặt 64px khiến sidebar bị kéo lên 1px
-            //     ngay khi bắt đầu cuộn (đo CDP: top 65 ở scroll 0 → 64 khi đã cuộn).
-            // EN: top 65px (not 64px) so the sticky offset matches the sidebar's natural position right
-            //     under the header (64px header row + 1px bottom border) — 64px pulled it up 1px as soon
-            //     as scrolling started (measured via CDP: top 65 at scroll 0 → 64 once scrolled).
+            // VI: Ẩn panel cho đến khi vị trí đo của khối đã ổn định (bằng setPanelsPlaced)
+            //     — tránh panel hiển thị ở vị trí dự phòng (dựa trên 100vw, lệch vài px
+            //     khi paint trước khi JS/hydration đặt vị trí chính xác) — sau đó
+            //     hiện đúng vị trí, không "dịch chuyển một lần" khi load trang.
+            // EN: Hide the panel until the block position has stabilized (via setPanelsPlaced)
+            //     — avoids the panel being shown at the wrong fallback position (based on
+            //     100vw, off by a few px at the pre-hydration paint) — then show it at the
+            //     correct position, without the one-time shift on load.
+            visibility: panelsPlaced ? 'visible' : 'hidden',
+
+            // VI: top 65px = ngay dưới header (hàng header cao 64px + viền dưới 1px; 64px khiến panel bị
+            //     kéo lên 1px so với vị trí tự nhiên). left là giá trị dự phòng trước khi JS đo mép khối
+            //     chung đặt lại chính xác (xem useLayoutEffect ở trên); 100vw gồm cả thanh cuộn cửa sổ nên
+            //     giá trị dự phòng có thể lệch vài px trong thoáng chốc đầu trang.
+            // EN: top 65px sits right under the header (64px header row + 1px bottom border; 64px pulled
+            //     the panel up 1px from its natural spot). left is a pre-hydration fallback; JS then
+            //     measures the block edge and sets it exactly (see the layout effect above). 100vw
+            //     includes the window scrollbar, so the fallback may be a few px off briefly.
             top: 65,
+            left: { lg: 'max(0px, calc((100vw - 1310px) / 2))', xl: 'max(0px, calc((100vw - 1700px) / 2))' },
             height: 'calc(100vh - 65px)',
             overflowY: 'auto',
+
+            // VI: Giữ sẵn rãnh thanh cuộn như panel phải để bề ngang text trong panel không xê dịch khi
+            //     thanh cuộn của panel xuất hiện/biến mất (lọc tìm kiếm làm cây ngắn lại dưới chiều cao panel).
+            // EN: Reserve the scrollbar gutter like the right panel so in-panel text width does not shift
+            //     when the panel's own scrollbar appears/disappears (search filtering shortens the tree).
+            scrollbarGutter: 'stable',
+
+            // VI: Ép panel thành lớp composite cố định theo cửa sổ để trình duyệt không phải raster lại
+            //     panel theo vị trí cuộn (giữ chữ trong panel đứng yên tuyệt đối khi cuộn trang).
+            // EN: Promote the panel to a window-fixed composited layer so the browser never re-rasterizes
+            //     it for scrolling (panel text stays perfectly still while the page scrolls).
+            willChange: 'transform',
             borderRight: '1px solid',
             borderColor: 'divider',
 
@@ -1722,7 +1860,7 @@ const TaiLieu = () => {
             <DocNote title={`Kết quả tìm kiếm “${query.trim()}”`}>
               <Typography variant='body2' sx={{ lineHeight: 1.7, fontSize: '0.92rem', color: 'text.primary' }}>
                 Tìm thấy {visibleFunctions.length}/{DOC_FUNCTIONS.length} chức năng. Các mục không khớp đã được ẩn
-                khỏi nội dung và cây mục lục —{' '}
+                khỏi nội dung và cây mục lục,{' '}
                 <Box
                   component='a'
                   onClick={() => setQuery('')}
@@ -1749,7 +1887,7 @@ const TaiLieu = () => {
               return (
                 <Chip
                   key={item.id}
-                  label={workflow ? item.label.replace(/^Luồng [A-Z] — /, '') : fn ? fn.code : item.label}
+                  label={workflow ? item.label.replace(/^Luồng [A-Z], /, '') : fn ? fn.title : item.label}
                   size='small'
                   clickable
                   color={activeId === item.id ? 'primary' : 'default'}
@@ -1771,16 +1909,16 @@ const TaiLieu = () => {
               </Typography>
               <Typography sx={{ ...bodySx, fontSize: '1.06rem', mt: 1.5 }}>
                 Hệ thống hoạch định nguồn lực doanh nghiệp (ERP) Txuyen là một hệ thống quản lý hợp nhất, đưa các
-                hoạt động cốt lõi của doanh nghiệp — từ ghi nhận nghiệp vụ kinh tế, tổ chức và vận hành nhân sự,
-                tính và chi trả lương, theo dõi hàng hoá trong kho, đến mua hàng và bán hàng — về chung một mặt
-                bằng dữ liệu, gắn trực tiếp với dữ liệu thật. Trên nền tảng đó, mỗi sự việc chỉ được ghi nhận một
-                lần, đúng tại nơi phát sinh: hệ thống tự động tiếp nhận dữ liệu người dùng nhập ở từng bước nghiệp
-                vụ, tự động tính toán và xử lý theo các quy tắc nghiệp vụ của từng phân hệ — tính thuế và tổng tiền
-                trên chứng từ, giữ chỗ và cập nhật tồn kho, tính ngày công và lương, sinh bút toán kế toán, đối soát
-                công nợ — rồi tự động chuyển kết quả đã được tính sẵn và liên kết sẵn đó thành dữ liệu đầu vào cho
-                bước công việc kế tiếp của bộ phận liên quan. Nhờ vậy, người dùng không phải nhập lại dữ liệu đã có
-                ở các bước sau hay đối chiếu thủ công giữa các nguồn rời rạc: vận hành thực tế và sổ sách luôn cùng
-                nhìn vào một bộ số liệu nhất quán do hệ thống tự động duy trì.
+                hoạt động cốt lõi của doanh nghiệp, từ ghi nhận nghiệp vụ kinh tế, tổ chức và vận hành nhân sự,
+                tính và chi trả lương, theo dõi hàng hoá trong kho, đến mua hàng và bán hàng, về chung một mặt
+                bằng dữ liệu, gắn trực tiếp với dữ liệu thật. Hệ thống bao phủ các mạch nghiệp vụ lớn, nhân sự và
+                bảng lương; mua hàng, bán hàng và kho bãi; kế toán, thanh toán và đối soát; báo cáo tài chính,
+                và mang lại cho doanh nghiệp sự tiện lợi và linh hoạt: mỗi nghiệp vụ chỉ nhập một lần, hệ thống tự tính
+                và nối dữ liệu sang các bước sau, giúp giảm sai sót ngay từ khâu ghi nhận, thu đúng hạn công nợ, giữ
+                tồn kho chính xác, trả lương đúng kỳ và vẫn linh hoạt cấu hình theo quy trình riêng của từng doanh
+                nghiệp. Nhờ đó, người dùng làm việc nhanh gọn, chính xác trên một bộ số liệu nhất quán, doanh
+                nghiệp vận hành thông suốt, kiểm soát chặt chẽ và ra quyết định kịp thời, chính xác dựa trên số liệu
+                đáng tin cậy.
               </Typography>
 
               <Typography component='h2' className='doc-heading' sx={h2Sx}>
@@ -1792,16 +1930,42 @@ const TaiLieu = () => {
                 lại dữ liệu của nhau: hồ sơ nhân viên và cấu hình lương là đầu vào của bảng lương; đơn mua/bán đã
                 xác nhận tự sinh phiếu nhập/giao kho; phiếu nhập/giao đã hoàn thành làm thay đổi tồn kho; hoá đơn đã
                 ghi sổ tạo doanh thu/chi phí, công nợ và bút toán theo định khoản tự động; chứng từ thanh toán đối
-                soát (phân bổ) với hoá đơn hoặc phiếu lương để xác định chứng từ đó còn nợ hay đã hết nợ. Nhờ vậy
-                mỗi nghiệp vụ chỉ ghi nhận đúng một lần ở nơi phát sinh rồi chảy tiếp sang bước sau mà không phải
-                nhập lại số liệu: nút Tạo hoá đơn trên đơn sinh đúng một chứng từ ròng cho phần còn thiếu hoặc vượt
-                so với đã lập theo từng sản phẩm, một chứng từ thanh toán trả được nhiều hoá đơn cùng đối tác trong
-                một lần hoặc một hoá đơn/phiếu lương trả thành nhiều lần, còn tiền trả thừa chưa phân bổ được giữ
-                lại để chảy tiếp sang chứng từ sau cùng đối tác hoặc cùng nhân viên. Mọi thao tác đều được kiểm tra
-                quy tắc ngay trước khi ghi — bút toán có cân bằng không, còn đủ tồn kho tự do không, chứng từ đang
-                ở trạng thái nào, ngày chứng từ có thuộc kỳ đã khoá không, còn được nhập/giao/trả bao nhiêu — nên
-                khi một thao tác bị chặn, hệ thống luôn hiển thị lý do cụ thể ngay dưới tiêu đề trang để người dùng
-                sửa đúng điểm bị chặn thay vì phải đoán nguyên nhân.
+                soát (phân bổ) với hoá đơn hoặc phiếu lương để xác định chứng từ đó còn nợ hay đã hết nợ. Cơ chế
+                vận hành phía sau chuỗi liên kết này nhất quán ở mọi phân hệ: mỗi sự việc được ghi nhận một lần,
+                đúng tại nơi phát sinh; hệ thống tự động tiếp nhận dữ liệu người dùng nhập ở bước đó, tự động tính
+                toán và xử lý theo quy tắc nghiệp vụ của từng phân hệ, tính thuế và tổng tiền trên chứng từ, giữ
+                chỗ và cập nhật tồn kho, tính ngày công và lương, sinh bút toán kế toán, đối soát công nợ, rồi tự
+                động chuyển kết quả đã được tính sẵn và liên kết sẵn thành dữ liệu đầu vào cho bước công việc kế
+                tiếp của bộ phận liên quan. Nhờ vậy, người dùng không phải nhập lại số liệu ở các bước sau: nút
+                Tạo hoá đơn trên đơn sinh đúng một chứng từ ròng cho phần còn thiếu hoặc vượt so với đã lập theo
+                từng sản phẩm, một chứng từ thanh toán trả được nhiều hoá đơn cùng đối tác trong một lần hoặc một
+                hoá đơn/phiếu lương trả thành nhiều lần, còn tiền trả thừa chưa phân bổ được giữ lại để áp tiếp
+                vào chứng từ sau cùng đối tác hoặc cùng nhân viên. Sự linh hoạt còn nằm ở khả năng cấu hình và xử
+                lý ngoại lệ ngay trong vận hành hằng ngày: cấu trúc lương, quy tắc tính lương, lịch làm việc, loại
+                thời gian và phân bổ ngày nghỉ đều được khai báo trên giao diện thay vì cố định trong hệ thống;
+                đơn đã xác nhận vẫn sửa được số lượng, đưa về báo giá, sửa rồi xác nhận lại, và hệ thống tự tính
+                lại phiếu nhập/giao cho đúng số mới; giao hoặc nhập một phần thì phần còn thiếu được tách thành
+                phiếu chờ để làm tiếp; tồn kho được giữ chỗ theo từng phiếu giao/chuyển kho, theo dõi theo
+                lot/serial khi cần và chuyển giữa các vị trí kho nội bộ. Mọi thao tác đều được kiểm tra quy tắc ngay
+                trước khi ghi, bút toán có cân bằng không, còn đủ tồn kho tự do không, chứng từ đang ở trạng thái
+                nào, ngày chứng từ có thuộc kỳ đã khoá không, còn được nhập/giao/trả bao nhiêu, nên khi một thao
+                tác bị chặn, hệ thống luôn hiển thị lý do cụ thể ngay dưới tiêu đề trang để người dùng sửa đúng
+                điểm bị chặn thay vì phải đoán nguyên nhân.
+              </Typography>
+              <Typography sx={bodySx}>
+                Tổng hoà lại, tiện ích lớn nhất của Txuyen không nằm ở từng màn hình riêng lẻ mà ở sự liền mạch
+                giữa chúng: người dùng nhập dữ liệu một lần ở nơi phát sinh, hệ thống tự động tính toán, liên kết
+                và kiểm tra quy tắc ngay trước khi ghi, còn mọi bước sau đều đọc và dùng lại chính chứng từ đó,
+                muốn biết đã giao/nhận bao nhiêu, đã lập hoá đơn bao nhiêu, còn nợ hay còn phải trả bao nhiêu,
+                người dùng nhìn ngay trên chứng từ thay vì cộng dồn từ nhiều sổ tay, và có thể truy vết qua lại
+                giữa đơn hàng, phiếu kho, hoá đơn với chứng từ thanh toán liên quan. Hệ thống đồng thời phục vụ
+                cả vận hành hằng ngày lẫn quản trị cuối kỳ: tồn kho, công nợ, ngày công và lương được theo dõi
+                ngay trong quá trình làm việc, còn cuối kỳ có bộ báo cáo tài chính, bảng cân đối kế toán, bảng
+                cân đối thử, sổ cái chung và kết quả kinh doanh, để xem, in và đối chiếu trực tiếp với chứng từ
+                gốc; giao diện còn vận hành được bằng tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Ả Rập trên cùng
+                một hệ thống. Các mục ngay dưới đây liệt kê từng phân hệ trên menu ứng dụng kèm đầu vào, đầu ra và
+                cách các phân hệ liên kết với nhau, để người đọc hình dung trọn vẹn bức tranh trước khi đi vào
+                hướng dẫn từng chức năng.
               </Typography>
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
                 Hệ thống gồm những phân hệ nào trên menu ứng dụng
@@ -1825,8 +1989,7 @@ const TaiLieu = () => {
                       sx={{ color: 'primary.main', fontWeight: 700, cursor: 'pointer', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
                     >
                       {group.title}
-                    </Box>{' '}
-                    — {group.note} ({group.codes.join(', ')}).
+                    </Box>, {group.note}.
                   </Box>
                 ))}
               </Box>
@@ -1843,39 +2006,39 @@ const TaiLieu = () => {
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 140, sm: 85 } }}>
-                Kế toán — nơi mọi nghiệp vụ hội tụ thành tiền và sổ sách
+                Kế toán, nơi mọi nghiệp vụ hội tụ thành tiền và sổ sách
                 <Permalink id='phan-he-ke-toan' />
               </Typography>
               <Typography sx={bodySx}>
                 Menu Kế toán gồm bốn nhóm con. Nhóm <strong>Nghiệp vụ</strong> là trung tâm tiền: trang Bút toán
-                (F-04) chứa mọi chứng từ dạng bút toán — bút toán tay (chỉ lập ở sổ Chung; sổ Tiền mặt/Ngân hàng chỉ
+                chứa mọi chứng từ dạng bút toán, bút toán tay (chỉ lập ở sổ Chung; sổ Tiền mặt/Ngân hàng chỉ
                 sinh qua chứng từ thanh toán), hoá đơn bán/mua và chứng từ hoàn, bút toán lương, bút toán thanh toán
-                và bút toán chốt định giá kho — và chi tiết bút toán cũng chính là chi tiết hoá đơn (nhóm Hoá đơn
-                F-22/F-23 chỉ lọc sẵn danh sách theo loại, dùng chung màn hình chi tiết này), gồm tab sửa dòng hàng
-                khi nháp, các bảng chứng từ liên quan và dải băng trạng thái thanh toán. Chứng từ thanh toán (F-21)
+                và bút toán chốt định giá kho, và chi tiết bút toán cũng chính là chi tiết hoá đơn (nhóm Hoá đơn
+                chỉ lọc sẵn danh sách theo loại, dùng chung màn hình chi tiết này), gồm tab sửa dòng hàng
+                khi nháp, các bảng chứng từ liên quan và dải băng trạng thái thanh toán. Chứng từ thanh toán
                 thu tiền khách, chi tiền nhà cung cấp và trả lương: tạo từ hoá đơn/phiếu lương còn nợ theo hai đường
                 Lưu nháp hoặc Đăng ký và ghi sổ (ghi sổ + đối soát trong cùng một lần), trả gộp nhiều hoá đơn bằng các
                 dòng phân bổ hoặc trả một hoá đơn/phiếu lương thành nhiều lần; cột Đối soát phân biệt Đã đối soát,
-                Đối soát một phần, Đã gỡ đối soát và Chưa đối soát. Trang Đối soát (F-16) gắn tay hai dòng công nợ
+                Đối soát một phần, Đã gỡ đối soát và Chưa đối soát. Trang Đối soát gắn tay hai dòng công nợ
                 còn mở đối ứng nhau khi tiền đã về/chưa đối soát. Nhóm <strong>Cấu hình kế toán</strong> khai báo
-                một lần trước khi phát sinh: Sổ nhật ký (F-07), Hệ thống tài khoản (F-05), Hệ thống tiền tệ (F-06,
-                số thập phân do hệ thống tính từ độ làm tròn) và Hệ thống thuế (F-08). Nhóm <strong>Báo cáo</strong>{' '}
-                gồm Bảng cân đối kế toán (F-11), Bảng cân đối thử (F-12), Sổ cái chung (F-13) và Kết quả kinh doanh
-                B02 (F-14) — đều đọc số đã ghi sổ, resolve báo cáo động theo tên/handler và drill-down xuống bút toán
+                một lần trước khi phát sinh: Sổ nhật ký, Hệ thống tài khoản, Hệ thống tiền tệ (
+                số thập phân do hệ thống tính từ độ làm tròn) và Hệ thống thuế. Nhóm <strong>Báo cáo</strong>{' '}
+                gồm Bảng cân đối kế toán, Bảng cân đối thử, Sổ cái chung và Kết quả kinh doanh
+                B02, đều đọc số đã ghi sổ, resolve báo cáo động theo tên/handler và drill-down xuống bút toán
                 ở các dòng tài khoản đủ điều kiện. Đầu vào của phân hệ này đến từ đơn hàng (hoá đơn), phiếu lương
                 (bút toán lương) và kho (giá vốn/định giá lúc ghi sổ hoá đơn và bút toán chốt kỳ); đầu ra là công nợ
                 còn mở từng hoá đơn/phiếu lương và bộ sổ/báo cáo cuối kỳ.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 140, sm: 85 } }}>
-                Nhân sự — hồ sơ nhân viên và cơ cấu tổ chức
+                Nhân sự, hồ sơ nhân viên và cơ cấu tổ chức
                 <Permalink id='phan-he-nhan-su' />
               </Typography>
               <Typography sx={bodySx}>
-                Menu Nhân sự chỉ quản lý “ai làm việc ở đâu”: hồ sơ Nhân viên (F-01, bốn tab Công việc / Lương &amp;
-                Hợp đồng / Thông tin cá nhân / Chấm công &amp; Nghỉ phép — đồng thời là trang mẫu chuẩn về phân trang
-                phía máy chủ cho các trang danh mục khác), Loại nhân viên (F-33, bảng không có trạng thái đang dùng
-                nên không có xoá/lưu trữ), Vị trí công việc (F-34) và Phòng ban (F-35, cây tổ chức cha–con; hệ thống
+                Menu Nhân sự chỉ quản lý “ai làm việc ở đâu”: hồ sơ Nhân viên (bốn tab Công việc / Lương &amp;
+                Hợp đồng / Thông tin cá nhân / Chấm công &amp; Nghỉ phép, đồng thời là trang mẫu chuẩn về phân trang
+                phía máy chủ cho các trang danh mục khác), Loại nhân viên (bảng không có trạng thái đang dùng
+                nên không có xoá/lưu trữ), Vị trí công việc và Phòng ban (cây tổ chức cha–con; hệ thống
                 tự tính lại tên đầy đủ cho toàn cây sau mỗi lần lưu). Phân hệ này không sinh chứng từ tiền: nó là dữ
                 liệu nền để Bảng lương gắn nhân viên với phòng ban/vị trí/loại nhân viên (và cấu trúc lương dự phòng
                 trên hồ sơ khi phiếu cũ trỏ tới cấu trúc đã xoá). Cần có sẵn công ty/quốc gia ở dữ liệu nền để chọn
@@ -1883,48 +2046,48 @@ const TaiLieu = () => {
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 140, sm: 85 } }}>
-                Bảng lương — thời gian, nghỉ phép và tính lương
+                Bảng lương, thời gian, nghỉ phép và tính lương
                 <Permalink id='phan-he-bang-luong' />
               </Typography>
               <Typography sx={bodySx}>
                 Đây là chuỗi nhân sự–lương hoàn chỉnh, gồm năm trang nghiệp vụ hằng kỳ và năm trang cấu hình ở nhóm
-                con cuối menu. Về nghiệp vụ: Phân bổ ngày nghỉ (F-26) cấp hạn mức theo loại nghỉ (chờ duyệt →
+                con cuối menu. Về nghiệp vụ: Phân bổ ngày nghỉ cấp hạn mức theo loại nghỉ (chờ duyệt →
                 duyệt bước 1 với loại duyệt hai bậc → đã duyệt; chỉ phân bổ đã duyệt mới vào quỹ số dư); Ngày nghỉ
-                (F-25, dạng danh sách có duyệt/từ chối nhanh trên dòng) và Tổng quan ngày nghỉ (F-24, dạng lưới
-                tháng bấm ô ngày để tạo/sửa/duyệt ngay) là hai cửa vào cùng một dữ liệu đơn nghỉ — đơn mới vào thẳng
+                (dạng danh sách có duyệt/từ chối nhanh trên dòng) và Tổng quan ngày nghỉ (dạng lưới
+                tháng bấm ô ngày để tạo/sửa/duyệt ngay) là hai cửa vào cùng một dữ liệu đơn nghỉ, đơn mới vào thẳng
                 Chờ duyệt (không có trạng thái Nháp), chỉ đơn Đã duyệt mới trừ số dư, sinh dòng nghỉ theo lịch và
-                vào được phiếu lương; Chấm công (F-02) là lưới tháng theo nhân viên × ngày, bấm ô ngày mở hộp thoại
+                vào được phiếu lương; Chấm công là lưới tháng theo nhân viên × ngày, bấm ô ngày mở hộp thoại
                 sửa từng ca, và giờ thường/tăng ca trên lưới do hệ thống nền phân loại theo quy tắc thời gian ngay
-                khi đọc (không cần bấm tính lại); Phiếu lương (F-03) tính lương theo kỳ từ ngày công đã xác nhận,
+                khi đọc (không cần bấm tính lại); Phiếu lương tính lương theo kỳ từ ngày công đã xác nhận,
                 đơn nghỉ đã duyệt và cấu hình bên dưới, chi tiết chủ yếu chỉ đọc kèm vòng đời Xác nhận / Tính lại
                 (chỉ phiếu nháp) / Thanh toán / Đưa về nháp / Huỷ / Xoá, và trạng thái đã trả bao nhiêu/còn bao nhiêu
                 hiện ngay trên phiếu chứ không nằm trên bút toán lương. Về cấu hình (nhóm con Cấu hình bảng lương):
-                Loại thời gian (F-27) định nghĩa từng loại công/nghỉ là giờ làm hay vắng mặt, đơn vị ngày/giờ, tỉ lệ
-                trả lương và cách duyệt; Lịch làm việc (F-28) khai báo giờ chuẩn theo tuần/ngày; Cấu trúc lương
-                (F-29) là bộ máy tính của một nhóm nhân viên (gồm sổ lương và tập quy tắc gắn vào); Quy tắc lương
-                (F-30) là từng công thức/dòng thu nhập–khấu trừ với điều kiện, cách tính và hạch toán Nợ/Có; Nhóm quy
-                tắc lương (F-32) gom các quy tắc để cộng dồn và khai báo phụ cấp ngoài giờ. Chuỗi tiền đi tiếp sang
-                Kế toán: phiếu đã xác nhận sinh bút toán lương (SLR), tiền trả đi qua Chứng từ thanh toán (F-21) —
+                Loại thời gian định nghĩa từng loại công/nghỉ là giờ làm hay vắng mặt, đơn vị ngày/giờ, tỉ lệ
+                trả lương và cách duyệt; Lịch làm việc khai báo giờ chuẩn theo tuần/ngày; Cấu trúc lương
+                là bộ máy tính của một nhóm nhân viên (gồm sổ lương và tập quy tắc gắn vào); Quy tắc lương
+                là từng công thức/dòng thu nhập–khấu trừ với điều kiện, cách tính và hạch toán Nợ/Có; Nhóm quy
+                tắc lương gom các quy tắc để cộng dồn và khai báo phụ cấp ngoài giờ. Chuỗi tiền đi tiếp sang
+                Kế toán: phiếu đã xác nhận sinh bút toán lương (SLR), tiền trả đi qua Chứng từ thanh toán,
                 một phiếu trả được thành nhiều lần, tiền thừa chảy sang phiếu sau của cùng nhân viên qua khối dư
                 chưa phân bổ, còn đợt trả hàng loạt từ danh sách phiếu vẫn tách một chứng từ riêng cho từng dòng
                 phải trả. Đổi cấu hình lương chỉ áp dụng cho kỳ lập sau, không tự sửa phiếu đã lập.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 140, sm: 85 } }}>
-                Kho — hàng thật và vị trí của hàng trong kho
+                Kho, hàng thật và vị trí của hàng trong kho
                 <Permalink id='phan-he-kho' />
               </Typography>
               <Typography sx={bodySx}>
-                Menu Kho quản lý phần vật lý. Danh mục sản phẩm (F-09) là cây danh mục kèm cấu hình kế toán/định giá
+                Menu Kho quản lý phần vật lý. Danh mục sản phẩm là cây danh mục kèm cấu hình kế toán/định giá
                 cho cả cây (tài khoản doanh thu, chi phí, định giá tồn kho 152, sổ nhật ký kho, phương pháp giá vốn
-                và chế độ định giá định kỳ/thời gian thực — chọn sai chế độ này là nguyên nhân phổ biến nhất khiến số
-                dư 152 giữa kỳ không như kỳ vọng, xem Luồng I). Sản phẩm (F-10) khai báo từng hàng hoá/dịch vụ: giá
+                và chế độ định giá định kỳ/thời gian thực, chọn sai chế độ này là nguyên nhân phổ biến nhất khiến số
+                dư 152 giữa kỳ không như kỳ vọng, xem Luồng I). Sản phẩm khai báo từng hàng hoá/dịch vụ: giá
                 bán, giá vốn, thuế bán/mua, theo dõi tồn kho và lot/serial; số lượng hiện có/dự kiến do hệ thống tính
-                lại từ chứng từ kho thật. Ba loại phiếu kho dùng chung một sườn màn hình: Phiếu nhập kho (F-19,
-                hàng từ nhà cung cấp/ngoài vào kho — xác nhận là tăng tồn ở kho đích, có thể vào thẳng vị trí sắp xếp
-                nhờ quy tắc putaway, không giữ chỗ ở nguồn), Giao hàng (F-20, hàng từ kho ra khách — giữ chỗ ngay khi
+                lại từ chứng từ kho thật. Ba loại phiếu kho dùng chung một sườn màn hình: Phiếu nhập kho (
+                hàng từ nhà cung cấp/ngoài vào kho, xác nhận là tăng tồn ở kho đích, có thể vào thẳng vị trí sắp xếp
+                nhờ quy tắc putaway, không giữ chỗ ở nguồn), Giao hàng (hàng từ kho ra khách, giữ chỗ ngay khi
                 sinh phiếu theo tồn tự do hiện có, kể cả theo từng lot/serial, thiếu bao nhiêu sinh phiếu chờ phần
-                thiếu) và Chuyển kho nội bộ (F-37, đổi vị trí hàng giữa hai kho nội bộ — giữ chỗ ngay, xác nhận trừ
+                thiếu) và Chuyển kho nội bộ (đổi vị trí hàng giữa hai kho nội bộ, giữ chỗ ngay, xác nhận trừ
                 nguồn/cộng đích tại đúng vị trí mà không sinh bút toán, không có nút Trả hàng mà đảo chiều bằng phiếu
                 ngược chiều). Cả phiếu nhập/giao xuất phát từ đơn (xác nhận đơn là sinh phiếu chờ) lẫn phiếu tạo thủ
                 công ngoài đơn đều có trên giao diện; giao/nhận một phần sinh phiếu chờ (backorder) cho phần còn lại,
@@ -1934,39 +2097,39 @@ const TaiLieu = () => {
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 140, sm: 85 } }}>
-                Mua hàng &amp; Bán hàng — đơn hàng là gốc của mọi chuỗi nghiệp vụ
+                Mua hàng &amp; Bán hàng, đơn hàng là gốc của mọi chuỗi nghiệp vụ
                 <Permalink id='phan-he-mua-ban' />
               </Typography>
               <Typography sx={bodySx}>
-                Hai menu Mua hàng (Yêu cầu báo giá F-17) và Bán hàng (Báo giá F-18) là hai mặt đối xứng của cùng một
-                cơ chế đơn hàng. Mỗi bên đi từ bản nháp (RFQ/báo giá) qua Đã gửi — phía mua có thêm Cần phê duyệt —{' '}
+                Hai menu Mua hàng (Yêu cầu báo giá) và Bán hàng (Báo giá) là hai mặt đối xứng của cùng một
+                cơ chế đơn hàng. Mỗi bên đi từ bản nháp (RFQ/báo giá) qua Đã gửi, phía mua có thêm Cần phê duyệt,{' '}
                 tới Đơn mua/Đơn bán đã xác nhận; ngay khi xác nhận, hệ thống tự sinh phiếu nhập/giao chờ ở Kho. Dòng
                 hàng gồm sản phẩm, số lượng, đơn giá (để trống thì hệ thống lấy giá nhà cung cấp/giá chuẩn phía mua
                 hoặc giá bảng niêm yết phía bán) và thuế đúng chiều bán/mua; thuế và tổng tiền do hệ thống tính lại
                 khi lưu. Từ đơn đã xác nhận, nút Tạo hoá đơn sinh đúng một chứng từ ròng cho toàn bộ phần chênh còn
                 thiếu/thừa so với đã lập hoá đơn của cả gia đình đơn gắn kèm (theo chính sách hoá đơn của từng sản
-                phẩm: theo số đặt hay theo đã giao/đã nhận) — tổng không âm là hoá đơn, tổng âm là chứng từ hoàn có
+                phẩm: theo số đặt hay theo đã giao/đã nhận), tổng không âm là hoá đơn, tổng âm là chứng từ hoàn có
                 dãy số riêng. Đơn đã xác nhận vẫn sửa được số lượng thoải mái bằng cách Đưa về báo giá rồi Xác nhận
                 lại: hệ thống giữ nguyên lịch sử đã giao/đã nhận và đã lập hoá đơn trên từng dòng, tự tính lại phiếu
                 nhập/xuất tương ứng (phiếu bổ sung phần tăng, cắt lượng chờ thừa, phiếu trả phần vượt vật lý) và
                 nút Tạo hoá đơn trên trang đơn sẽ khép phần chênh tiền. Đầu vào nền của hai phân hệ này là đối tác
-                (khách hàng/nhà cung cấp do quản trị khai báo ở dữ liệu nền — chưa có trang danh mục đối tác riêng),
+                (khách hàng/nhà cung cấp do quản trị khai báo ở dữ liệu nền, chưa có trang danh mục đối tác riêng),
                 sản phẩm kèm thuế bán/mua và sổ nhật ký bán/mua.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 140, sm: 85 } }}>
-                Tài liệu &amp; kiểm thử — tra cứu và chạy kiểm chứng
+                Tài liệu &amp; kiểm thử, tra cứu và chạy kiểm chứng
                 <Permalink id='phan-he-tai-lieu-kiem-thu' />
               </Typography>
               <Typography sx={bodySx}>
                 Menu Tài liệu có hai mục. Hướng dẫn sử dụng là chính trang tài liệu này: mở ở tab trình duyệt mới
-                trong layout trống riêng (không dùng khung ứng dụng chung), không gọi dữ liệu nghiệp vụ — toàn bộ
-                nội dung (giới thiệu, từng chức năng F-01…F-37, các luồng A–L, thuật ngữ, sự cố, FAQ và khối Chi tiết
+                trong layout trống riêng (không dùng khung ứng dụng chung), không gọi dữ liệu nghiệp vụ, toàn bộ
+                nội dung (giới thiệu, từng chức năng, các luồng A–L, thuật ngữ, sự cố, FAQ và khối Chi tiết
                 kỹ thuật) nằm sẵn trong trang, và các liên kết “Mở chức năng” trong bài mở đúng màn hình nghiệp vụ ở
-                tab mới để vừa đọc vừa thao tác thử. Chạy kiểm thử (F-36) là công cụ vận hành nội bộ nằm trong ứng
+                tab mới để vừa đọc vừa thao tác thử. Chạy kiểm thử là công cụ vận hành nội bộ nằm trong ứng
                 dụng: bấm một nút chạy toàn bộ kiểm chứng đối chiếu hệ thống này với hệ thống tham chiếu, hoặc chạy
                 từng bước kiểm chứng riêng lẻ, rồi xem ngay kết quả đạt/không đạt kèm file log trên giao diện thay vì
-                chạy dòng lệnh — kết quả của một lần chạy lẻ chỉ chứng minh đúng lần chạy đó, không thay thế chu kỳ
+                chạy dòng lệnh, kết quả của một lần chạy lẻ chỉ chứng minh đúng lần chạy đó, không thay thế chu kỳ
                 kiểm thử trọn vẹn.
               </Typography>
 
@@ -1976,9 +2139,9 @@ const TaiLieu = () => {
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
-                  'Chứng từ tự sinh từ gốc đơn hàng, người dùng không tạo tay thay: xác nhận một đơn mua sinh phiếu nhập kho chờ (phiếu nhập không giữ chỗ, chỉ chuyển Chờ xử lý), xác nhận một đơn bán sinh phiếu giao hàng và tự giữ phần tồn tự do hiện có tại kho nguồn (giữ được một phần vẫn giao được phần đã giữ, phần thiếu đi phiếu chờ); nút Tạo hoá đơn trên đơn sinh đúng một chứng từ ròng theo số dư từng sản phẩm so với đã lập hoá đơn — thiếu thì hoá đơn bổ sung, vượt thì chứng từ hoàn, vừa thiếu vừa vượt thì một chứng từ có dấu duy nhất; trả lương hàng loạt vẫn tách một chứng từ thanh toán riêng cho từng dòng phải trả của từng phiếu. Đừng tự nhập bút toán thay cho các bước này vì sẽ làm lệch liên kết giữa đơn, kho và sổ.',
-                  'Ba lớp chứng từ tách bạch, không lớp nào làm thay việc của lớp kia: đơn hàng là gốc nhu cầu thương mại đã thoả thuận (đơn đã xác nhận vẫn sửa được số lượng thoải mái qua Đưa về báo giá rồi Xác nhận lại — hệ thống tự tính lại phiếu nhập/xuất tương ứng); phiếu nhập/giao/trả là đường duy nhất đổi tồn kho; hoá đơn chỉ ghi doanh thu/chi phí và công nợ (sửa dòng hoá đơn nháp không đổi tồn kho, riêng thuế của dòng đã có và thêm dòng sản phẩm mới bị khoá để lệch tiền luôn có đường khép ở trang đơn). Tiền thu/chi phải đối soát thật với hoá đơn hoặc phiếu lương thì mới hết nợ — thanh toán thừa chưa phân bổ chảy tiếp sang chứng từ sau cùng khách hàng/nhà cung cấp hoặc cùng nhân viên, không tự trừ ngầm.',
-                  'Sửa sai có đường riêng theo trạng thái: chứng từ nháp sửa trực tiếp ngay trên trang của nó (hoá đơn nháp sửa dòng hàng ngay ở tab “Chi tiết hoá đơn”); chứng từ đã ghi sổ phải đưa về nháp trước khi sửa số liệu nhạy cảm — riêng hoá đơn và phiếu lương, đối soát với chứng từ thanh toán bị gỡ khi về nháp (chứng từ thanh toán giữ nguyên để gắn lại bằng khối “Dư có/Dư nợ chưa phân bổ” hoặc nút Thanh toán tạo mới, không tự về Đã thanh toán/Đã trả — xem Luồng H); phiếu kho đã hoàn thành sửa bằng phiếu trả ngược, chuyển kho nội bộ đảo chiều bằng phiếu chuyển ngược chiều mới. Xoá hẳn chứng từ kế toán và phiếu lương đi qua đường Huỷ trước rồi mới Xoá; đơn hàng xoá được ở các trạng thái mở/đã huỷ theo cổng riêng của từng loại đơn; còn “xoá” ở trang danh mục thực chất là Lưu trữ ngừng dùng (giữ nguyên lịch sử, không xoá hẳn bản ghi). Mỗi trang chức năng đều có mục “Nút bấm theo trạng thái” cho biết lúc nào làm được việc gì.'
+                  'Chứng từ tự sinh từ gốc đơn hàng, người dùng không tạo tay thay: xác nhận một đơn mua sinh phiếu nhập kho chờ (phiếu nhập không giữ chỗ, chỉ chuyển Chờ xử lý), xác nhận một đơn bán sinh phiếu giao hàng và tự giữ phần tồn tự do hiện có tại kho nguồn (giữ được một phần vẫn giao được phần đã giữ, phần thiếu đi phiếu chờ); nút Tạo hoá đơn trên đơn sinh đúng một chứng từ ròng theo số dư từng sản phẩm so với đã lập hoá đơn, thiếu thì hoá đơn bổ sung, vượt thì chứng từ hoàn, vừa thiếu vừa vượt thì một chứng từ có dấu duy nhất; trả lương hàng loạt vẫn tách một chứng từ thanh toán riêng cho từng dòng phải trả của từng phiếu. Đừng tự nhập bút toán thay cho các bước này vì sẽ làm lệch liên kết giữa đơn, kho và sổ.',
+                  'Ba lớp chứng từ tách bạch, không lớp nào làm thay việc của lớp kia: đơn hàng là gốc nhu cầu thương mại đã thoả thuận (đơn đã xác nhận vẫn sửa được số lượng thoải mái qua Đưa về báo giá rồi Xác nhận lại, hệ thống tự tính lại phiếu nhập/xuất tương ứng); phiếu nhập/giao/trả là đường duy nhất đổi tồn kho; hoá đơn chỉ ghi doanh thu/chi phí và công nợ (sửa dòng hoá đơn nháp không đổi tồn kho, riêng thuế của dòng đã có và thêm dòng sản phẩm mới bị khoá để lệch tiền luôn có đường khép ở trang đơn). Tiền thu/chi phải đối soát thật với hoá đơn hoặc phiếu lương thì mới hết nợ, thanh toán thừa chưa phân bổ chảy tiếp sang chứng từ sau cùng khách hàng/nhà cung cấp hoặc cùng nhân viên, không tự trừ ngầm.',
+                  'Sửa sai có đường riêng theo trạng thái: chứng từ nháp sửa trực tiếp ngay trên trang của nó (hoá đơn nháp sửa dòng hàng ngay ở tab “Chi tiết hoá đơn”); chứng từ đã ghi sổ phải đưa về nháp trước khi sửa số liệu nhạy cảm, riêng hoá đơn và phiếu lương, đối soát với chứng từ thanh toán bị gỡ khi về nháp (chứng từ thanh toán giữ nguyên để gắn lại bằng khối “Dư có/Dư nợ chưa phân bổ” hoặc nút Thanh toán tạo mới, không tự về Đã thanh toán/Đã trả, xem Luồng H); phiếu kho đã hoàn thành sửa bằng phiếu trả ngược, chuyển kho nội bộ đảo chiều bằng phiếu chuyển ngược chiều mới. Xoá hẳn chứng từ kế toán và phiếu lương đi qua đường Huỷ trước rồi mới Xoá; đơn hàng xoá được ở các trạng thái mở/đã huỷ theo cổng riêng của từng loại đơn; còn “xoá” ở trang danh mục thực chất là Lưu trữ ngừng dùng (giữ nguyên lịch sử, không xoá hẳn bản ghi). Mỗi trang chức năng đều có mục “Nút bấm theo trạng thái” cho biết lúc nào làm được việc gì.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
@@ -1990,12 +2153,12 @@ const TaiLieu = () => {
                   EN: The old document-structure paragraph + group list moved into the "Hệ thống gồm
                   những phân hệ nào" and "Cách dùng tài liệu này" sections above/below on this page. */}
 
-              {/* VI: Bản đồ hệ thống trực quan — chuỗi giá trị từ dữ liệu nền tới sổ sách, hai nhánh
+              {/* VI: Bản đồ hệ thống trực quan, chuỗi giá trị từ dữ liệu nền tới sổ sách, hai nhánh
                   mua–bán–kho và nhân sự–lương hội tụ ở chứng từ tiền (dữ liệu SYSTEM_MAP trong docsData).
-                  EN: Visual system map — the value chain from foundation data to books, with the
+                  EN: Visual system map, the value chain from foundation data to books, with the
                   purchase–sales–warehouse and HR–payroll branches converging at payment documents. */}
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Bản đồ hệ thống — một nghiệp vụ chảy qua các phân hệ như thế nào
+                Bản đồ hệ thống, một nghiệp vụ chảy qua các phân hệ như thế nào
                 <Permalink id='ban-do-he-thong' />
               </Typography>
               <Typography sx={bodySx}>
@@ -2019,10 +2182,10 @@ const TaiLieu = () => {
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
                   'Thuế và tổng tiền của đơn/hoá đơn: hệ thống áp vị thế thuế theo đối tác rồi tính lại thuế, tổng trước thuế và tổng thanh toán mỗi lần lưu form hay lưu dòng hoá đơn, đồng thời co giãn theo dòng công nợ kỳ hạn trên hoá đơn. Số FE hiện khi đang sửa là dự kiến; số chính thức luôn là số hệ thống trả về sau khi lưu.',
-                  'Lưới hoá đơn của một đơn (ô “Đã lập hoá đơn” trên trang đơn): hệ thống cộng có dấu lượng thật trên mọi hoá đơn còn hiệu lực trong cả gia đình đơn gắn kèm — hoá đơn thường cộng lượng như đã lưu, chứng từ hoàn phủ định lượng đã lưu, chứng từ đã huỷ không tính — rồi hiện thành phép cộng theo từng chứng từ. Ô tô cam và nút Tạo hoá đơn hiện đúng khi tổng ròng này lệch tổng số đặt của gia đình ở bất kỳ chiều nào; khi bấm nút, hệ thống sửa lại bộ đếm đã lưu từ lưới thật trước rồi mới tính số dư theo chính sách từng sản phẩm, nên mỗi lần bấm luôn sinh đúng một chứng từ ròng cân bằng (kể cả ca vừa thiếu vừa thừa), không sinh thừa/thiếu vì số lưu cũ.',
-                  'Tồn kho và giữ chỗ: số lượng tồn chỉ đổi khi phiếu nhập/giao/chuyển được xác nhận — hoá đơn không bao giờ tự cộng/trừ tồn. Phiếu giao và phiếu chuyển nội bộ giữ chỗ ngay khi sinh phiếu theo tồn tự do hiện có tại đúng kho nguồn (tồn tự do = tồn thật trừ phần các phiếu mở trước đã giữ; hàng có lot/serial giữ theo từng lot cũ nhất), giao một phần vẫn phiếu “đã giữ một phần” kèm phiếu chờ phần thiếu, và hệ thống tự giữ tiếp cho các phiếu mở khi hàng mới về kho; hai phiên cùng giữ/giao một quant được khoá chống giữ chồng.',
-                  'Công nợ và đối soát: số còn nợ của hoá đơn và số còn phải trả của phiếu lương đều suy tại thời điểm đọc từ số dư dòng trừ các đối soát còn sống, không tin vào cờ trạng thái đã lưu. Tiền chỉ thành “đã thanh toán/đã trả” khi đối soát thật đã gắn vào đúng dòng công nợ đó (qua đăng ký thanh toán, khối dư chưa phân bổ bấm Thêm, hoặc Đối soát tay) — chứng từ thanh toán đã ghi sổ mà chưa đối soát thì nợ vẫn nguyên. Thanh toán gộp áp đúng số phân bổ từng hoá đơn; phần thừa nằm lại trên dòng công nợ của chứng từ thanh toán và hiện ở khối dư chưa phân bổ của chứng từ sau cùng đối tác (hoá đơn) hoặc cùng nhân viên (phiếu lương) để áp tiếp, không tự trừ ngầm.',
-                  'Định giá tồn kho: chế độ nằm ở Danh mục sản phẩm — nhánh “theo thời gian thực” ghi hoá đơn mua vào tài khoản tồn kho (152) và sinh cặp giá vốn khi ghi sổ hoá đơn bán, nhánh “định kỳ cuối kỳ” không ghi 152/COGS giữa kỳ mà ghi chi phí, nên 152 giữa kỳ thấp hơn tồn thật là bình thường chứ không phải sai sổ. Cuối kỳ, quản trị chạy chốt định giá qua đường hệ thống nền (chạy thử xem chênh từng tài khoản rồi chạy thật; chưa có nút trên giao diện) để đưa phần định kỳ về đúng tồn thật trong một bút toán chốt kiểm tra được ở trang Bút toán — xem Luồng I.',
+                  'Lưới hoá đơn của một đơn (ô “Đã lập hoá đơn” trên trang đơn): hệ thống cộng có dấu lượng thật trên mọi hoá đơn còn hiệu lực trong cả gia đình đơn gắn kèm, hoá đơn thường cộng lượng như đã lưu, chứng từ hoàn phủ định lượng đã lưu, chứng từ đã huỷ không tính, rồi hiện thành phép cộng theo từng chứng từ. Ô tô cam và nút Tạo hoá đơn hiện đúng khi tổng ròng này lệch tổng số đặt của gia đình ở bất kỳ chiều nào; khi bấm nút, hệ thống sửa lại bộ đếm đã lưu từ lưới thật trước rồi mới tính số dư theo chính sách từng sản phẩm, nên mỗi lần bấm luôn sinh đúng một chứng từ ròng cân bằng (kể cả ca vừa thiếu vừa thừa), không sinh thừa/thiếu vì số lưu cũ.',
+                  'Tồn kho và giữ chỗ: số lượng tồn chỉ đổi khi phiếu nhập/giao/chuyển được xác nhận, hoá đơn không bao giờ tự cộng/trừ tồn. Phiếu giao và phiếu chuyển nội bộ giữ chỗ ngay khi sinh phiếu theo tồn tự do hiện có tại đúng kho nguồn (tồn tự do = tồn thật trừ phần các phiếu mở trước đã giữ; hàng có lot/serial giữ theo từng lot cũ nhất), giao một phần vẫn phiếu “đã giữ một phần” kèm phiếu chờ phần thiếu, và hệ thống tự giữ tiếp cho các phiếu mở khi hàng mới về kho; hai phiên cùng giữ/giao một quant được khoá chống giữ chồng.',
+                  'Công nợ và đối soát: số còn nợ của hoá đơn và số còn phải trả của phiếu lương đều suy tại thời điểm đọc từ số dư dòng trừ các đối soát còn sống, không tin vào cờ trạng thái đã lưu. Tiền chỉ thành “đã thanh toán/đã trả” khi đối soát thật đã gắn vào đúng dòng công nợ đó (qua đăng ký thanh toán, khối dư chưa phân bổ bấm Thêm, hoặc Đối soát tay), chứng từ thanh toán đã ghi sổ mà chưa đối soát thì nợ vẫn nguyên. Thanh toán gộp áp đúng số phân bổ từng hoá đơn; phần thừa nằm lại trên dòng công nợ của chứng từ thanh toán và hiện ở khối dư chưa phân bổ của chứng từ sau cùng đối tác (hoá đơn) hoặc cùng nhân viên (phiếu lương) để áp tiếp, không tự trừ ngầm.',
+                  'Định giá tồn kho: chế độ nằm ở Danh mục sản phẩm, nhánh “theo thời gian thực” ghi hoá đơn mua vào tài khoản tồn kho (152) và sinh cặp giá vốn khi ghi sổ hoá đơn bán, nhánh “định kỳ cuối kỳ” không ghi 152/COGS giữa kỳ mà ghi chi phí, nên 152 giữa kỳ thấp hơn tồn thật là bình thường chứ không phải sai sổ. Cuối kỳ, quản trị chạy chốt định giá qua đường hệ thống nền (chạy thử xem chênh từng tài khoản rồi chạy thật; chưa có nút trên giao diện) để đưa phần định kỳ về đúng tồn thật trong một bút toán chốt kiểm tra được ở trang Bút toán, xem Luồng I.',
                   'Ngày công và lương: giờ chuẩn kỳ vọng suy từ lịch làm việc trừ ngày nghỉ đã duyệt/ngày lễ; giờ thường và tăng ca do hệ thống nền phân loại theo quy tắc thời gian ngay khi đọc lưới chấm công (ca gắn loại tăng ca tường minh tính toàn bộ là tăng ca; còn lại ưu tiên đoạn tăng ca đã vật chất hoá, thiếu thì tính phần vượt giờ chuẩn), trong đó đoạn nằm trong cửa sổ giờ (ví dụ ca đêm) được hiện riêng chứ không cộng vào tổng tăng ca. Chỉ đơn nghỉ đã duyệt mới vào phiếu lương; dòng lương sinh theo thứ tự quy tắc trong cấu trúc và cộng dồn qua nhóm quy tắc; phần đã trả của phiếu suy từ đối soát còn sống trên các dòng phải trả 334*, riêng đối soát nội bộ trong cùng bút toán lương (khấu trừ) không tính là đã trả bằng tiền.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
@@ -2067,10 +2230,10 @@ const TaiLieu = () => {
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
-                  'Đơn bán/mua: Báo giá/RFQ nháp → Đã gửi → (Cần phê duyệt ở phía mua) → Đã xác nhận; huỷ/đặt lại/Xoá theo trạng thái. Đơn đã xác nhận muốn đổi số lượng thì Đưa về báo giá → sửa từng dòng (dòng đã có lịch sử giao/nhận/hoá đơn không đổi được sản phẩm và không xoá hẳn được — đặt lượng về 0; dòng sạch chứng từ liên kết thì xoá hẳn được) → Xác nhận lại để hệ thống tính lại phiếu kho. Huỷ đơn bị chặn khi đã giao/nhập thực hoặc hoá đơn liên kết đã có thanh toán/đối soát.',
+                  'Đơn bán/mua: Báo giá/RFQ nháp → Đã gửi → (Cần phê duyệt ở phía mua) → Đã xác nhận; huỷ/đặt lại/Xoá theo trạng thái. Đơn đã xác nhận muốn đổi số lượng thì Đưa về báo giá → sửa từng dòng (dòng đã có lịch sử giao/nhận/hoá đơn không đổi được sản phẩm và không xoá hẳn được, đặt lượng về 0; dòng sạch chứng từ liên kết thì xoá hẳn được) → Xác nhận lại để hệ thống tính lại phiếu kho. Huỷ đơn bị chặn khi đã giao/nhập thực hoặc hoá đơn liên kết đã có thanh toán/đối soát.',
                   'Phiếu nhập/giao/chuyển kho: phiếu còn mở sửa được số thực nhập/giao/chuyển (phiếu giao/chuyển mặc định theo số đã giữ chỗ) rồi Xác nhận; làm một phần sinh phiếu chờ phần thiếu. Phiếu đã Hoàn thành không sửa trực tiếp: sửa sai bằng phiếu trả ngược, riêng chuyển nội bộ đảo chiều bằng phiếu chuyển ngược chiều mới. Huỷ phiếu mở sẽ nhả giữ chỗ và hệ thống giữ tiếp cho phiếu mở khác.',
-                  'Hoá đơn và bút toán: Nháp → Đã ghi sổ ⇄ Đưa về nháp; Nháp → Đã huỷ → Xoá. Hoá đơn nháp sửa được dòng hàng (số lượng/đơn giá/diễn giải, xoá dòng) nhưng thuế của dòng đã có bị khoá và hoá đơn đã có dòng không thêm tay được dòng hàng mới — hàng mới phải thêm trên đơn gốc rồi xác nhận lại. Riêng hoá đơn đã ghi sổ, đưa về nháp sẽ gỡ đối soát với chứng từ thanh toán (chứng từ thanh toán giữ nguyên để gắn lại), ghi sổ lại không tự về Đã thanh toán. Bút toán tay chỉ lập ở sổ Chung; muốn có bút toán tiền mặt/ngân hàng thì tạo chứng từ thanh toán.',
-                  'Chứng từ thanh toán: Nháp → Đã ghi sổ (trạng thái đồng bộ theo vòng đời bút toán thanh toán gắn kèm khi thao tác ở trang Bút toán) → Đã huỷ. Đã ghi sổ nhưng bị gỡ hết đối soát thì hiện “Đã gỡ đối soát” và xoá được kèm bút toán; còn đối soát sống thì không xoá được. Tiền về chưa đối soát không tự hết nợ — gắn lại bằng khối dư chưa phân bổ trên hoá đơn/phiếu lương hoặc màn Đối soát tay.',
+                  'Hoá đơn và bút toán: Nháp → Đã ghi sổ ⇄ Đưa về nháp; Nháp → Đã huỷ → Xoá. Hoá đơn nháp sửa được dòng hàng (số lượng/đơn giá/diễn giải, xoá dòng) nhưng thuế của dòng đã có bị khoá và hoá đơn đã có dòng không thêm tay được dòng hàng mới, hàng mới phải thêm trên đơn gốc rồi xác nhận lại. Riêng hoá đơn đã ghi sổ, đưa về nháp sẽ gỡ đối soát với chứng từ thanh toán (chứng từ thanh toán giữ nguyên để gắn lại), ghi sổ lại không tự về Đã thanh toán. Bút toán tay chỉ lập ở sổ Chung; muốn có bút toán tiền mặt/ngân hàng thì tạo chứng từ thanh toán.',
+                  'Chứng từ thanh toán: Nháp → Đã ghi sổ (trạng thái đồng bộ theo vòng đời bút toán thanh toán gắn kèm khi thao tác ở trang Bút toán) → Đã huỷ. Đã ghi sổ nhưng bị gỡ hết đối soát thì hiện “Đã gỡ đối soát” và xoá được kèm bút toán; còn đối soát sống thì không xoá được. Tiền về chưa đối soát không tự hết nợ, gắn lại bằng khối dư chưa phân bổ trên hoá đơn/phiếu lương hoặc màn Đối soát tay.',
                   'Phiếu lương: Nháp → Đã xác nhận → Đã trả (chỉ lật Đã trả khi đối soát đủ phần phải trả, không do bấm Xác nhận suy từ tiền cũ); trả một phần vẫn giữ Đã xác nhận với số đã trả/còn lại hiện trên phiếu. Đưa về nháp gỡ đối soát với chứng từ thanh toán liên quan (giữ chứng từ); Huỷ chỉ từ Nháp, Xoá chỉ từ Đã huỷ; phiếu nháp có nút Tính lại để tính lại khi nguồn chấm công/nghỉ/quy tắc đã đổi, phiếu đã xác nhận muốn đổi số thì sửa nguồn rồi lập kỳ mới theo quy trình ở bài Phiếu lương.',
                   'Đơn nghỉ và phân bổ nghỉ: tạo mới vào thẳng Chờ duyệt (không có Nháp) → duyệt bước 1 nếu là loại duyệt hai bậc → Đã duyệt / Từ chối / Đã huỷ. Sửa đơn đưa đơn về Chờ duyệt; duyệt kiểm tra số dư còn lại (loại cho phép âm thì âm không thấp hơn Âm tối đa và vẫn phải có phân bổ đã duyệt). Chỉ Đã duyệt mới trừ quỹ nghỉ, sinh dòng nghỉ theo lịch và vào phiếu lương.',
                   'Danh mục nền (tài khoản, thuế, sổ, sản phẩm, nhân viên, cấu trúc/quy tắc lương…): sửa trực tiếp trên form rồi Lưu; “xoá” là Lưu trữ ngừng dùng (bản ghi còn giữ lịch sử, tắt công tắc Đang sử dụng/Hiển thị đã lưu trữ để lọc), ngoại trừ Loại nhân viên và Danh mục sản phẩm không có lưu trữ/xoá trên giao diện.'
@@ -2082,12 +2245,12 @@ const TaiLieu = () => {
               </Box>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Hệ thống chưa có gì trên giao diện — đọc trước khi kết luận thiếu tính năng
+                Hệ thống chưa có gì trên giao diện, đọc trước khi kết luận thiếu tính năng
                 <Permalink id='chua-co-tren-giao-dien' />
               </Typography>
               <Typography sx={bodySx}>
                 Hệ thống nền phía máy chủ có một số nghiệp vụ/cấu hình mà giao diện người dùng chưa có màn hình riêng.
-                Thấy thiếu nút ở các mảng sau là đúng phạm vi hiện tại, không có nghĩa dữ liệu sai — chi tiết từng mục
+                Thấy thiếu nút ở các mảng sau là đúng phạm vi hiện tại, không có nghĩa dữ liệu sai, chi tiết từng mục
                 nằm ở trang Phạm vi hệ thống (liên kết ngay dưới mục này):
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
@@ -2132,7 +2295,7 @@ const TaiLieu = () => {
                 cùng (tiếng Anh mặc định; chọn được thêm Tiếng Việt, Tiếng Pháp, Tiếng Ảrập) áp dụng cho menu và phần
                 lớn nhãn/nút; dữ liệu nghiệp vụ từ chứng từ, mã trạng thái dạng chữ thường ở danh sách và chính trang
                 tài liệu này vẫn giữ nguyên như trong chứng từ/gốc. Panel “Lịch sử trên trang” ở bên phải các màn hình
-                nghiệp vụ mặc định đóng và hiện không tự ghi thêm thao tác mới — mở tay chỉ để xem lại các sự kiện cũ
+                nghiệp vụ mặc định đóng và hiện không tự ghi thêm thao tác mới, mở tay chỉ để xem lại các sự kiện cũ
                 còn trong phiên trình duyệt.
               </Typography>
 
@@ -2165,7 +2328,7 @@ const TaiLieu = () => {
                 toán (sổ nhật ký, hệ thống tài khoản, tiền tệ, thuế), danh mục và sản phẩm, cơ cấu tổ chức và hồ
                 sơ nhân viên, rồi cấu hình bảng lương (loại thời gian, lịch làm việc, cấu trúc và quy tắc lương).
                 Bỏ qua bước nền là nguyên nhân phổ biến nhất của lỗi “không có dữ liệu để chọn” trên các form sau
-                này. Thứ tự thiết lập chi tiết từng bước nằm ở trang Bắt đầu nhanh — bấm để mở:{' '}
+                này. Thứ tự thiết lập chi tiết từng bước nằm ở trang Bắt đầu nhanh, bấm để mở:{' '}
                 <Box
                   component='a'
                   onClick={() => selectSection('bat-dau-nhanh')}
@@ -2180,7 +2343,7 @@ const TaiLieu = () => {
                   'Hàng hoá và kho: danh mục sản phẩm với cấu hình tài khoản và chế độ định giá theo danh mục, từng sản phẩm kèm thuế bán/mua và giá (bán/vốn) tuỳ nhu cầu, cùng kho/vị trí kho nội bộ. Muốn dùng Chuyển kho nội bộ cần tối thiểu hai vị trí nội bộ khác nhau; muốn phiếu giao giữ đủ ngay khi xác nhận đơn thì tồn tại kho nguồn phải có sẵn, tồn ở bin con không bù được cho phiếu lấy hàng từ kho cha.',
                   'Đối tác và đơn hàng: khách hàng/nhà cung cấp phải đã có trong dữ liệu nền do quản trị khai báo (chưa có trang danh mục đối tác cho người dùng cuối) thì đơn mới chọn được; đồng thời đảm bảo sản phẩm có thuế đúng chiều và sổ bán/mua sẵn sàng thì hoá đơn lập từ đơn mới ghi sổ được ngay.',
                   'Nhân sự và lương: cơ cấu phòng ban/vị trí/loại nhân viên, hồ sơ nhân viên đã gắn các thông tin đó, rồi mới cấu hình lương theo thứ tự Loại thời gian → Lịch làm việc → Nhóm quy tắc lương → Quy tắc lương → Cấu trúc lương (kèm sổ lương); muốn cho nhân viên nghỉ hưởng hạn mức thì tạo và duyệt phân bổ trước khi duyệt đơn nghỉ, còn phiếu lương kỳ đầu cần thêm chấm công đã xác nhận và đơn nghỉ đã duyệt của kỳ.',
-                  'Vận hành: nếu một màn hình báo lỗi tải dữ liệu ngay sau khi hệ thống vừa được cập nhật nghiệp vụ, nguyên nhân thường là hệ thống nền chưa được quản trị khởi động lại bản mới — ghi lại tên trang và nội dung lỗi rồi liên hệ quản trị, đừng tự sửa dữ liệu vòng vo trên giao diện.'
+                  'Vận hành: nếu một màn hình báo lỗi tải dữ liệu ngay sau khi hệ thống vừa được cập nhật nghiệp vụ, nguyên nhân thường là hệ thống nền chưa được quản trị khởi động lại bản mới, ghi lại tên trang và nội dung lỗi rồi liên hệ quản trị, đừng tự sửa dữ liệu vòng vo trên giao diện.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
@@ -2205,7 +2368,7 @@ const TaiLieu = () => {
                 {SETUP_STEPS.map(step => (
                   <Box component='li' key={step.title} sx={{ ...bodySx, pl: 0.75, mb: 1.1, '&::marker': { fontWeight: 700, color: 'text.primary' } }}>
                     <Box component='span' sx={{ fontWeight: 700, color: 'text.primary' }}>
-                      {step.title.replace(/^Bước \d+ — /, '')}.
+                      {step.title.replace(/^Bước \d+, /, '')}.
                     </Box>{' '}
                     {step.detail}
                   </Box>
@@ -2231,8 +2394,8 @@ const TaiLieu = () => {
                   'Thanh công cụ luôn theo thứ tự: nút Tải lại → nút Tạo mới (ở các trang có tạo mới) → ô tìm kiếm → bộ lọc phụ (trạng thái, ngày…). Gõ tìm kiếm, hệ thống chờ một nhịp ngắn rồi mới tìm theo từ khoá mới nhất và đưa về trang đầu.',
                   'Chuyển trang diễn ra mượt mà: dữ liệu cũ mờ đi kèm vạch tiến trình nhỏ trong lúc tải trang mới. STT đếm liên tục qua các trang (trang 2 bắt đầu từ số tiếp theo), không phải mã của bản ghi. Cỡ trang thường là 20 dòng; Nhân viên 3 dòng/trang; Phiếu lương 3 phiếu mỗi trang trên tối đa 100 phiếu mới nhất (ngoại lệ riêng của trang này); Đối soát không phân trang mà tải tối đa 200 dòng còn mở mỗi lần. Nếu xoá/lưu trữ hết dòng cuối của một trang, hệ thống tự lùi về trang hợp lệ cuối cùng thay vì để bảng trống.',
                   'Bấm vào một dòng của bảng để mở chi tiết; sửa xong bấm Lưu (icon đĩa mềm ở đầu trang chi tiết). Ở các trang danh mục có công tắc “Hiển thị đã lưu trữ”: tắt là chỉ hiện bản ghi đang dùng, bật là hiện cả bản ghi đã ngừng dùng. Thùng rác ở trang danh mục là lưu trữ (ngưng dùng, giữ lịch sử), không phải xoá hẳn.',
-                  'Cột Trạng thái ở danh sách là một khối nhỏ ôm sát chữ canh giữa cột, hiện đúng chữ hệ thống cấp cho dòng đó nhưng đã ép về chữ thường (ví dụ draft, posted, purchase, done) — ở trang danh mục nó hiện true (đang dùng) hoặc false (đã lưu trữ). Đây là mã ngắn gọn, không phải câu tiếng Việt; bảng dịch ở mục ngay dưới giúp đọc nhanh. Ở trang chi tiết, cùng trạng thái được trình bày bằng thanh nhiều đoạn tiếng Việt dễ đọc hơn (ví dụ Nháp → Đã ghi sổ → Đã huỷ). Riêng trang Hoá đơn có thêm cột Thanh toán đã dịch sẵn tiếng Việt — đừng nhầm hai cột này.',
-                  'Ẩn/hiện cột trên bảng: nút “Chọn cột hiển thị” (icon cột bảng) ở ô cuối hàng tiêu đề của mọi bảng danh sách/bảng dòng — bấm để tick/bỏ tick các cột muốn xem (cột khoá như STT luôn tick sẵn và không tắt được; lựa chọn chỉ có hiệu lực trong phiên trang hiện tại). Nút này canh phải sát mép phải của bảng, cách lề ngoài bằng với các nút ở header của trang. Ẩn cột chỉ ẩn hiển thị — dữ liệu cột ẩn vẫn được gửi đi khi lưu và vẫn tham gia tính toán (ví dụ cân bằng bút toán vẫn tính trên mọi cột đã ẩn).'
+                  'Cột Trạng thái ở danh sách là một khối nhỏ ôm sát chữ canh giữa cột, hiện đúng chữ hệ thống cấp cho dòng đó nhưng đã ép về chữ thường (ví dụ draft, posted, purchase, done), ở trang danh mục nó hiện true (đang dùng) hoặc false (đã lưu trữ). Đây là mã ngắn gọn, không phải câu tiếng Việt; bảng dịch ở mục ngay dưới giúp đọc nhanh. Ở trang chi tiết, cùng trạng thái được trình bày bằng thanh nhiều đoạn tiếng Việt dễ đọc hơn (ví dụ Nháp → Đã ghi sổ → Đã huỷ). Riêng trang Hoá đơn có thêm cột Thanh toán đã dịch sẵn tiếng Việt, đừng nhầm hai cột này.',
+                  'Ẩn/hiện cột trên bảng: nút “Chọn cột hiển thị” (icon cột bảng) ở ô cuối hàng tiêu đề của mọi bảng danh sách/bảng dòng, bấm để tick/bỏ tick các cột muốn xem (cột khoá như STT luôn tick sẵn và không tắt được; lựa chọn chỉ có hiệu lực trong phiên trang hiện tại). Nút này canh phải sát mép phải của bảng, cách lề ngoài bằng với các nút ở header của trang. Ẩn cột chỉ ẩn hiển thị, dữ liệu cột ẩn vẫn được gửi đi khi lưu và vẫn tham gia tính toán (ví dụ cân bằng bút toán vẫn tính trên mọi cột đã ẩn).'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, pl: 0.5, mb: 0.6 }}>
                     {item}
@@ -2241,16 +2404,16 @@ const TaiLieu = () => {
               </Box>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Cách hệ thống tính số — ai tính, trang nào cho ra kết quả
+                Cách hệ thống tính số, ai tính, trang nào cho ra kết quả
                 <Permalink id='cach-he-thong-tinh-so' />
               </Typography>
               <Box component='ul' sx={{ m: 0, pl: 3 }}>
                 {[
-                  'Giao diện chỉ trình bày và thu thập dữ liệu nhập; mọi phép tính giá trị (thuế, tổng tiền, số dư, ngày công, dòng lương…) đều do hệ thống nền tính khi lưu/ghi sổ/đọc dữ liệu. Vì vậy sửa một con số trên màn hình chi tiết (ví dụ tổng đơn hàng) thường không có tác dụng — hãy sửa dữ liệu đầu vào (số lượng, đơn giá, thuế, quy tắc…) rồi lưu lại để hệ thống tính lại.',
-                  'Chấm công (F-02) là ngoại lệ dễ hiểu nhầm: giờ thường/tăng ca trên lưới do hệ thống nền phân loại theo quy tắc thời gian ngay khi đọc dữ liệu (chạy thử để tính, không ghi lại ca), nên mở trang là thấy số đã phân loại theo từng loại công và đoạn cửa sổ giờ (ca đêm) — không cần bấm nút “tính lại” nào. Lưới cố ý không hiện giờ thiếu của ngày; xem giải thích ở bài Chấm công.',
+                  'Giao diện chỉ trình bày và thu thập dữ liệu nhập; mọi phép tính giá trị (thuế, tổng tiền, số dư, ngày công, dòng lương…) đều do hệ thống nền tính khi lưu/ghi sổ/đọc dữ liệu. Vì vậy sửa một con số trên màn hình chi tiết (ví dụ tổng đơn hàng) thường không có tác dụng, hãy sửa dữ liệu đầu vào (số lượng, đơn giá, thuế, quy tắc…) rồi lưu lại để hệ thống tính lại.',
+                  'Chấm công là ngoại lệ dễ hiểu nhầm: giờ thường/tăng ca trên lưới do hệ thống nền phân loại theo quy tắc thời gian ngay khi đọc dữ liệu (chạy thử để tính, không ghi lại ca), nên mở trang là thấy số đã phân loại theo từng loại công và đoạn cửa sổ giờ (ca đêm), không cần bấm nút “tính lại” nào. Lưới cố ý không hiện giờ thiếu của ngày; xem giải thích ở bài Chấm công.',
                   'Tiền không tự hết nợ và hàng không tự thành hoá đơn: phiếu kho xác nhận xong chỉ đổi tồn kho và cột đã nhận/đã giao trên đơn; hoá đơn phải lập riêng từ đơn (phần đã nhận/giao), và công nợ chỉ giảm khi chứng từ thanh toán đã đối soát thật với hoá đơn. Đây là nguyên tắc xuyên suốt các luồng A và B.',
-                  'Không trang nào tự sửa chứng từ ở trạng thái đã khoá: sửa sai luôn đi theo vòng đời — đưa về nháp (hoặc đặt lại/huỷ) ở chính chứng từ đó, sửa dữ liệu nguồn ở trang nền, hoặc lập chứng từ bù (phiếu trả hàng/chứng từ hoàn trả) tuỳ loại. Phiếu lương đã lập là chỉ đọc; muốn đổi kỳ lương thì sửa ở nguồn (chấm công đã xác nhận, đơn nghỉ đã duyệt, quy tắc lương) rồi lập lại phiếu của kỳ chưa trả lương.',
-                  'Khối “Chi tiết kỹ thuật” ở cuối mỗi bài dùng các từ kỹ thuật (API, envelope, payload, DTO, Mermaid, dryRun…). Đọc nhanh như sau: API là đường gọi dữ liệu giữa giao diện và hệ thống nền; envelope là cách hệ thống nền gói kết quả trả về (có khi bọc trong một lớp “data”, có khi trả thẳng mảng/danh sách — trang kỹ thuật luôn ghi rõ từng endpoint); payload là gói dữ liệu giao diện gửi đi khi lưu; dryRun là chế độ chạy thử không ghi dữ liệu; Mermaid là cú pháp vẽ sơ đồ xử lý dạng văn bản. Người dùng cuối không cần thuộc các từ này để thao tác — chỉ cần đọc các mục thao tác/quy tắc phía trên khối kỹ thuật.'
+                  'Không trang nào tự sửa chứng từ ở trạng thái đã khoá: sửa sai luôn đi theo vòng đời, đưa về nháp (hoặc đặt lại/huỷ) ở chính chứng từ đó, sửa dữ liệu nguồn ở trang nền, hoặc lập chứng từ bù (phiếu trả hàng/chứng từ hoàn trả) tuỳ loại. Phiếu lương đã lập là chỉ đọc; muốn đổi kỳ lương thì sửa ở nguồn (chấm công đã xác nhận, đơn nghỉ đã duyệt, quy tắc lương) rồi lập lại phiếu của kỳ chưa trả lương.',
+                  'Khối “Chi tiết kỹ thuật” ở cuối mỗi bài dùng các từ kỹ thuật (API, envelope, payload, DTO, Mermaid, dryRun…). Đọc nhanh như sau: API là đường gọi dữ liệu giữa giao diện và hệ thống nền; envelope là cách hệ thống nền gói kết quả trả về (có khi bọc trong một lớp “data”, có khi trả thẳng mảng/danh sách, trang kỹ thuật luôn ghi rõ từng endpoint); payload là gói dữ liệu giao diện gửi đi khi lưu; dryRun là chế độ chạy thử không ghi dữ liệu; Mermaid là cú pháp vẽ sơ đồ xử lý dạng văn bản. Người dùng cuối không cần thuộc các từ này để thao tác, chỉ cần đọc các mục thao tác/quy tắc phía trên khối kỹ thuật.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, pl: 0.5, mb: 0.6 }}>
                     {item}
@@ -2285,19 +2448,19 @@ const TaiLieu = () => {
               <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', tableLayout: 'fixed', width: '100%' }}>
                 <TableBody>
                   {[
-                    { icon: 'tabler-device-floppy', text: 'Lưu — ghi dữ liệu đang nhập (một số trang còn có Ghi sổ riêng bằng icon ổ khoá).' },
-                    { icon: 'tabler-lock', text: 'Ghi sổ — khoá chứng từ thành sổ chính thức và cấp số chứng từ.' },
-                    { icon: 'tabler-arrow-back-up', text: 'Đưa về nháp / Đặt lại — mở lại chứng từ để sửa, đối soát cũ vẫn giữ tới khi sửa số liệu nhạy cảm.' },
-                    { icon: 'tabler-ban', text: 'Huỷ — chuyển chứng từ sang đã huỷ (thường có hộp thoại xác nhận).' },
+                    { icon: 'tabler-device-floppy', text: 'Lưu, ghi dữ liệu đang nhập (một số trang còn có Ghi sổ riêng bằng icon ổ khoá).' },
+                    { icon: 'tabler-lock', text: 'Ghi sổ, khoá chứng từ thành sổ chính thức và cấp số chứng từ.' },
+                    { icon: 'tabler-arrow-back-up', text: 'Đưa về nháp / Đặt lại, mở lại chứng từ để sửa, đối soát cũ vẫn giữ tới khi sửa số liệu nhạy cảm.' },
+                    { icon: 'tabler-ban', text: 'Huỷ, chuyển chứng từ sang đã huỷ (thường có hộp thoại xác nhận).' },
                     { icon: 'tabler-trash', text: 'Xoá hẳn (chứng từ đã huỷ) hoặc Lưu trữ ngừng dùng (danh mục) tuỳ ngữ cảnh.' },
-                    { icon: 'tabler-refresh', text: 'Tải lại — tải lại dữ liệu mới nhất của trang hiện tại.' },
-                    { icon: 'tabler-send', text: 'Gửi — gửi yêu cầu báo giá/báo giá cho đối tác (chuyển sang trạng thái Đã gửi).' },
-                    { icon: 'tabler-check', text: 'Xác nhận — xác nhận đơn hàng, xác nhận phiếu kho, phê duyệt, hoặc ghi sổ chứng từ thanh toán (tuỳ trang).' },
-                    { icon: 'tabler-clock', text: 'Yêu cầu phê duyệt — chuyển đơn mua sang chờ cấp duyệt.' },
-                    { icon: 'tabler-user-check', text: 'Phê duyệt — cấp duyệt đồng ý, đơn mua được xác nhận luôn.' },
-                    { icon: 'tabler-file-invoice', text: 'Tạo hoá đơn — lập hoá đơn bán/mua từ đơn đã xác nhận.' },
-                    { icon: 'tabler-plus', text: 'Tạo mới — mở form trống để lập chứng từ/hồ sơ mới.' },
-                    { icon: 'tabler-arrow-left', text: 'Quay lại — về đúng danh sách đã mở chi tiết này.' }
+                    { icon: 'tabler-refresh', text: 'Tải lại, tải lại dữ liệu mới nhất của trang hiện tại.' },
+                    { icon: 'tabler-send', text: 'Gửi, gửi yêu cầu báo giá/báo giá cho đối tác (chuyển sang trạng thái Đã gửi).' },
+                    { icon: 'tabler-check', text: 'Xác nhận, xác nhận đơn hàng, xác nhận phiếu kho, phê duyệt, hoặc ghi sổ chứng từ thanh toán (tuỳ trang).' },
+                    { icon: 'tabler-clock', text: 'Yêu cầu phê duyệt, chuyển đơn mua sang chờ cấp duyệt.' },
+                    { icon: 'tabler-user-check', text: 'Phê duyệt, cấp duyệt đồng ý, đơn mua được xác nhận luôn.' },
+                    { icon: 'tabler-file-invoice', text: 'Tạo hoá đơn, lập hoá đơn bán/mua từ đơn đã xác nhận.' },
+                    { icon: 'tabler-plus', text: 'Tạo mới, mở form trống để lập chứng từ/hồ sơ mới.' },
+                    { icon: 'tabler-arrow-left', text: 'Quay lại, về đúng danh sách đã mở chi tiết này.' }
                   ].map(item => (
                     <TableRow key={item.icon}>
                       <TableCell sx={{ width: 64, textAlign: 'center' }}>
@@ -2312,7 +2475,7 @@ const TaiLieu = () => {
                 <Typography variant='body2' sx={{ lineHeight: 1.7, fontSize: '0.92rem', color: 'text.primary' }}>
                   Mọi nút icon đều có tooltip khi rê chuột và nhãn trợ năng tường minh. Panel “Lịch sử trên trang” ở
                   bên phải các màn hình chức năng ghi lại thao tác của bạn ngay trên trang đó trong phiên trình
-                  duyệt — kéo viền dọc để chỉnh độ rộng (240–640px), đóng/mở bằng nút ở góc phải trên cùng hàng
+                  duyệt, kéo viền dọc để chỉnh độ rộng (240–640px), đóng/mở bằng nút ở góc phải trên cùng hàng
                   tiêu đề. Nút này luôn đứng đúng một vị trí ở cả danh sách lẫn màn hình chi tiết/tạo mới khi
                   chuyển qua lại (ghim ở góc phải trên cùng, không nhảy theo cụm nút hành động). Riêng bốn trang
                   Bốn trang Báo cáo không có panel này.
@@ -2404,14 +2567,14 @@ const TaiLieu = () => {
             {activeId === 'pham-vi-he-thong' && (
               <Box id='pham-vi-he-thong' sx={{ scrollMarginTop: { xs: 140, sm: 85 } }}>
               <Typography component='h2' className='doc-heading' sx={{ ...h2Sx, mt: 0.5 }}>
-                Phạm vi hệ thống — phần chưa có trên giao diện
+                Phạm vi hệ thống, phần chưa có trên giao diện
                 <Permalink id='pham-vi-he-thong' />
               </Typography>
               <Typography sx={bodySx}>
                 Hệ thống đã có sẵn nhiều năng lực nghiệp vụ dưới đây ở tầng xử lý dữ liệu nền, nhưng giao diện
                 hiện tại chưa mở màn hình/nút riêng cho chúng để bạn tự thao tác. Khi gặp các nghiệp vụ này, hãy
                 hiểu là “chưa thao tác được trên giao diện hiện tại” chứ không phải “hệ thống không có chức
-                năng” — và đừng cố thực hiện bằng các nút khác trên màn hình (ví dụ tự nhập bút toán thay cho
+                năng”, và đừng cố thực hiện bằng các nút khác trên màn hình (ví dụ tự nhập bút toán thay cho
                 phiếu phân bổ chi phí mua hàng) vì có thể làm lệch số liệu kho/sổ. Những việc này cần quản trị
                 hệ thống xử lý hoặc chờ bổ sung màn hình.
               </Typography>
@@ -2491,13 +2654,13 @@ const TaiLieu = () => {
               <DocNote title='Cần hỗ trợ thêm?'>
                 <Typography variant='body2' sx={{ lineHeight: 1.7, fontSize: '0.92rem', color: 'text.primary' }}>
                   Chưa tìm thấy câu trả lời? Hãy ghi rõ màn hình, thao tác đã làm và dòng thông báo lỗi (nếu có) khi
-                  liên hệ bộ phận hỗ trợ — các thông tin này giúp chẩn đoán chính xác và nhanh nhất.
+                  liên hệ bộ phận hỗ trợ, các thông tin này giúp chẩn đoán chính xác và nhanh nhất.
                 </Typography>
               </DocNote>
               </Box>
             )}
 
-            {/* Footer kiểu Odoo: previous/next hai đầu — chuyển trang lớn liền trước/sau */}
+            {/* Footer kiểu Odoo: previous/next hai đầu, chuyển trang lớn liền trước/sau */}
             <Divider sx={{ mt: 7, mb: 3 }} />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent='space-between'>
               {prevItem ? (
@@ -2561,9 +2724,6 @@ const TaiLieu = () => {
                 </Box>
               )}
             </Stack>
-            <Typography variant='body2' sx={{ mt: 3.5, textAlign: 'center', fontSize: '0.88rem', color: 'text.primary' }}>
-              Txuyen ERP — Tài liệu hướng dẫn sử dụng · Mỗi trang lớn hiển thị riêng theo mục chọn ở panel trái.
-            </Typography>
           </Stack>
         </Box>
 
@@ -2573,8 +2733,23 @@ const TaiLieu = () => {
           ref={rightPanelRef}
           sx={{
             display: { xs: 'none', xl: 'block' },
-            position: 'sticky',
+            position: 'fixed',
+            width: 350,
+            zIndex: 900,
+            bgcolor: 'background.paper',
+
+            // VI: Ẩn panel cho đến khi vị trí đo của khối đã ổn định (như panel trái) — tránh
+            //     fallback dựa trên 100vw bị lệch vài px khi paint trước khi vị trí đã đặt.
+            // EN: Hide the panel until the block position has stabilized (like the left
+            //     panel) — avoids the 100vw-based fallback being off by a few px at the
+            //     pre-stabilization paint.
+            visibility: panelsPlaced ? 'visible' : 'hidden',
             top: 65,
+
+            // VI: right dự phòng trước khi JS đo mép phải khối chung đặt lại bằng left chính xác (như panel trái).
+            // EN: right is a pre-hydration fallback; JS then sets an exact left from the measured block
+            //     edge (like the left panel).
+            right: { xl: 'max(0px, calc((100vw - 1700px) / 2))' },
             height: 'calc(100vh - 65px)',
             overflowY: 'auto',
 
@@ -2583,6 +2758,10 @@ const TaiLieu = () => {
             // EN: Reserve the scrollbar gutter so in-panel text width does not shift when the scrollbar
             //     appears/disappears with each page's sub-item count.
             scrollbarGutter: 'stable',
+
+            // VI: Ép panel thành lớp composite như panel trái (xem ghi chú ở panel trái).
+            // EN: Promote the panel to a composited layer like the left panel (see the left panel comment).
+            willChange: 'transform',
             flexShrink: 0,
             borderLeft: '1px solid',
             borderColor: 'divider',
@@ -2600,7 +2779,6 @@ const TaiLieu = () => {
               {activeSubItems.map(item => (
                 <Box
                   key={item.id}
-                  data-subid={item.id}
                   sx={sidebarLinkSx(activeSubId === item.id, item.depth ?? 0)}
                   onClick={() => {
                     subClickSuppressUntilRef.current = Date.now() + 1200

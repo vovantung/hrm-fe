@@ -282,6 +282,9 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           <MenuItem href={`/${locale}/demo/tailieu`} icon={<i className='tabler-book-2' />} target='_blank'>
             {dictionary['navigation'].txuHuongDanSuDung}
           </MenuItem>
+          <MenuItem href={`/${locale}/demo/tailieu-kien-truc`} icon={<i className='tabler-sitemap' />} target='_blank'>
+            {dictionary['navigation'].txuTaiLieuKienTruc}
+          </MenuItem>
           {/* VI: Trang chạy kiểm thử nằm trong dashboard (không tab mới) để theo dõi run nền và đối chiếu
               số liệu trên các trang nghiệp vụ ngay trong ứng dụng.
               EN: The test-runs page lives inside the dashboard (no new tab) so background runs can be

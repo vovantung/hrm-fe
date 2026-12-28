@@ -441,28 +441,32 @@ const REPORT_ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = 
     'demo/bangcandoithu': 'Bảng cân đối thử',
     'demo/socai': 'Sổ cái chung',
     'demo/ketquakinhdoanh': 'Kết quả kinh doanh',
-    'demo/tailieu': 'Hướng dẫn sử dụng'
+    'demo/tailieu': 'Hướng dẫn sử dụng',
+    'demo/tailieu-kien-truc': 'Tài liệu kiến trúc'
   },
   en: {
     'demo/baocaocandoi': 'Balance Sheet',
     'demo/bangcandoithu': 'Trial Balance',
     'demo/socai': 'General Ledger',
     'demo/ketquakinhdoanh': 'Income Statement',
-    'demo/tailieu': 'User Guide'
+    'demo/tailieu': 'User Guide',
+    'demo/tailieu-kien-truc': 'Architecture Documentation'
   },
   fr: {
     'demo/baocaocandoi': 'Bilan comptable',
     'demo/bangcandoithu': 'Balance de vérification',
     'demo/socai': 'Grand livre',
     'demo/ketquakinhdoanh': "Résultat d'exploitation",
-    'demo/tailieu': 'Guide utilisateur'
+    'demo/tailieu': 'Guide utilisateur',
+    'demo/tailieu-kien-truc': 'Documentation d’architecture'
   },
   ar: {
     'demo/baocaocandoi': 'الميزانية العمومية',
     'demo/bangcandoithu': 'ميزان المراجعة',
     'demo/socai': 'دفتر الأستاذ العام',
     'demo/ketquakinhdoanh': 'قائمة الدخل',
-    'demo/tailieu': 'دليل المستخدم'
+    'demo/tailieu': 'دليل المستخدم',
+    'demo/tailieu-kien-truc': 'وثائق المعمارية'
   }
 }
 

@@ -18,7 +18,22 @@ export const metadata: Metadata = {
 //     own Odoo-docs-style header inside the view (TaiLieu.tsx); its "Open feature" links lead back to
 //     the business screens under the dashboard layout as usual.
 const TaiLieuPage = () => {
-  return <TaiLieu />
+  // VI: Style element rendered in the SSR HTML so the scrollbar-gutter reservation is applied
+  //     before the first paint. Without it, the layout width changes when the late content
+  //     load makes the scrollbar appear (1920 → 1905) and the centered block ("wrap") shifts
+  //     ~7.5px on load.
+  // EN: Render a style element in the SSR HTML so the scrollbar-gutter reservation is applied
+  //     before the first paint. Without it, the layout width changes when the late content
+  //     load makes the scrollbar appear (1920 → 1905) and the centered block ("wrap") shifts
+  //     ~7.5px on load.
+  const GutterStyle = <style>{'html { scrollbar-gutter: stable; }'}</style>
+
+  return (
+    <>
+      {GutterStyle}
+      <TaiLieu />
+    </>
+  )
 }
 
 export default TaiLieuPage

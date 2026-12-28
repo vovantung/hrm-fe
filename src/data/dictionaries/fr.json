@@ -155,6 +155,7 @@
     "txuBangLuongCauHinh": "Configuration de la paie",
     "txuTaiLieu": "Documentation",
     "txuHuongDanSuDung": "Guide utilisateur",
+    "txuTaiLieuKienTruc": "Documentation d’architecture",
     "txuChayKiemThu": "Exécution des tests"
   }
 }

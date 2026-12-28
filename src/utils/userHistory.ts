@@ -441,39 +441,35 @@ const REPORT_ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = 
     'demo/bangcandoithu': 'Bảng cân đối thử',
     'demo/socai': 'Sổ cái chung',
     'demo/ketquakinhdoanh': 'Kết quả kinh doanh',
-    'demo/tailieu': 'Hướng dẫn sử dụng',
-    'demo/tailieumoi': 'Tài liệu mới'
+    'demo/tailieu': 'Hướng dẫn sử dụng'
   },
   en: {
     'demo/baocaocandoi': 'Balance Sheet',
     'demo/bangcandoithu': 'Trial Balance',
     'demo/socai': 'General Ledger',
     'demo/ketquakinhdoanh': 'Income Statement',
-    'demo/tailieu': 'User Guide',
-    'demo/tailieumoi': 'New Documentation'
+    'demo/tailieu': 'User Guide'
   },
   fr: {
     'demo/baocaocandoi': 'Bilan comptable',
     'demo/bangcandoithu': 'Balance de vérification',
     'demo/socai': 'Grand livre',
     'demo/ketquakinhdoanh': "Résultat d'exploitation",
-    'demo/tailieu': 'Guide utilisateur',
-    'demo/tailieumoi': 'Nouvelle documentation'
+    'demo/tailieu': 'Guide utilisateur'
   },
   ar: {
     'demo/baocaocandoi': 'الميزانية العمومية',
     'demo/bangcandoithu': 'ميزان المراجعة',
     'demo/socai': 'دفتر الأستاذ العام',
     'demo/ketquakinhdoanh': 'قائمة الدخل',
-    'demo/tailieu': 'دليل المستخدم',
-    'demo/tailieumoi': 'وثائق جديدة'
+    'demo/tailieu': 'دليل المستخدم'
   }
 }
 
-// VI: Tên trang chức năng hiện tại để dựng tiêu đề tab trình duyệt ("Txuq - <tên trang>"): mọi trang trong danh
+// VI: Tên trang chức năng hiện tại để dựng tiêu đề tab trình duyệt ("Txuyen - <tên trang>"): mọi trang trong danh
 //     mục F-01…F-36 gồm cả bốn trang báo cáo và Sản phẩm; các trang con (chi tiết/tạo mới) vẫn lấy tên trang gốc.
 //     Trả null cho trang ngoài danh mục (template demo, trang chủ…) để giữ nguyên tiêu đề mặc định của layout.
-// EN: Current functional page name for building the browser-tab title ("Txuq - <page name>"): every page in the
+// EN: Current functional page name for building the browser-tab title ("Txuyen - <page name>"): every page in the
 //     F-01…F-36 catalog including the four report pages and Product; sub-pages (detail/create) still take the
 //     base page name. Returns null outside the catalog (template demos, home…) so the layout's default title stays.
 export function getDocumentTitleLabel(pathname: string | null): string | null {

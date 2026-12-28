@@ -6,7 +6,7 @@ import TaiLieu from '@/views/demo/tailieu/TaiLieu'
 
 export const metadata: Metadata = {
   title: 'Hướng dẫn sử dụng',
-  description: 'Tài liệu hướng dẫn sử dụng hệ thống hoạch định nguồn lực doanh nghiệp (ERP) Txuq'
+  description: 'Tài liệu hướng dẫn sử dụng hệ thống hoạch định nguồn lực doanh nghiệp (ERP) Txuyen'
 }
 
 // VI: Trang tài liệu nằm trong (blank-layout-pages) — dùng BlankLayout trống của template, KHÔNG dùng

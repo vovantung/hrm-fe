@@ -33,13 +33,13 @@ type LogoTextProps = {
   rainbowEffect?: number
 }
 
-// VI: Chu trình hiệu ứng cầu vồng cho chữ Txuq đầu menu trái: 6 hiệu ứng xoay vòng, mỗi hiệu ứng giữ 60 giây
+// VI: Chu trình hiệu ứng cầu vồng cho chữ Txuyen đầu menu trái: 6 hiệu ứng xoay vòng, mỗi hiệu ứng giữ 60 giây
 //     rồi chuyển tiếp (hết vòng quay lại hiệu ứng đầu): 0 = cầu vồng trượt ngang như trước; 1 = hào quang lan
 //     tỏa từ trung tâm (halo kiểu hào quang trên đầu Phật — vòng sáng nở dần từ tâm); 2 = cực quang chảy chéo;
 //     3 = xoáy conic xoay quanh tâm; 4 = hoàng hôn với dải sáng quét qua; 5 = neon đổi sắc hue-rotate. Mọi
 //     hiệu ứng chỉ đổi nền/position/size/filter của gradient tô chữ (background-clip:text) nên không xê dịch
 //     bố cục; prefers-reduced-motion tắt cả hoạt ảnh lõi lẫn chu trình chuyển hiệu ứng ở component Logo bên dưới.
-// EN: Rainbow-effect cycle for the Txuq wordmark at the top of the left menu: 6 effects rotating round, each
+// EN: Rainbow-effect cycle for the Txuyen wordmark at the top of the left menu: 6 effects rotating round, each
 //     held for 60 seconds before the next (looping back to the first): 0 = the previous horizontal rainbow
 //     slide; 1 = a halo radiating from the center (Buddha-halo style — rings of light expanding from the
 //     middle); 2 = flowing aurora; 3 = a rotating conic swirl; 4 = sunset with a bright band sweeping
@@ -279,10 +279,10 @@ const Logo = ({ color, showIcon = false }: { color?: CSSProperties['color']; sho
   // Vars
   const { layout } = settings
 
-  // VI: Luân phiên hiệu ứng cầu vồng của chữ Txuq mỗi 60 giây (chỉ biến thể showIcon: menu dọc, ngăn kéo và
+  // VI: Luân phiên hiệu ứng cầu vồng của chữ Txuyen mỗi 60 giây (chỉ biến thể showIcon: menu dọc, ngăn kéo và
   //     thanh top bar của menu ngang): hết chu trình quay lại hiệu ứng trượt ngang đầu tiên; người dùng bật
   //     giảm chuyển động thì đứng yên ở hiệu ứng đầu, không tự chuyển.
-  // EN: Rotate the Txuq rainbow effect every 60 seconds (showIcon variant: vertical menu, horizontal drawer
+  // EN: Rotate the Txuyen rainbow effect every 60 seconds (showIcon variant: vertical menu, horizontal drawer
   //     and horizontal top bar):
   //     after the last effect the cycle returns to the first slide; with reduced motion preferred it stays
   //     on the first effect and never auto-advances.

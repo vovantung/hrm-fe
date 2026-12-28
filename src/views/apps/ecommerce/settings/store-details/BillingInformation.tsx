@@ -21,7 +21,7 @@ const BillingInformation = () => {
       <CardContent>
         <Grid container spacing={6}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <CustomTextField fullWidth label='Legal business name' placeholder='Txuq' />
+            <CustomTextField fullWidth label='Legal business name' placeholder='Txuyen' />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <CustomTextField

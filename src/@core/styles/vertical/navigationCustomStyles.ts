@@ -19,9 +19,9 @@ const navigationCustomStyles = (verticalNavOptions: VerticalNavState, theme: The
     zIndex: 'var(--drawer-z-index) !important',
     [`& .${verticalNavClasses.header}`]: {
       // VI: Padding trên giảm 40px → 32px (qua lượt trung gian 36px), padding dưới tăng 8px → 12px ở lượt mới
-      //     nhất (thêm 4px khoảng cách từ dòng Txuq xuống mục menu đầu tiên bên dưới).
+      //     nhất (thêm 4px khoảng cách từ dòng Txuyen xuống mục menu đầu tiên bên dưới).
       // EN: Top padding drops 40px → 32px (via an intermediate 36px); bottom padding rises 8px → 12px in the
-      //     latest step (4px more room between the Txuq brand row and the first menu item below).
+      //     latest step (4px more room between the Txuyen brand row and the first menu item below).
       paddingTop: theme.spacing(4),
       paddingBottom: theme.spacing(1.5),
       paddingInline: theme.spacing(5.5, 4),

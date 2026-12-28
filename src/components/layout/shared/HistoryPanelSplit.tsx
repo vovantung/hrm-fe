@@ -52,10 +52,10 @@ const HistoryPanelSplit = ({ children }: { children: ReactNode }) => {
   // EN: Log a page-open event into that page's OWN history on every functional-page navigation — since
   //     2026-12-25 recording is globally off in userHistory.ts (logUserActivity is a no-op, history recording
   //     stopped on every page), so this call writes nothing; the effect below now only sets the browser-tab title.
-  // VI: Nhớ nhãn trang chức năng lần trước để rời khỏi danh mục thì đưa tiêu đề tab về mặc định ("Txuq") thay vì
+  // VI: Nhớ nhãn trang chức năng lần trước để rời khỏi danh mục thì đưa tiêu đề tab về mặc định ("Txuyen") thay vì
   //     giữ nguyên tên trang cũ; khi chưa từng ở trang chức năng thì giữ nguyên tiêu đề của trang hiện tại.
   // EN: Remember the previous functional page label so leaving the catalog restores the default tab title
-  //     ("Txuq") instead of keeping the old page name; before any functional page, the current title is untouched.
+  //     ("Txuyen") instead of keeping the old page name; before any functional page, the current title is untouched.
   const previousTitleLabelRef = useRef<string | null>(null)
 
   useEffect(() => {

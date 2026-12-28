@@ -1,8 +1,8 @@
-// VI: Dữ liệu nội dung cho trang tài liệu hướng dẫn sử dụng (/demo/tailieu) — tách khỏi component hiển thị
-//     để việc rà soát/sửa nội dung chỉ động vào file này. Nội dung bám theo mã nguồn FE hiện tại
-//     (src/views/demo/**), đặc tả FE_FUNCTIONAL_SPEC.md và code BE tại E:\Data\Project\erp.
-// EN: Content data for the user-guide documentation page (/demo/tailieu) — kept separate from the rendering
-//     component so content reviews only touch this file. Content follows the current FE source
+// VI: Dữ liệu nội dung cho trang tài liệu hướng dẫn sử dụng chính thức (/demo/tailieu) — tách khỏi
+//     component hiển thị để việc rà soát/sửa nội dung chỉ động vào file này. Nội dung bám theo mã nguồn
+//     FE hiện tại (src/views/demo/**), đặc tả FE_FUNCTIONAL_SPEC.md và code BE tại E:\Data\Project\erp.
+// EN: Content data for the official user-guide documentation page (/demo/tailieu) — kept separate from the
+//     rendering component so content reviews only touch this file. Content follows the current FE source
 //     (src/views/demo/**), FE_FUNCTIONAL_SPEC.md and the BE code at E:\Data\Project\erp.
 
 export type DocStep = {
@@ -90,16 +90,16 @@ export type DocWorkflow = {
 // EN: System map in the Overview section: the end-to-end value chain from foundation data to books/reports,
 //     with two parallel branches (purchase-sales-warehouse and HR-payroll) converging at payment documents and books.
 export const SYSTEM_MAP: DocDiagramNode[] = [
-  { title: 'Dữ liệu nền', caption: 'Tài khoản · Tiền tệ · Thuế · Sổ (F-05…F-08) — Sản phẩm (F-09/F-10) — Tổ chức & thời gian (F-33…F-35, F-27, F-28)' },
-  { title: 'Phát sinh nghiệp vụ', caption: 'Đơn mua/bán (F-17/F-18) · Hồ sơ, chấm công, nghỉ (F-01, F-02, F-24…F-26)' },
-  { title: 'Vận động hàng & công', caption: 'Phiếu nhập/giao (F-19/F-20) — tồn kho với bên ngoài đổi · Chuyển kho nội bộ (F-37) — đổi vị trí trong kho · Ngày công đã xác nhận (F-02)' },
-  { title: 'Chứng từ tiền', caption: 'Hoá đơn INV/BILL (F-22/F-23) · Phiếu lương (F-03)' },
-  { title: 'Thanh toán & đối soát', caption: 'Chứng từ thanh toán (F-21) · Đối soát tay (F-16) — tiền về chưa tự hết nợ' },
-  { title: 'Sổ sách & báo cáo', caption: 'Bút toán (F-04) → Cân đối · Cân đối thử · Sổ cái · B02 (F-11…F-14)' }
+  { title: 'Dữ liệu nền', caption: 'Cấu hình kế toán (F-05…F-08) · Danh mục & Sản phẩm (F-09/F-10) · Tổ chức, thời gian & cấu hình lương (F-27…F-30, F-32…F-35)' },
+  { title: 'Phát sinh nghiệp vụ', caption: 'Đơn mua/bán (F-17/F-18) · Nhân viên, chấm công, nghỉ (F-01/F-02, F-24…F-26) · Phiếu lương (F-03)' },
+  { title: 'Vận động hàng & công', caption: 'Phiếu nhập/giao (F-19/F-20) — đổi tồn với bên ngoài · Chuyển kho nội bộ (F-37) — đổi vị trí trong kho · Ngày công đã xác nhận (F-02)' },
+  { title: 'Chứng từ tiền', caption: 'Một chứng từ ròng từ đơn mỗi lần Tạo hoá đơn: INV/BILL hoặc RINV/RBILL (F-22/F-23) · Bút toán lương SLR (F-03)' },
+  { title: 'Thanh toán & đối soát', caption: 'Chứng từ thanh toán gộp nhiều hoá đơn hoặc trả một phần nhiều lần (F-21) · Dư chưa phân bổ chảy sang chứng từ sau (F-03/F-04) · Đối soát tay (F-16) — tiền về chưa tự hết nợ' },
+  { title: 'Sổ sách & báo cáo', caption: 'Bút toán (F-04) → Kế toán → Báo cáo: Cân đối · Cân đối thử · Sổ cái · B02 (F-11…F-14)' }
 ]
 
 export const SYSTEM_MAP_NOTE =
-  'Đọc sơ đồ từ trái sang phải: mỗi cột là đầu ra của cột trước và đầu vào của cột sau. Hai nhánh mua–bán–kho và nhân sự–lương chạy song song nhưng hội tụ ở Chứng từ tiền; mọi nhánh cuối cùng đều chảy về Sổ sách & báo cáo (F-04, F-11…F-14) để đối chiếu cuối kỳ.'
+  'Đọc sơ đồ từ trái sang phải: mỗi cột là đầu ra của cột trước và đầu vào của cột sau. Hai nhánh mua–bán–kho và nhân sự–lương chạy song song nhưng hội tụ ở Chứng từ tiền; mọi nhánh cuối cùng đều chảy về Sổ sách & báo cáo (F-04, F-11…F-14) để đối chiếu cuối kỳ. Các luồng A–L ở panel trái là bản chi tiết của từng đoạn trên bản đồ này.'
 
 export const DOC_FUNCTIONS: DocFunction[] = [
   // ── Cấu hình nền tảng ──────────────────────────────────────────────────────
@@ -2580,8 +2580,7 @@ export const GLOSSARY: { term: string; meaning: string }[] = [
   { term: 'Input Type ID', meaning: 'Mã số loại khoản nhập liệu trên form tạo phiếu lương lẻ (F-03): mỗi dòng nhập liệu đã kê khai phải có mã này là số nguyên dương, để trống/sai mã sẽ bị chặn khi gửi. Đây là mã kỹ thuật của cấu hình lương — tra mã đúng theo danh mục loại nhập liệu phía quản trị, đừng tự đoán số.' },
   { term: 'Cộng dồn phép (accrual)', meaning: 'Cơ chế tự cộng thêm hạn mức nghỉ theo thời gian theo kế hoạch tích lũy gắn với đợt phân bổ (F-26). Giao diện hiện chỉ cho chọn kế hoạch khi tạo phân bổ; việc chạy cộng dồn nằm ở đường xử lý phía máy chủ (có chế độ mô phỏng dryRun không ghi dữ liệu) — cần chạy thì liên hệ quản trị.' },
   { term: 'Run core / Run extension / Cổng kiểm (gate)', meaning: 'Các thuật ngữ của trang Chạy kiểm thử (F-36): “run core” là lần chạy kiểm thử toàn bộ bằng một nút; “run extension” là chạy từng bước kiểm thử riêng lẻ N(x); “cổng kiểm” là chuỗi kết luận bắt buộc phải xuất hiện trong log để lần chạy được coi là đạt — cổng không xuất hiện thì kết quả là Thất bại kể cả khi tiến trình chạy xong bình thường.' },
-  { term: 'Khởi động lại bản nền (restart JVM)', meaning: 'Hệ thống nền (BE) chạy bằng chương trình nền dài hạn: sửa mã phía nền chỉ có hiệu lực sau khi quản trị khởi động lại chương trình đó. Mở một trang mới thấy Alert đỏ gợi ý khởi động lại, hoặc số liệu chưa phản ánh thay đổi vừa sửa ở nền, thường là dấu hiệu này — người dùng cuối không tự xử lý được, hãy báo quản trị.' },
-  { term: 'Trang template Admin/User/apps', meaning: 'Các mục Admin, User và các trang mẫu trong menu/route (apps, editor, forms, charts, front-pages…) là trang mẫu sẵn có của bộ khung giao diện, không phải chức năng nghiệp vụ ERP và không nằm trong phạm vi tài liệu này. Nghiệp vụ thật của hệ thống là các nhóm Kế toán (gồm nhóm con Báo cáo), Nhân sự, Kho, Mua hàng, Bán hàng và Tài liệu (F-01…F-37).' }
+  { term: 'Khởi động lại bản nền (restart JVM)', meaning: 'Hệ thống nền (BE) chạy bằng chương trình nền dài hạn: sửa mã phía nền chỉ có hiệu lực sau khi quản trị khởi động lại chương trình đó. Mở một trang mới thấy Alert đỏ gợi ý khởi động lại, hoặc số liệu chưa phản ánh thay đổi vừa sửa ở nền, thường là dấu hiệu này — người dùng cuối không tự xử lý được, hãy báo quản trị.' }
 ]
 
 export const TROUBLESHOOTING: { question: string; answer: string }[] = [
@@ -2769,11 +2768,6 @@ export const TROUBLESHOOTING: { question: string; answer: string }[] = [
     question: 'Sửa chấm công/đơn nghỉ xong mà phiếu lương đã lập không tự đổi số?',
     answer:
       'Đúng thiết kế: phiếu lương là ảnh chụp đã tính của kỳ, sửa dữ liệu nguồn không tự sửa phiếu đã lập. Cách sửa chuẩn theo kỳ/hạng mục (xem Luồng H bước 3): phiếu còn Nháp — sửa nguồn (F-02/F-24/F-25/F-01/F-30) rồi bấm Tính lại (icon máy tính ở chi tiết F-03); phiếu Đã duyệt/Đã trả — Đưa về nháp trước (gỡ đối soát thanh toán lương), sửa nguồn, Tính lại, Xác nhận về Đã duyệt, rồi Đối soát lại khoản cũ hoặc Thanh toán mới để về Đã trả. Sửa tay từng dòng tiền trên chi tiết phiếu không có đường nào.'
-  },
-  {
-    question: 'Mở các mục Admin/User/apps trong menu thấy giao diện mẫu không có dữ liệu ERP?',
-    answer:
-      'Đó là các trang mẫu sẵn có của bộ khung giao diện (template), không phải chức năng nghiệp vụ ERP của hệ thống này và không nằm trong tài liệu hướng dẫn này. Nghiệp vụ thật chỉ gồm các nhóm Kế toán (gồm nhóm con Báo cáo), Nhân sự, Kho, Mua hàng, Bán hàng và Tài liệu — hãy làm việc trong các nhóm đó; gặp dữ liệu lạ ở trang mẫu thì bỏ qua, đừng nhập chứng từ nghiệp vụ vào đó.'
   }
 ]
 
@@ -2888,11 +2882,10 @@ export const SYSTEM_SCOPE_GROUPS: { title: string; icon: string; items: string[]
     ]
   },
   {
-    title: 'Vận hành nội bộ & các trang ngoài ERP',
+    title: 'Vận hành nội bộ',
     icon: 'tabler-settings-cog',
     items: [
-      'Nhóm vận hành phía máy chủ không có màn hình nghiệp vụ cho người dùng cuối: dọn dữ liệu sau các phiên kiểm thử song song, đồng bộ số liệu lương ERP sang hệ thống tham chiếu, hoàn tác một chứng từ theo chuẩn nghiệp vụ, kiểm tra chuẩn bị dữ liệu để chạy kiểm thử — các việc này do quản trị chạy khi triển khai/kiểm thử hệ thống. Riêng việc chạy kiểm thử đối chiếu đã có giao diện ở trang Chạy kiểm thử (F-36).',
-      'Các mục Admin, User trong menu và các route mẫu (apps, editor, forms, charts, front-pages…) là trang mẫu của bộ khung giao diện, không thuộc hệ thống ERP và không có số liệu nghiệp vụ thật — tài liệu này không mô tả các trang đó, hãy bỏ qua khi làm việc.'
+      'Nhóm vận hành phía máy chủ không có màn hình nghiệp vụ cho người dùng cuối: dọn dữ liệu sau các phiên kiểm thử song song, đồng bộ số liệu lương ERP sang hệ thống tham chiếu, hoàn tác một chứng từ theo chuẩn nghiệp vụ, kiểm tra chuẩn bị dữ liệu để chạy kiểm thử — các việc này do quản trị chạy khi triển khai/kiểm thử hệ thống. Riêng việc chạy kiểm thử đối chiếu đã có giao diện ở trang Chạy kiểm thử (F-36).'
     ]
   }
 ]
@@ -2963,25 +2956,25 @@ export const MODULE_GROUPS: { title: string; icon: string; codes: string[]; note
     title: 'Nhân sự',
     icon: 'tabler-users-group',
     codes: ['F-01', 'F-33', 'F-34', 'F-35'],
-    note: 'Hồ sơ nhân viên và cơ cấu tổ chức: nhân viên, loại nhân viên, vị trí công việc, phòng ban. Bốn tab trên hồ sơ nhân viên gắn phòng ban/vị trí/loại ở đây, lịch làm việc và cấu trúc lương ở nhóm Bảng lương bên dưới.'
+    note: 'Hồ sơ nhân viên và cơ cấu tổ chức: nhân viên, loại nhân viên, vị trí công việc, phòng ban. Bốn tab trên hồ sơ nhân viên gắn phòng ban/vị trí/loại ở đây, lịch làm việc và cấu trúc lương ở menu gốc Bảng lương bên dưới.'
   },
   {
     title: 'Bảng lương',
     icon: 'tabler-cash-banknote',
     codes: ['F-02', 'F-25', 'F-24', 'F-26', 'F-03'],
-    note: 'Nghiệp vụ thời gian và lương hằng kỳ nằm trực tiếp trong menu gốc Bảng lương: chấm công, ngày nghỉ (danh sách và lưới tổng quan tháng), phân bổ hạn mức nghỉ, rồi phiếu lương và trả lương. Các trang này liên kết thành một chuỗi với nhóm cấu hình bên dưới: thiếu một mắt xích nền là phiếu lương của kỳ sẽ thiếu dòng hoặc sai số.'
+    note: 'Nghiệp vụ thời gian và lương hằng kỳ nằm ở menu gốc Bảng lương đứng ngay sau Nhân sự: chấm công, ngày nghỉ (danh sách và lưới tổng quan tháng), phân bổ hạn mức nghỉ, rồi phiếu lương và trả lương. Các trang này liên kết thành một chuỗi với nhóm cấu hình bên dưới: thiếu một mắt xích nền là phiếu lương của kỳ sẽ thiếu dòng hoặc sai số.'
   },
   {
     title: 'Bảng lương — Cấu hình bảng lương',
     icon: 'tabler-settings',
     codes: ['F-27', 'F-28', 'F-29', 'F-30', 'F-32'],
-    note: 'Nhóm con Cấu hình bảng lương ở cuối menu Bảng lương: khai báo một lần trước các kỳ lương — loại thời gian (loại công/nghỉ và tỷ lệ trả), lịch làm việc (giờ chuẩn), rồi bộ máy tính lương (cấu trúc lương, quy tắc lương theo thứ tự, nhóm quy tắc gom tổng). Đổi cấu hình ở đây áp dụng cho các kỳ lập sau, không tự sửa phiếu đã lập.'
+    note: 'Nhóm con Cấu hình bảng lương ở cuối menu gốc Bảng lương (đứng ngay sau Nhân sự): khai báo một lần trước các kỳ lương — loại thời gian (loại công/nghỉ và tỷ lệ trả), lịch làm việc (giờ chuẩn), rồi bộ máy tính lương (cấu trúc lương, quy tắc lương theo thứ tự, nhóm quy tắc gom tổng). Đổi cấu hình ở đây áp dụng cho các kỳ lập sau, không tự sửa phiếu đã lập.'
   },
   {
     title: 'Kho',
     icon: 'tabler-box',
     codes: ['F-09', 'F-10', 'F-19', 'F-20', 'F-37'],
-    note: 'Danh mục, sản phẩm, phiếu nhập kho từ đơn mua, phiếu giao hàng từ đơn bán và chuyển kho nội bộ giữa các vị trí trong cùng công ty.'
+    note: 'Danh mục, sản phẩm, phiếu nhập kho (từ đơn mua hoặc tạo thủ công ngoài đơn), phiếu giao hàng (từ đơn bán hoặc tạo thủ công, tự giữ chỗ khi sinh phiếu) và chuyển kho nội bộ giữa các vị trí trong cùng công ty; phiếu đã hoàn thành sửa sai bằng phiếu trả ngược.'
   },
   {
     title: 'Mua hàng',

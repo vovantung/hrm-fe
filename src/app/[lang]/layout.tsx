@@ -37,8 +37,8 @@ import '@/app/styles.scss'
 import '@assets/iconify-icons/generated-icons.css'
 
 export const metadata: Metadata = {
-  title: 'Txuq',
-  description: 'Txuq',
+  title: 'Txuyen',
+  description: 'Txuyen',
 
   // VI: Icon của ứng dụng trên tab trình duyệt là erp.png trong public/images/icons (thay favicon.ico mặc định
   //     của template ở src/app/favicon.ico — file đó đã gỡ để tránh hai link icon cạnh tranh).

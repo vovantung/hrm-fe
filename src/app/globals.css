@@ -1,7 +1,7 @@
-/* VI: Font hiển thị SFProText (bản Black Italic) cho chữ thương hiệu Txuq ở đầu menu trái — file local
+/* VI: Font hiển thị SFProText (bản Black Italic) cho chữ thương hiệu Txuyen ở đầu menu trái — file local
    /public/font/SFProText-BlackItalic.otf khai báo bằng @font-face đúng nét 900 italic của file (không nạp từ
    mạng, có fallback font theme khi file lỗi); đặt ở đầu file như trước. */
-/* EN: SFProText (Black Italic cut) display font for the Txuq wordmark at the top of the left menu — the local
+/* EN: SFProText (Black Italic cut) display font for the Txuyen wordmark at the top of the left menu — the local
    file /public/font/SFProText-BlackItalic.otf declared via @font-face at the file's own 900 italic cut (no
    network fetch, falls back to the theme font if the file fails); placed at the top of the file as before. */
 @font-face {
@@ -12,9 +12,9 @@
   font-display: swap;
 }
 
-/* VI: Góc xoay của hiệu ứng conic-gradient trên chữ Txuq đầu menu trái được đăng ký tại đây để keyframes có
+/* VI: Góc xoay của hiệu ứng conic-gradient trên chữ Txuyen đầu menu trái được đăng ký tại đây để keyframes có
    thể nội suy mượt từ 0deg → 360deg (trình duyệt không hỗ trợ @property sẽ giữ conic tĩnh, vẫn hiển thị màu). */
-/* EN: The rotation angle for the conic-gradient effect on the Txuq wordmark at the top of the left menu is
+/* EN: The rotation angle for the conic-gradient effect on the Txuyen wordmark at the top of the left menu is
    registered here so keyframes can smoothly interpolate 0deg → 360deg (browsers without @property keep the
    static conic gradient, which still renders the colors). */
 @property --txuq-angle {

@@ -38,7 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -121,6 +121,7 @@ type CompanyRowType = {
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const LichLamViecList = () => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -195,7 +196,7 @@ const LichLamViecList = () => {
               calendarId,
               [...byDay.entries()]
                 .sort(([a], [b]) => a.localeCompare(b))
-                .map(([dayKey, hours]) => `${weekdayLabel(dayKey.startsWith('d') ? dayKey.slice(1) : undefined)}: ${formatDecimalHours(hours)}h`)
+                .map(([dayKey, hours]) => `${weekdayLabel(locale, dayKey.startsWith('d') ? dayKey.slice(1) : undefined)}: ${formatDecimalHours(hours)}h`)
                 .join(' · ')
             ])
           )
@@ -631,7 +632,7 @@ const LichLamViecList = () => {
                       <TableCell sx={{ fontWeight: 500 }}>{schedule.name ?? '—'}</TableCell>
                     )}
                     {isColumnVisible('calendarType') && (
-                      <TableCell>{calendarTypeLabel(schedule.calendar_type)}</TableCell>
+                      <TableCell>{calendarTypeLabel(locale, schedule.calendar_type)}</TableCell>
                     )}
                     {isColumnVisible('hoursPerWeek') && (
                       <TableCell>{formatDecimalHours(schedule.hours_per_week)}</TableCell>

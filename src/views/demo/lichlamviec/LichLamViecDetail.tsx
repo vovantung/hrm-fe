@@ -38,7 +38,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -84,6 +84,7 @@ type OptionRowType = {
 //     payload carries attendances, so the form always sends the loaded lines along.
 const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -446,7 +447,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
         <FormControl fullWidth size='small'>
           <InputLabel>{t.scheduleType}</InputLabel>
           <Select label={t.scheduleType} value={calendarType} onChange={event => setCalendarType(event.target.value)} disabled={saving}>
-            {CALENDAR_TYPE_OPTIONS.map(option => (
+            {CALENDAR_TYPE_OPTIONS(locale).map(option => (
               <MenuItem key={option.value} value={option.value}>
                 {option.label}
               </MenuItem>
@@ -625,8 +626,8 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                 : Math.max(timeStringToDecimal(line.hourTo) - timeStringToDecimal(line.hourFrom), 0)
 
               const periodText = line.durationBased
-                ? dayPeriodLabel(line.dayPeriod)
-                : dayPeriodLabel(deriveDayPeriod(timeStringToDecimal(line.hourFrom) || 0))
+                ? dayPeriodLabel(locale, line.dayPeriod)
+                : dayPeriodLabel(locale, deriveDayPeriod(timeStringToDecimal(line.hourFrom) || 0))
 
               return (
                 <TableRow key={line.key} hover>
@@ -649,7 +650,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                         disabled={saving}
                         sx={{ minWidth: 130 }}
                       >
-                        {WEEKDAY_OPTIONS.map(option => (
+                        {WEEKDAY_OPTIONS(locale).map(option => (
                           <MenuItem key={option.value} value={option.value}>
                             {option.label}
                           </MenuItem>
@@ -729,7 +730,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                           disabled={saving}
                           sx={{ minWidth: 130 }}
                         >
-                          {DAY_PERIOD_OPTIONS.map(option => (
+                          {DAY_PERIOD_OPTIONS(locale).map(option => (
                             <MenuItem key={option.value} value={option.value}>
                               {option.label}
                             </MenuItem>

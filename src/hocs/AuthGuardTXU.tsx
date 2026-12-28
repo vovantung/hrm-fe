@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { redirect, usePathname } from 'next/navigation'
 
@@ -24,11 +24,80 @@ export default function AuthGuardTXU({ children, locale }: ChildrenType & { loca
   const login = `/${locale}/logintxu`
   const homePage = getLocalizedUrl(themeConfig.homePageUrl, locale)
 
-  useEffect(() => {
-    initData()
-  }, [])
+  const refresh = useCallback(async () => {
+    const token = ('Bearer ' + localStorage.getItem('access_token')) as string
 
-  async function initData() {
+    dispatch(setAuth({ token: token }))
+
+    try {
+      const r = {
+        method: 'POST',
+        headers: {
+          Authorization: token,
+          'Content-Type': 'application/json'
+        }
+      }
+
+      const res = await fetch(globalVariables.url_report + '/current-user', r)
+
+      if (!res.ok) {
+        setInitOk(true)
+      }
+
+      const data = await res.json()
+
+      if (data !== undefined) {
+        setRoles(data?.realm_access?.roles ?? [])
+        dispatch(setUserLogined(data))
+        setInitOk(true)
+
+        // Refresh thành hoàn thành
+      } else {
+        setInitOk(true)
+      }
+    } catch (exception) {
+      setInitOk(true)
+    }
+  }, [dispatch, globalVariables])
+
+  const refresh_token = useCallback(async () => {
+    const refresh_token = localStorage.getItem('refresh_token') as string
+
+    const r = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        refresh_token: refresh_token
+      })
+    }
+
+    try {
+      const res = await fetch(globalVariables.url_auth + '/refresh-token', r)
+
+      if (!res.ok) {
+        setInitOk(true)
+      }
+
+      const data = await res.json()
+
+      if (data !== undefined) {
+        // Trương hợp refresh_token còn hiệu lực refresh
+        localStorage.clear()
+        localStorage.setItem('access_token', data.access_token)
+        localStorage.setItem('refresh_token', data.refresh_token)
+        refresh()
+      } else {
+        setInitOk(true)
+      }
+    } catch (exception) {
+      // Những trương hợp không tồn tại refresh_token và access_token, refresh_token hoàn toàn hết hiệu lực refresh
+      setInitOk(true)
+    }
+  }, [globalVariables, refresh])
+
+  const initData = useCallback(async () => {
     const token = ('Bearer ' + localStorage.getItem('access_token')) as string
 
     dispatch(setAuth({ token: token }))
@@ -66,80 +135,11 @@ export default function AuthGuardTXU({ children, locale }: ChildrenType & { loca
       // 3. Khi refresh_token còn hiệu lực refresh token, nhưng access token không còn đi qua istio (vì gọi api /user-info tức gọi api introspect của keycloak)
       refresh_token()
     }
-  }
+  }, [dispatch, globalVariables, refresh_token])
 
-  async function refresh_token() {
-    const refresh_token = localStorage.getItem('refresh_token') as string
-
-    const r = {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        refresh_token: refresh_token
-      })
-    }
-
-    try {
-      const res = await fetch(globalVariables.url_auth + '/refresh-token', r)
-
-      if (!res.ok) {
-        setInitOk(true)
-      }
-
-      const data = await res.json()
-
-      if (data !== undefined) {
-        // Trương hợp refresh_token còn hiệu lực refresh
-        localStorage.clear()
-        localStorage.setItem('access_token', data.access_token)
-        localStorage.setItem('refresh_token', data.refresh_token)
-        refresh()
-      } else {
-        setInitOk(true)
-      }
-    } catch (exception) {
-      // Những trương hợp không tồn tại refresh_token và access_token, refresh_token hoàn toàn hết hiệu lực refresh
-      setInitOk(true)
-    }
-  }
-
-  async function refresh() {
-    const token = ('Bearer ' + localStorage.getItem('access_token')) as string
-
-    dispatch(setAuth({ token: token }))
-
-    try {
-      const r = {
-        method: 'POST',
-        headers: {
-          Authorization: token,
-          'Content-Type': 'application/json'
-        }
-      }
-
-      const res = await fetch(globalVariables.url_report + '/current-user', r)
-
-      if (!res.ok) {
-        setInitOk(true)
-      }
-
-      const data = await res.json()
-
-      if (data !== undefined) {
-        setRoles(data?.realm_access?.roles ?? [])
-        dispatch(setUserLogined(data))
-        setInitOk(true)
-
-        // Refresh thành hoàn thành
-      } else {
-        setInitOk(true)
-      }
-    } catch (exception) {
-      setInitOk(true)
-    }
-  }
+  useEffect(() => {
+    initData()
+  }, [initData])
 
   if (initOk) {
     // Kiểm tra các path admin và post với quyền (role), nếu hợp lệ thì cho qua, nếu không hợp lệ thì chuyển đến trang login.

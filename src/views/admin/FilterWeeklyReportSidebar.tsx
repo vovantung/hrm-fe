@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
 
 // import { useRouter } from 'next/navigation'
 
@@ -81,7 +81,6 @@ const FilterWeeklyReportSidebar = () => {
   const [selectedMonth, setSelectedMonth] = useState<Date | null | undefined>(new Date())
 
   // const [weeks, setWeeks] = useState<{ start: Date; end: Date; notReportList: DepartmentDataType[] }[]>([])
-  const [init, setInit] = useState<boolean>(false)
   const dispatch = useDispatch()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const userLogined = useSelector((state: any) => state.accounts.userLogined) as AccountDataType
@@ -89,20 +88,6 @@ const FilterWeeklyReportSidebar = () => {
   const auth = useSelector((state: any) => state.auth.auth) as {
     token: string
   }
-
-  useEffect(() => {
-    if (!init) {
-      setInit(true)
-
-      // getNotReportedFromTo_()
-
-      if (weeks.length == 0) {
-        selectMonthYear(selectedMonth)
-      }
-    } else {
-      handleReportedFromTo()
-    }
-  }, [dateFrom, dateTo])
 
   const filterBySelectedWeekly = (event: any) => {
     const input = event.target.id
@@ -127,85 +112,11 @@ const FilterWeeklyReportSidebar = () => {
     }
   }
 
-  const selectMonthYear = async (date: Date | null | undefined) => {
-    if (date) {
-      setSelectedMonth(date)
-      const generatedWeeks = await getWeeksInMonth(new Date(date.getFullYear(), date.getMonth()))
-
-      dispatch(setWeeks(generatedWeeks))
-    }
-  }
-
-  async function getWeeksInMonth(
-    date: Date
-  ): Promise<{ start: Date; end: Date; notReportList: DepartmentDataType[] }[]> {
-    const weeks = []
-
-    let currentWeekStart = startOfWeek(startOfMonth(date), { weekStartsOn: 1 })
-    const monthEnd = endOfMonth(date)
-
-    while (isBefore(currentWeekStart, monthEnd) || currentWeekStart.getTime() === monthEnd.getTime()) {
-      const currentWeekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 })
-
-      const notReportList = await getNotReportedFromTo(currentWeekStart, currentWeekEnd)
-
-      weeks.push({
-        start: currentWeekStart,
-        end: currentWeekEnd,
-        notReportList: notReportList ?? [] // fallback nếu null
-      })
-
-      currentWeekStart = addDays(currentWeekStart, 7)
-    }
-
-    return weeks
-  }
-
-  async function handleReportedFromTo() {
-    try {
-      const param = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: auth.token
-        },
-        body: JSON.stringify({
-          // Date.toISOString() trong nextjs là kiểu chuẩn để truyền cho kiểu java.util.Date ở java backend
-          from: dateFrom?.toISOString(),
-          to: dateTo?.toISOString()
-        })
-      }
-
-      const res = await fetch(globalVariables.url_report + '/admin/weekly-reports/date-range', param)
-
-      if (!res.ok) {
-        if (res.status == 401) {
-          refresh()
-
-          return
-        } else {
-          alert('Get report list failed')
-
-          return
-        }
-      }
-
-      const reportedFromToList = await res.json()
-
-      if (reportedFromToList !== undefined) {
-        // Danh sách uploadFiles được lưu chia sẽ giữa các thành phần, nên có thể đặt lại state này ở bất cứ component nào
-        dispatch(setReportedWeeklyForAdmin(reportedFromToList))
-      }
-    } catch (exception) {
-      window.location.href = '/pages/misc/500-server-error'
-    }
-  }
-
-  async function refresh() {
+  const refresh = useCallback(async () => {
     window.location.reload()
-  }
+  }, [])
 
-  async function getNotReportedFromTo(start: Date, end: Date): Promise<DepartmentDataType[] | null | undefined> {
+  const getNotReportedFromTo = useCallback(async (start: Date, end: Date): Promise<DepartmentDataType[] | null | undefined> => {
     try {
       const param = {
         method: 'POST',
@@ -245,7 +156,98 @@ const FilterWeeklyReportSidebar = () => {
     } catch (exception) {
       window.location.href = '/pages/misc/500-server-error'
     }
-  }
+  }, [auth, globalVariables, refresh])
+
+  const getWeeksInMonth = useCallback(async (date: Date): Promise<{ start: Date; end: Date; notReportList: DepartmentDataType[] }[]> => {
+    const weeks = []
+
+    let currentWeekStart = startOfWeek(startOfMonth(date), { weekStartsOn: 1 })
+    const monthEnd = endOfMonth(date)
+
+    while (isBefore(currentWeekStart, monthEnd) || currentWeekStart.getTime() === monthEnd.getTime()) {
+      const currentWeekEnd = endOfWeek(currentWeekStart, { weekStartsOn: 1 })
+
+      const notReportList = await getNotReportedFromTo(currentWeekStart, currentWeekEnd)
+
+      weeks.push({
+        start: currentWeekStart,
+        end: currentWeekEnd,
+        notReportList: notReportList ?? [] // fallback nếu null
+      })
+
+      currentWeekStart = addDays(currentWeekStart, 7)
+    }
+
+    return weeks
+  }, [getNotReportedFromTo])
+
+  const selectMonthYear = useCallback(async (date: Date | null | undefined) => {
+    if (date) {
+      setSelectedMonth(date)
+      const generatedWeeks = await getWeeksInMonth(new Date(date.getFullYear(), date.getMonth()))
+
+      dispatch(setWeeks(generatedWeeks))
+    }
+  }, [dispatch, getWeeksInMonth])
+
+  const handleReportedFromTo = useCallback(async () => {
+    try {
+      const param = {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: auth.token
+        },
+        body: JSON.stringify({
+          // Date.toISOString() trong nextjs là kiểu chuẩn để truyền cho kiểu java.util.Date ở java backend
+          from: dateFrom?.toISOString(),
+          to: dateTo?.toISOString()
+        })
+      }
+
+      const res = await fetch(globalVariables.url_report + '/admin/weekly-reports/date-range', param)
+
+      if (!res.ok) {
+        if (res.status == 401) {
+          refresh()
+
+          return
+        } else {
+          alert('Get report list failed')
+
+          return
+        }
+      }
+
+      const reportedFromToList = await res.json()
+
+      if (reportedFromToList !== undefined) {
+        // Danh sách uploadFiles được lưu chia sẽ giữa các thành phần, nên có thể đặt lại state này ở bất cứ component nào
+        dispatch(setReportedWeeklyForAdmin(reportedFromToList))
+      }
+    } catch (exception) {
+      window.location.href = '/pages/misc/500-server-error'
+    }
+  }, [auth, dateFrom, dateTo, dispatch, globalVariables, refresh])
+
+  const isFirstDateRangeRef = useRef(true)
+
+  useEffect(() => {
+    if (weeks.length == 0) {
+      selectMonthYear(selectedMonth)
+    }
+  }, [weeks.length, selectedMonth, selectMonthYear])
+
+  useEffect(() => {
+    if (isFirstDateRangeRef.current) {
+      isFirstDateRangeRef.current = false
+
+      return
+    }
+
+    handleReportedFromTo()
+  }, [dateFrom, dateTo, handleReportedFromTo])
+
 
   // async function getNotReportedFromTo_() {
   //   alert('get not report')

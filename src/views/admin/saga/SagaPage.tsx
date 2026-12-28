@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType, SyntheticEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { Alert, Box, CircularProgress, Portal, Slide, Snackbar } from '@mui/material'
 
@@ -121,11 +121,12 @@ const SagaPage = () => {
   // Alert error
   const [openError, setOpenError] = useState<boolean>(false)
 
-  const handleErrorOpen = (message: string) => {
+  const handleErrorOpen = useCallback((message: string) => {
     setTransition(() => TransitionUp)
     setMessage(message)
     setOpenError(true)
-  }
+  }, [])
+
 
   const handleErrorClose = (event?: Event | SyntheticEvent, reason?: string) => {
     if (reason === 'clickaway') {
@@ -142,16 +143,29 @@ const SagaPage = () => {
     dispatch(setSagasOfPage(sagasOfPage)) // Cập nhật redux với accountsOfPage mới
   }
 
-  useEffect(() => {
-    // Load portal
-    setContainer(document.getElementById('toast-root'))
+  const refresh = useCallback(async () => {
+    try {
+      const r = {
+        method: 'POST',
+        headers: {
+          Authorization: auth.token,
+          'Content-Type': 'application/json'
+        }
+      }
 
-    // Nạp danh sách accounts, roles, department lần đâu khi load trang
+      const res = await fetch(globalVariables.url_auth + '/user-info', r)
 
-    initSagas()
-  }, [])
+      const data = await res.json()
 
-  async function initSagas() {
+      if (data !== undefined) {
+        data?.realm_access?.roles
+      }
+    } catch (exception) {
+      window.location.reload()
+    }
+  }, [auth, globalVariables])
+
+  const initSagas = useCallback(async () => {
     try {
       // const auth = localStorage.getItem('Authorization') as string
 
@@ -185,29 +199,15 @@ const SagaPage = () => {
     } catch (exception) {
       refresh()
     }
-  }
+  }, [auth, globalVariables, handleErrorOpen, refresh])
 
-  async function refresh() {
-    try {
-      const r = {
-        method: 'POST',
-        headers: {
-          Authorization: auth.token,
-          'Content-Type': 'application/json'
-        }
-      }
+  useEffect(() => {
+    // Load portal
+    setContainer(document.getElementById('toast-root'))
 
-      const res = await fetch(globalVariables.url_auth + '/user-info', r)
+    initSagas()
+  }, [initSagas])
 
-      const data = await res.json()
-
-      if (data !== undefined) {
-        data?.realm_access?.roles
-      }
-    } catch (exception) {
-      window.location.reload()
-    }
-  }
 
   if (sagas)
     return (

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType, SyntheticEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 // import { useRouter } from 'next/navigation'
 
@@ -194,11 +194,12 @@ const AccountPage = () => {
   // Alert error
   const [openError, setOpenError] = useState<boolean>(false)
 
-  const handleErrorOpen = (message: string) => {
+  const handleErrorOpen = useCallback((message: string) => {
     setTransition(() => TransitionUp)
     setMessage(message)
     setOpenError(true)
-  }
+  }, [])
+
 
   const handleErrorClose = (event?: Event | SyntheticEvent, reason?: string) => {
     if (reason === 'clickaway') {
@@ -217,20 +218,9 @@ const AccountPage = () => {
     dispatch(setAccountsOfPage(accountsOfPage)) // Cập nhật redux với accountsOfPage mới
   }
 
-  useEffect(() => {
-    // Load portal
-    setContainer(document.getElementById('toast-root'))
-
-    if (!init) {
-      setInit(true)
-
-      // Nạp danh sách accounts, roles, department lần đâu khi load trang
-
-      if (accounts.length == 0) {
-        initData()
-      }
-    }
-  })
+  const refresh = useCallback(async () => {
+    window.location.reload()
+  }, [])
 
   async function reloadAccount() {
     try {
@@ -278,120 +268,131 @@ const AccountPage = () => {
     }
   }
 
-  async function initData() {
-    try {
-      // Load Accounts
-      const param = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: auth.token
-        },
-        body: JSON.stringify({
-          limit: 100,
-          keyOffset: 1,
-          keySearch: ''
-        })
-      }
+  useEffect(() => {
+    setContainer(document.getElementById('toast-root'))
+  }, [])
 
-      const res = await fetch(globalVariables.url_report + '/admin/account/get-paging', param)
-
-      if (!res.ok) {
-        if (res.status == 401) {
-          refresh()
-
-          return
-        } else {
-          window.location.href = '/pages/misc/500-server-error'
-
-          return
+  useEffect(() => {
+    async function initData() {
+      try {
+        // Load Accounts
+        const param = {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: auth.token
+          },
+          body: JSON.stringify({
+            limit: 100,
+            keyOffset: 1,
+            keySearch: ''
+          })
         }
-      }
 
-      const accounts = await res.json()
+        const res = await fetch(globalVariables.url_report + '/admin/account/get-paging', param)
 
-      if (accounts !== undefined) {
-        dispatch(setAccounts(accounts))
-      }
+        if (!res.ok) {
+          if (res.status == 401) {
+            refresh()
 
-      //  Load Departments
-      const param1 = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: auth.token
-        },
-        body: JSON.stringify({
-          limit: 100,
-          keyOffset: 1,
-          keySearch: ''
-        })
-      }
+            return
+          } else {
+            window.location.href = '/pages/misc/500-server-error'
 
-      const res1 = await fetch(globalVariables.url_report + '/admin/department/get-paging', param1)
-
-      if (!res1.ok) {
-        if (res1.status == 401) {
-          refresh()
-
-          return
-        } else {
-          const resError = await res.json()
-
-          handleErrorOpen('Can not get list department, because ' + resError.errorMessage)
-
-          return
+            return
+          }
         }
-      }
 
-      const departments = await res1.json()
+        const accounts = await res.json()
 
-      if (departments !== undefined) {
-        dispatch(setDepartments(departments))
-      }
-
-      // Load roles
-      const param2 = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: auth.token
-        },
-        body: JSON.stringify({
-          limit: 100
-        })
-      }
-
-      const res2 = await fetch(globalVariables.url_auth + '/roles', param2)
-
-      if (!res2.ok) {
-        if (res2.status == 401) {
-          refresh()
-
-          return
-        } else {
-          const resError = await res.json()
-
-          handleErrorOpen('Can not get list roles, because ' + resError.errorMessage)
-
-          return
+        if (accounts !== undefined) {
+          dispatch(setAccounts(accounts))
         }
-      }
 
-      const roles = await res2.json()
+        //  Load Departments
+        const param1 = {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: auth.token
+          },
+          body: JSON.stringify({
+            limit: 100,
+            keyOffset: 1,
+            keySearch: ''
+          })
+        }
 
-      if (roles !== undefined) {
-        dispatch(setRoles(roles))
+        const res1 = await fetch(globalVariables.url_report + '/admin/department/get-paging', param1)
+
+        if (!res1.ok) {
+          if (res1.status == 401) {
+            refresh()
+
+            return
+          } else {
+            const resError = await res.json()
+
+            handleErrorOpen('Can not get list department, because ' + resError.errorMessage)
+
+            return
+          }
+        }
+
+        const departments = await res1.json()
+
+        if (departments !== undefined) {
+          dispatch(setDepartments(departments))
+        }
+
+        // Load roles
+        const param2 = {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: auth.token
+          },
+          body: JSON.stringify({
+            limit: 100
+          })
+        }
+
+        const res2 = await fetch(globalVariables.url_auth + '/roles', param2)
+
+        if (!res2.ok) {
+          if (res2.status == 401) {
+            refresh()
+
+            return
+          } else {
+            const resError = await res.json()
+
+            handleErrorOpen('Can not get list roles, because ' + resError.errorMessage)
+
+            return
+          }
+        }
+
+        const roles = await res2.json()
+
+        if (roles !== undefined) {
+          dispatch(setRoles(roles))
+        }
+      } catch (exception) {
+        // Exception xảy ra khi apigateway (istio) không hoạt động
+        window.location.href = '/pages/misc/500-server-error'
       }
-    } catch (exception) {
-      // Exception xảy ra khi apigateway (istio) không hoạt động
-      window.location.href = '/pages/misc/500-server-error'
     }
-  }
 
-  async function refresh() {
-    window.location.reload()
-  }
+    if (!init) {
+      setInit(true)
+
+      if (accounts.length == 0) {
+        initData()
+      }
+    }
+  }, [init, accounts.length, auth, dispatch, globalVariables, handleErrorOpen, refresh])
+
 
   // Remove account
   async function handleRemoveAccount(event: any) {

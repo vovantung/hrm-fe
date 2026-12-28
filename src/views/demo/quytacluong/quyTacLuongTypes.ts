@@ -4,7 +4,6 @@
 // EN: Types and option labels for the Salary Rules page (`hr.salary.rule` — Odoo txu1 action 944 measured
 //     live via RPC: fields_get + list/form/inherit arch + sample data; txu3 schema cross-checked via
 //     information_schema: 6 real rules BASIC/PCAT/BHXH/GROSS/TTNCN/NET).
-import type { UiLocale } from '@/utils/uiText'
 
 export type SalaryRuleRecordType = {
   id: number

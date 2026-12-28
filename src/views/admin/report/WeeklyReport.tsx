@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType, SyntheticEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 // import { useRouter } from 'next/navigation'
 
@@ -65,12 +65,10 @@ const WeeklyReportView = () => {
   const { settings } = useSettings()
 
   // const route = useRouter()
-  const [init, setInit] = useState<boolean>(false)
 
   // Lấy ngày đầu tuần và cuối tuần hiện tại
-  const now = new Date()
-  const weekStart = startOfWeek(now, { weekStartsOn: 1 }) // Thứ 2, ngày đầu tuần
-  const weekEnd = endOfWeek(now, { weekStartsOn: 1 }) // Chủ nhật, ngày cuối tuần
+  const weekStart = useMemo(() => startOfWeek(new Date(), { weekStartsOn: 1 }), [])
+  const weekEnd = useMemo(() => endOfWeek(new Date(), { weekStartsOn: 1 }), [])
 
   // File upload
   const [file, setFile] = useState<File | null>()
@@ -103,11 +101,11 @@ const WeeklyReportView = () => {
   const [openAlert, setOpenAlert] = useState<boolean>(false)
   const [message, setMessage] = useState<string>()
 
-  const handleAlertOpen = (message: string) => {
+  const handleAlertOpen = useCallback((message: string) => {
     setTransition(() => TransitionUp)
     setMessage(message)
     setOpenAlert(true)
-  }
+  }, [])
 
   const handleAlertClose = (event?: Event | SyntheticEvent, reason?: string) => {
     if (reason === 'clickaway') {
@@ -120,11 +118,11 @@ const WeeklyReportView = () => {
   // Alert error
   const [openError, setOpenError] = useState<boolean>(false)
 
-  const handleErrorOpen = (message: string) => {
+  const handleErrorOpen = useCallback((message: string) => {
     setTransition(() => TransitionUp)
     setMessage(message)
     setOpenError(true)
-  }
+  }, [])
 
   const handleErrorClose = (event?: Event | SyntheticEvent, reason?: string) => {
     if (reason === 'clickaway') {
@@ -140,33 +138,11 @@ const WeeklyReportView = () => {
     // setReportedWeeklyListOfPage(reportedWeeklyOfPage)
   }
 
-  useEffect(() => {
-    if (!init) {
-      // Load portal
-      setContainer(document.getElementById('toast-root'))
+  const refresh = useCallback(async () => {
+    window.location.reload()
+  }, [])
 
-      // Chỉ nạp danh sách báo cáo tuần hiện tại lần đâu tiên khi load trang
-      if (reportedWeeklyList.length == 0) {
-        handleReportedWeekly()
-      }
-
-      // Sau khi nạp dữ liệu xong, chuyển sang loading sang trạng thái true để dừng màn hình load
-      dispatch(setLoading(false))
-      setInit(true)
-    } else {
-      // Để chắc chắn không thực hiện thêm báo cáo (upload file) lần đầu tiên khi nạp trang
-      if (file) {
-        // Để chắc chắn chỉ thêm báo cáo khi file đã có giá trị
-        handleUploadWeeklyReport()
-      }
-    }
-  }, [file?.name]) // Để chắc chắn mỗi khi file báo cáo được chọn mới, thì sẽ thực hiện thêm báo cáo
-  // Và điều này cũng sẽ thực hiện thêm báo cáo kể cả khi file chuyển từ trạng thái có giá trị sang trạng thái null.
-  // Tuy nhiên, với điều kiện if(file) đã ngăn việc thêm báo cáo với giá trị null
-  // Việc đặt lại giá trị null cho file đã được thực hiện sau mỗi lần thêm báo cáo nên dù có chọn lại đúng file cũ thì báo cáo vẫn được xem là báo cáo mới
-  // do có sự thay đổi giá trị từ có file sang null, và từ null sang có file...
-
-  async function handleReportedWeekly() {
+  const handleReportedWeekly = useCallback(async () => {
     try {
       const param = {
         method: 'POST',
@@ -210,13 +186,9 @@ const WeeklyReportView = () => {
       // Exception xảy ra khi apigateway (istio) không hoạt động
       window.location.href = '/pages/misc/500-server-error'
     }
-  }
+  }, [auth, dispatch, globalVariables, refresh, weekEnd, weekStart])
 
-  async function refresh() {
-    window.location.reload()
-  }
-
-  async function handleNotReportedWeekly() {
+  const handleNotReportedWeekly = useCallback(async () => {
     try {
       const param = {
         method: 'POST',
@@ -257,9 +229,9 @@ const WeeklyReportView = () => {
     } catch (exception) {
       window.location.href = '/pages/misc/500-server-error'
     }
-  }
+  }, [auth, dispatch, globalVariables, handleErrorOpen, refresh, weekEnd, weekStart])
 
-  const handleUploadWeeklyReport = async () => {
+  const handleUploadWeeklyReport = useCallback(async () => {
     if (!file) return
     const formData = new FormData()
 
@@ -356,7 +328,24 @@ const WeeklyReportView = () => {
     } catch (error) {
       window.location.href = '/pages/misc/500-server-error'
     }
-  }
+  }, [auth, file, globalVariables, handleAlertOpen, handleErrorOpen, handleNotReportedWeekly, handleReportedWeekly, refresh])
+
+  useEffect(() => {
+    setContainer(document.getElementById('toast-root'))
+
+    if (reportedWeeklyList.length == 0) {
+      handleReportedWeekly()
+    }
+
+    dispatch(setLoading(false))
+  }, [dispatch, handleReportedWeekly, reportedWeeklyList.length])
+
+  useEffect(() => {
+    if (file) {
+      handleUploadWeeklyReport()
+    }
+  }, [file, handleUploadWeeklyReport])
+
 
   const inputRef = useRef<HTMLInputElement>(null)
 

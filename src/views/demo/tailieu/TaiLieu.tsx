@@ -1774,9 +1774,13 @@ const TaiLieu = () => {
                 hoạt động cốt lõi của doanh nghiệp — từ ghi nhận nghiệp vụ kinh tế, tổ chức và vận hành nhân sự,
                 tính và chi trả lương, theo dõi hàng hoá trong kho, đến mua hàng và bán hàng — về chung một mặt
                 bằng dữ liệu, gắn trực tiếp với dữ liệu thật. Trên nền tảng đó, mỗi sự việc chỉ được ghi nhận một
-                lần, đúng tại nơi phát sinh, rồi tự nhiên chảy tiếp thành đầu vào cho bước công việc kế tiếp của
-                các bộ phận liên quan; nhờ vậy, vận hành thực tế và sổ sách luôn cùng nhìn vào một bộ số liệu nhất
-                quán, thay vì phải đối chiếu thủ công qua nhiều nguồn rời rạc.
+                lần, đúng tại nơi phát sinh: hệ thống tự động tiếp nhận dữ liệu người dùng nhập ở từng bước nghiệp
+                vụ, tự động tính toán và xử lý theo các quy tắc nghiệp vụ của từng phân hệ — tính thuế và tổng tiền
+                trên chứng từ, giữ chỗ và cập nhật tồn kho, tính ngày công và lương, sinh bút toán kế toán, đối soát
+                công nợ — rồi tự động chuyển kết quả đã được tính sẵn và liên kết sẵn đó thành dữ liệu đầu vào cho
+                bước công việc kế tiếp của bộ phận liên quan. Nhờ vậy, người dùng không phải nhập lại dữ liệu đã có
+                ở các bước sau hay đối chiếu thủ công giữa các nguồn rời rạc: vận hành thực tế và sổ sách luôn cùng
+                nhìn vào một bộ số liệu nhất quán do hệ thống tự động duy trì.
               </Typography>
 
               <Typography component='h2' className='doc-heading' sx={h2Sx}>

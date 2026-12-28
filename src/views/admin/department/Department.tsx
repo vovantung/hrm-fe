@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType, SyntheticEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 // import { useRouter } from 'next/navigation'
 
@@ -167,17 +167,11 @@ const DepartmentView = () => {
     dispatch(setDepartmentsOfPage(departmentsOfPage_)) // Cập nhật redux với accountsOfPage mới
   }
 
-  useEffect(() => {
-    if (!init) {
-      setInit(true)
+  const refresh = useCallback(async () => {
+    window.location.reload()
+  }, [])
 
-      // Load portal
-      setContainer(document.getElementById('toast-root'))
-      initData()
-    }
-  })
-
-  async function initData() {
+  const initData = useCallback(async () => {
     try {
       //  Load Departments
       const param = {
@@ -222,11 +216,19 @@ const DepartmentView = () => {
       // Exception xảy ra khi apigateway (istio) không hoạt động
       window.location.href = '/pages/misc/500-server-error'
     }
-  }
+  }, [auth, globalVariables, refresh])
 
-  async function refresh() {
-    window.location.reload()
-  }
+  useEffect(() => {
+    setContainer(document.getElementById('toast-root'))
+  }, [])
+
+  useEffect(() => {
+    if (!init) {
+      setInit(true)
+      initData()
+    }
+  }, [init, initData])
+
 
   async function handleRemoveDepartment(event: any) {
     try {

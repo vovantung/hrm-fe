@@ -40,6 +40,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -151,6 +152,7 @@ const formatMoney = (value?: number | string | null) => {
 //     skeleton like the system pages (useServerPagination + page cache + prefetch): each fetch loads exactly
 //     one page, and page changes always refetch from the BE.
 const ButToanList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -469,7 +471,7 @@ const ButToanList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa bút toán đã hủy ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa bút toán thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteEntryFailed)
       setEntryToDelete(null)
     } finally {
       setDeleting(false)
@@ -505,9 +507,7 @@ const ButToanList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Bút toán
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.journalEntry}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -524,24 +524,24 @@ const ButToanList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={journalTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={journalTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới bút toán' slotProps={journalTooltipSlotProps}>
+          <Tooltip title={t.createJournalEntry} slotProps={journalTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới bút toán'
+              aria-label={t.createJournalEntry}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -555,20 +555,20 @@ const ButToanList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo số chứng từ, tham chiếu hoặc đối tác'
+          label={t.searchByDocRefPartnerPh}
           placeholder='VD: STJ/2026…, Vo Van Tung…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 200 }}>
-          <InputLabel>Sổ nhật ký</InputLabel>
+          <InputLabel>{t.journal}</InputLabel>
           <Select
-            label='Sổ nhật ký'
+            label={t.journal}
             value={journalFilter}
             MenuProps={journalSelectMenuProps}
             onChange={event => setJournalFilter(event.target.value)}
           >
-            <MenuItem value=''>Tất cả sổ</MenuItem>
+            <MenuItem value=''>{t.allJournals}</MenuItem>
             {journals.map(journal => (
               <MenuItem key={journal.id} value={String(journal.id)}>
                 {journal.name ?? `Sổ #${journal.id}`}
@@ -578,23 +578,23 @@ const ButToanList = () => {
           </Select>
         </FormControl>
         <FormControl size='small' sx={{ minWidth: 160 }}>
-          <InputLabel>Trạng thái</InputLabel>
+          <InputLabel>{t.status}</InputLabel>
           <Select
-            label='Trạng thái'
+            label={t.status}
             value={stateFilter}
             MenuProps={journalSelectMenuProps}
             onChange={event => setStateFilter(event.target.value)}
           >
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='draft'>Nháp (Draft)</MenuItem>
-            <MenuItem value='posted'>Đã ghi sổ (Posted)</MenuItem>
-            <MenuItem value='cancel'>Đã hủy (Cancelled)</MenuItem>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='draft'>{t.draftParen}</MenuItem>
+            <MenuItem value='posted'>{t.postedParen}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelledParen}</MenuItem>
           </Select>
         </FormControl>
         <TextField
           size='small'
           type='date'
-          label='Từ ngày'
+          label={t.fromDate}
           sx={{ minWidth: 170 }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
@@ -603,7 +603,7 @@ const ButToanList = () => {
         <TextField
           size='small'
           type='date'
-          label='Đến ngày'
+          label={t.toDate}
           sx={{ minWidth: 170 }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
@@ -716,45 +716,35 @@ const ButToanList = () => {
                       columnKey='date'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Ngày
-                    </ResizableTableCell>
+                    >{t.date}</ResizableTableCell>
                   )}
                   {isColumnVisible('entryNumber') && (
                     <ResizableTableCell
                       columnKey='entryNumber'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Số chứng từ'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Số chứng từ
-                    </ResizableTableCell>
+                    >{t.documentNumber}</ResizableTableCell>
                   )}
                   {isColumnVisible('journal') && (
                     <ResizableTableCell
                       columnKey='journal'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Sổ nhật ký
-                    </ResizableTableCell>
+                    >{t.journal}</ResizableTableCell>
                   )}
                   {isColumnVisible('partner') && (
                     <ResizableTableCell
                       columnKey='partner'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Đối tác'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Đối tác
-                    </ResizableTableCell>
+                    >{t.partner}</ResizableTableCell>
                   )}
                   {isColumnVisible('ref') && (
                     <ResizableTableCell
                       columnKey='ref'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Tham chiếu'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Tham chiếu
-                    </ResizableTableCell>
+                    >{t.reference}</ResizableTableCell>
                   )}
                   {isColumnVisible('amountTotal') && (
                     <ResizableTableCell
@@ -762,9 +752,7 @@ const ButToanList = () => {
                       align='right'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Tổng tiền'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Tổng tiền
-                    </ResizableTableCell>
+                    >{t.totalAmount}</ResizableTableCell>
                   )}
                   {isColumnVisible('state') && (
                     <ResizableTableCell
@@ -772,27 +760,23 @@ const ButToanList = () => {
                       align='center'
                       resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
                       onResizePointerDown={(event, key) => listColumnWidths.startColumnResize(event, key, visibleListColumnKeys)}
-                    >
-                      Trạng thái
-                    </ResizableTableCell>
+                    >{t.status}</ResizableTableCell>
                   )}
                   {/* VI: Cột Thao tác nằm ngay trước cột chọn-cột nên không có đường kéo độ rộng tại ranh giới này
                       (cột vẫn tham gia colgroup/compensation như các cột khác).
                       EN: The Actions column sits right before the column-picker column, so there is no resize
                       divider at this boundary (the column still takes part in the colgroup/compensation). */}
-                  <ResizableTableCell columnKey='actions' align='center'>
-                    Thao tác
-                  </ResizableTableCell>
+                  <ResizableTableCell columnKey='actions' align='center'>{t.actions}</ResizableTableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'date', label: 'Ngày' },
-                      { key: 'entryNumber', label: 'Số chứng từ' },
-                      { key: 'journal', label: 'Sổ nhật ký' },
-                      { key: 'partner', label: 'Đối tác' },
-                      { key: 'ref', label: 'Tham chiếu' },
-                      { key: 'amountTotal', label: 'Tổng tiền' },
-                      { key: 'state', label: 'Trạng thái' }
+                      { key: 'date', label: t.date },
+                      { key: 'entryNumber', label: t.documentNumber },
+                      { key: 'journal', label: t.journal },
+                      { key: 'partner', label: t.partner },
+                      { key: 'ref', label: t.reference },
+                      { key: 'amountTotal', label: t.totalAmount },
+                      { key: 'state', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -849,7 +833,7 @@ const ButToanList = () => {
                             EN: Only CANCELLED entries can be deleted (a draft must be cancelled first on the detail
                             page) — other states show no delete button. */}
                         {entry.state === 'cancel' && (
-                          <Tooltip title='Xóa bút toán đã hủy' slotProps={journalTooltipSlotProps}>
+                          <Tooltip title={t.deleteCancelledEntry} slotProps={journalTooltipSlotProps}>
                             <IconButton
                               color='error'
                               size='small'
@@ -868,7 +852,7 @@ const ButToanList = () => {
                 {entries.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có bút toán nào khớp điều kiện lọc.'}
+                      {error ? t.erpDataLoadFailed : 'Không có bút toán nào khớp điều kiện lọc.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -895,7 +879,7 @@ const ButToanList = () => {
         onClose={() => !deleting && setEntryToDelete(null)}
         sx={journalDialogSx}
       >
-        <DialogTitle>Xóa bút toán</DialogTitle>
+        <DialogTitle>{t.deleteEntryTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa bút toán đã hủy{' '}
@@ -907,11 +891,9 @@ const ButToanList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setEntryToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setEntryToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa bút toán'}
+            {deleting ? 'Đang xóa…' : t.deleteEntryTitle}
           </Button>
         </DialogActions>
       </Dialog>

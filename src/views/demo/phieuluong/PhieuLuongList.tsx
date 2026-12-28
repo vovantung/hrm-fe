@@ -39,6 +39,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import PaginationTXU from '@/views/admin/PaginationTXU'
@@ -63,6 +64,8 @@ type JournalType = {
 //     kèm tổng cộng cuối bảng và hành động chọn nhiều phiếu để Trả lương (POST /hrm/hr/payslips/pay).
 // EN: Payslip list in the style of Odoo's hr.payslip list view, with footer totals and a bulk Pay action.
 const PhieuLuongList = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -247,7 +250,7 @@ const PhieuLuongList = () => {
       await loadData(searchText, stateFilter)
       setNotice(`Đã trả lương cho ${paidCount} phiếu lương.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Trả lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.payPayslipFailed)
     } finally {
       setPaying(false)
     }
@@ -293,9 +296,7 @@ const PhieuLuongList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Phiếu lương
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.payslip}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -312,24 +313,24 @@ const PhieuLuongList = () => {
             employee list pages: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in
             tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData()}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo phiếu lương'>
+          <Tooltip title={t.createPayslip}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo phiếu lương'
+              aria-label={t.createPayslip}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -343,19 +344,19 @@ const PhieuLuongList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 300, flexGrow: 1, maxWidth: 440 }}
-          label='Tìm theo tên phiếu / nhân viên'
+          label={t.searchByPayslipNamePh}
           placeholder='VD: Simon, Payslip…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 200 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='draft'>Nháp (Draft)</MenuItem>
-            <MenuItem value='validated'>Đã xác nhận (Validated)</MenuItem>
-            <MenuItem value='paid'>Đã trả lương (Paid)</MenuItem>
-            <MenuItem value='cancel'>Đã hủy (Cancelled)</MenuItem>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='draft'>{t.draftParen}</MenuItem>
+            <MenuItem value='validated'>{t.validatedParen}</MenuItem>
+            <MenuItem value='paid'>{t.paidParen}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelledParen}</MenuItem>
           </Select>
         </FormControl>
         {/* VI: Nút Trả lương giữ dạng chữ (không chuyển icon-only như Tải lại/Tạo mới) vì nhãn mang số phiếu đã
@@ -439,14 +440,14 @@ const PhieuLuongList = () => {
                   <TableCell padding='checkbox'>
                     <Checkbox checked={allPageSelected} onChange={toggleSelectPage} size='small' />
                   </TableCell>
-                  {isColumnVisible('employee') && <TableCell>Nhân viên</TableCell>}
-                  {isColumnVisible('period') && <TableCell>Kỳ lương</TableCell>}
-                  {isColumnVisible('struct') && <TableCell>Cấu trúc lương</TableCell>}
-                  {isColumnVisible('workedDays') && <TableCell align='right'>Ngày công trả lương</TableCell>}
-                  {isColumnVisible('basicWage') && <TableCell align='right'>Lương cơ bản</TableCell>}
-                  {isColumnVisible('grossWage') && <TableCell align='right'>Tổng thu nhập</TableCell>}
-                  {isColumnVisible('netWage') && <TableCell align='right'>Thực nhận</TableCell>}
-                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                  {isColumnVisible('employee') && <TableCell>{t.employee}</TableCell>}
+                  {isColumnVisible('period') && <TableCell>{t.payrollPeriod}</TableCell>}
+                  {isColumnVisible('struct') && <TableCell>{t.payrollStructure}</TableCell>}
+                  {isColumnVisible('workedDays') && <TableCell align='right'>{t.paidWorkedDays}</TableCell>}
+                  {isColumnVisible('basicWage') && <TableCell align='right'>{t.basicSalary}</TableCell>}
+                  {isColumnVisible('grossWage') && <TableCell align='right'>{t.totalIncome}</TableCell>}
+                  {isColumnVisible('netWage') && <TableCell align='right'>{t.netPay}</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
                   {/* VI: Cột Thanh toán (2026-12-21): trạng thái thanh toán của phiếu hiển thị tại phần phiếu
                       lương — not_paid/partial/paid BE suy từ đối soát dòng 334*, tách khỏi cột Trạng thái
                       (vòng đời phiếu draft/validated/paid); phiếu trả một phần hiện "Trả một phần" ở đây dù
@@ -456,19 +457,19 @@ const PhieuLuongList = () => {
                       Status column (the draft/validated/paid lifecycle); a partly paid payslip shows
                       "Trả một phần" here while Status stays validated. Missing fields (older BE / no entry
                       yet) render "—". */}
-                  {isColumnVisible('paymentStatus') && <TableCell align='center'>Thanh toán</TableCell>}
+                  {isColumnVisible('paymentStatus') && <TableCell align='center'>{t.payment}</TableCell>}
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'select', label: 'Chọn phiếu' }]}
                     options={[
-                      { key: 'employee', label: 'Nhân viên' },
-                      { key: 'period', label: 'Kỳ lương' },
-                      { key: 'struct', label: 'Cấu trúc lương' },
-                      { key: 'workedDays', label: 'Ngày công trả lương' },
-                      { key: 'basicWage', label: 'Lương cơ bản' },
-                      { key: 'grossWage', label: 'Tổng thu nhập' },
-                      { key: 'netWage', label: 'Thực nhận' },
-                      { key: 'state', label: 'Trạng thái' },
-                      { key: 'paymentStatus', label: 'Thanh toán' }
+                      { key: 'employee', label: t.employee },
+                      { key: 'period', label: t.payrollPeriod },
+                      { key: 'struct', label: t.payrollStructure },
+                      { key: 'workedDays', label: t.paidWorkedDays },
+                      { key: 'basicWage', label: t.basicSalary },
+                      { key: 'grossWage', label: t.totalIncome },
+                      { key: 'netWage', label: t.netPay },
+                      { key: 'state', label: t.status },
+                      { key: 'paymentStatus', label: t.payment }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -528,17 +529,17 @@ const PhieuLuongList = () => {
                           The FE does no resolution of its own. */}
                       {isColumnVisible('struct') && <TableCell>{payslip.structName ?? '—'}</TableCell>}
                       {isColumnVisible('workedDays') && (
-                        <TableCell align='right'>{formatNumber(payslip.sumWorkedPaidDays)}</TableCell>
+                        <TableCell align='right'>{formatNumber(locale, payslip.sumWorkedPaidDays)}</TableCell>
                       )}
                       {isColumnVisible('basicWage') && (
-                        <TableCell align='right'>{formatMoney(payslip.basicWage)}</TableCell>
+                        <TableCell align='right'>{formatMoney(locale, payslip.basicWage)}</TableCell>
                       )}
                       {isColumnVisible('grossWage') && (
-                        <TableCell align='right'>{formatMoney(payslip.grossWage)}</TableCell>
+                        <TableCell align='right'>{formatMoney(locale, payslip.grossWage)}</TableCell>
                       )}
                       {isColumnVisible('netWage') && (
                         <TableCell align='right' sx={{ fontWeight: 700 }}>
-                          {formatMoney(payslip.netWage)}
+                          {formatMoney(locale, payslip.netWage)}
                         </TableCell>
                       )}
                       {isColumnVisible('state') && (
@@ -550,7 +551,7 @@ const PhieuLuongList = () => {
                       )}
                       {isColumnVisible('paymentStatus') && (
                         <TableCell align='center' sx={{ whiteSpace: 'nowrap' }}>
-                          {payslipPaymentStatusLabel(payslip.paymentStatus)}
+                          {payslipPaymentStatusLabel(locale, payslip.paymentStatus)}
                         </TableCell>
                       )}
                       <TableCell />
@@ -560,7 +561,7 @@ const PhieuLuongList = () => {
                 {payslipsOfPage.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có phiếu lương nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có phiếu lương nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -582,17 +583,17 @@ const PhieuLuongList = () => {
                     </TableCell>
                     {isColumnVisible('basicWage') && (
                       <TableCell align='right' sx={{ fontWeight: 700 }}>
-                        {formatMoney(sumBasic)}
+                        {formatMoney(locale, sumBasic)}
                       </TableCell>
                     )}
                     {isColumnVisible('grossWage') && (
                       <TableCell align='right' sx={{ fontWeight: 700 }}>
-                        {formatMoney(sumGross)}
+                        {formatMoney(locale, sumGross)}
                       </TableCell>
                     )}
                     {isColumnVisible('netWage') && (
                       <TableCell align='right' sx={{ fontWeight: 700 }}>
-                        {formatMoney(sumNet)}
+                        {formatMoney(locale, sumNet)}
                       </TableCell>
                     )}
                     {isColumnVisible('state') && <TableCell />}
@@ -616,8 +617,8 @@ const PhieuLuongList = () => {
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 2 }}>
             <FormControl fullWidth size='small'>
-              <InputLabel>Sổ nhật ký trả lương (Journal)</InputLabel>
-              <Select label='Sổ nhật ký trả lương (Journal)' value={journalId} onChange={event => setJournalId(event.target.value)}>
+              <InputLabel>{t.payrollJournalDoc}</InputLabel>
+              <Select label={t.payrollJournalDoc} value={journalId} onChange={event => setJournalId(event.target.value)}>
                 {journals.map(journal => (
                   <MenuItem key={journal.id} value={String(journal.id)}>
                     {journal.name ?? `Journal #${journal.id}`}
@@ -630,7 +631,7 @@ const PhieuLuongList = () => {
               fullWidth
               size='small'
               type='date'
-              label='Ngày thanh toán'
+              label={t.paymentDate}
               value={paymentDate}
               InputLabelProps={{ shrink: true }}
               onChange={event => setPaymentDate(event.target.value)}
@@ -645,9 +646,7 @@ const PhieuLuongList = () => {
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setPayDialogOpen(false)} disabled={paying}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setPayDialogOpen(false)} disabled={paying}>{t.cancel}</Button>
           <Button variant='contained' color='success' onClick={handlePay} disabled={paying || !journalId}>
             {paying ? 'Đang trả lương…' : 'Xác nhận trả lương'}
           </Button>

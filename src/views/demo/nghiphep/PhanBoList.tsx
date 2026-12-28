@@ -35,6 +35,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -101,6 +102,7 @@ const STATE_FILTER_OPTIONS = [
 //     from GET /hrm/hr/time-offs/allocations/search — equivalent to Odoo's "Allocations" action
 //     (913) verified live on txu1 (kanban/list/form with per-row Approve/Validate and Refuse buttons).
 const PhanBoList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -315,7 +317,7 @@ const PhanBoList = () => {
           : `Đã từ chối phân bổ của ${record.employeeName ?? `#${record.employeeId}`}.`
       )
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Thao tác thất bại')
+      setError(exception instanceof Error ? exception.message: t.operationFailed)
     } finally {
       setActingId(null)
     }
@@ -341,33 +343,31 @@ const PhanBoList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Phân bổ ngày nghỉ
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.leaveAllocationDoc}</Typography>
         </Box>
         <UserHistoryToggleButton />
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới phân bổ' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createAllocation} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới phân bổ'
+              aria-label={t.createAllocation}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -377,14 +377,14 @@ const PhanBoList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo nhân viên, tiêu đề hoặc mã loại'
+          label={t.searchByLeaveTypePh}
           placeholder='VD: Annual Leave, 2026…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 180 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
             {STATE_FILTER_OPTIONS.map(option => (
               <MenuItem key={option.value || 'all-states'} value={option.value}>
                 {option.label}
@@ -393,13 +393,13 @@ const PhanBoList = () => {
           </Select>
         </FormControl>
         <FormControl size='small' sx={{ minWidth: 220 }}>
-          <InputLabel>Loại phân bổ</InputLabel>
+          <InputLabel>{t.allocationType}</InputLabel>
           <Select
-            label='Loại phân bổ'
+            label={t.allocationType}
             value={workEntryTypeFilter}
             onChange={event => setWorkEntryTypeFilter(event.target.value)}
           >
-            <MenuItem value=''>Mọi loại</MenuItem>
+            <MenuItem value=''>{t.allTypesWord}</MenuItem>
             {workEntryTypes.map(wet => (
               <MenuItem key={wet.id} value={String(wet.id)}>
                 {wet.name ?? `#${wet.id}`}
@@ -463,16 +463,16 @@ const PhanBoList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  <TableCell>Nhân viên</TableCell>
-                  <TableCell>Phòng ban</TableCell>
-                  <TableCell>Loại phân bổ</TableCell>
-                  <TableCell>Tiêu đề</TableCell>
-                  <TableCell>Hiệu lực từ</TableCell>
-                  <TableCell>Hiệu lực đến</TableCell>
-                  <TableCell>Số lượng phân bổ</TableCell>
-                  <TableCell>Còn lại</TableCell>
-                  <TableCell align='center'>Trạng thái</TableCell>
-                  <TableCell align='center'>Thao tác</TableCell>
+                  <TableCell>{t.employee}</TableCell>
+                  <TableCell>{t.department}</TableCell>
+                  <TableCell>{t.allocationType}</TableCell>
+                  <TableCell>{t.titleLabel}</TableCell>
+                  <TableCell>{t.validFrom}</TableCell>
+                  <TableCell>{t.validUntil}</TableCell>
+                  <TableCell>{t.allocationQty}</TableCell>
+                  <TableCell>{t.remaining}</TableCell>
+                  <TableCell align='center'>{t.status}</TableCell>
+                  <TableCell align='center'>{t.actions}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -528,7 +528,7 @@ const PhanBoList = () => {
                               </Tooltip>
                             )}
                             {canRefuse && (
-                              <Tooltip title='Từ chối' slotProps={listTooltipSlotProps}>
+                              <Tooltip title={t.reject} slotProps={listTooltipSlotProps}>
                                 <span>
                                   <IconButton
                                     color='error'
@@ -554,7 +554,7 @@ const PhanBoList = () => {
                 {records.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={11} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có phân bổ nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có phân bổ nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}

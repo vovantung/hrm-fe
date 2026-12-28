@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -113,6 +114,8 @@ type TimeTypeType = {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const LoaiThoiGianList = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -316,7 +319,7 @@ const LoaiThoiGianList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" loại thời gian = archive qua POST /api/config/work-entry-types/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete loại thời gian = archive qua POST /api/config/work-entry-types/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" an time type = archive via POST /api/config/work-entry-types/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!timeTypeToDelete) return
@@ -350,7 +353,7 @@ const LoaiThoiGianList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) loại thời gian ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa loại thời gian thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteTimeTypeFailed)
       setTimeTypeToDelete(null)
     } finally {
       setDeleting(false)
@@ -385,9 +388,7 @@ const LoaiThoiGianList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Loại thời gian
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.timeType}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -404,24 +405,24 @@ const LoaiThoiGianList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới loại thời gian' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createTimeType} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới loại thời gian'
+              aria-label={t.createTimeType}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -435,7 +436,7 @@ const LoaiThoiGianList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo mã hoặc tên loại thời gian'
+          label={t.searchByTimeTypePh}
           placeholder='VD: Work, LEAVE120…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -444,7 +445,7 @@ const LoaiThoiGianList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị loại thời gian đã lưu trữ'
+          label={t.showArchivedTimeType}
         />
       </Box>
 
@@ -519,24 +520,24 @@ const LoaiThoiGianList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên loại thời gian</TableCell>}
-                  {isColumnVisible('code') && <TableCell>Mã</TableCell>}
-                  {isColumnVisible('description') && <TableCell>Mô tả</TableCell>}
-                  {isColumnVisible('countAs') && <TableCell>Tính là</TableCell>}
-                  {isColumnVisible('unit') && <TableCell>Đơn vị</TableCell>}
-                  {isColumnVisible('durationType') && <TableCell>Kiểu thời lượng</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.timeTypeName}</TableCell>}
+                  {isColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+                  {isColumnVisible('description') && <TableCell>{t.description}</TableCell>}
+                  {isColumnVisible('countAs') && <TableCell>{t.countsAs}</TableCell>}
+                  {isColumnVisible('unit') && <TableCell>{t.unit}</TableCell>}
+                  {isColumnVisible('durationType') && <TableCell>{t.durationType}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên loại thời gian' },
-                      { key: 'code', label: 'Mã' },
-                      { key: 'description', label: 'Mô tả' },
-                      { key: 'countAs', label: 'Tính là' },
-                      { key: 'unit', label: 'Đơn vị' },
-                      { key: 'durationType', label: 'Kiểu thời lượng' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'name', label: t.timeTypeName },
+                      { key: 'code', label: t.code },
+                      { key: 'description', label: t.description },
+                      { key: 'countAs', label: t.countsAs },
+                      { key: 'unit', label: t.unit },
+                      { key: 'durationType', label: t.durationType },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -574,13 +575,13 @@ const LoaiThoiGianList = () => {
                     {isColumnVisible('code') && <TableCell>{timeType.code ?? '—'}</TableCell>}
                     {isColumnVisible('description') && <TableCell>{timeType.description ?? '—'}</TableCell>}
                     {isColumnVisible('countAs') && (
-                      <TableCell>{optionLabel(COUNT_AS_OPTIONS, timeType.count_as)}</TableCell>
+                      <TableCell>{optionLabel(COUNT_AS_OPTIONS(locale), timeType.count_as)}</TableCell>
                     )}
                     {isColumnVisible('unit') && (
-                      <TableCell>{optionLabel(UNIT_OF_MEASURE_OPTIONS, timeType.unit_of_measure)}</TableCell>
+                      <TableCell>{optionLabel(UNIT_OF_MEASURE_OPTIONS(locale), timeType.unit_of_measure)}</TableCell>
                     )}
                     {isColumnVisible('durationType') && (
-                      <TableCell>{optionLabel(REQUEST_UNIT_OPTIONS, timeType.request_unit)}</TableCell>
+                      <TableCell>{optionLabel(REQUEST_UNIT_OPTIONS(locale), timeType.request_unit)}</TableCell>
                     )}
                     {isColumnVisible('status') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -590,7 +591,7 @@ const LoaiThoiGianList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) loại thời gian' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteTimeTypeTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -608,7 +609,7 @@ const LoaiThoiGianList = () => {
                 {timeTypes.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có loại thời gian nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có loại thời gian nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -635,7 +636,7 @@ const LoaiThoiGianList = () => {
         onClose={() => !deleting && setTimeTypeToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa loại thời gian</DialogTitle>
+        <DialogTitle>{t.deleteTimeTypeTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa loại thời gian{' '}
@@ -650,11 +651,9 @@ const LoaiThoiGianList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setTimeTypeToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setTimeTypeToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa loại thời gian'}
+            {deleting ? 'Đang xóa…' : t.deleteTimeTypeTitle}
           </Button>
         </DialogActions>
       </Dialog>

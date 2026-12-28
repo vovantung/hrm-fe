@@ -12,6 +12,9 @@ import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 
+// Hook Imports
+import { useUiText } from '@/hooks/useUiText'
+
 type DraggableDialogProps = {
   open: boolean
   onClose: () => void
@@ -93,6 +96,7 @@ const DraggableDialog = ({
   height,
   resizable = false
 }: DraggableDialogProps) => {
+  const t = useUiText()
   const paperRef = useRef<HTMLDivElement | null>(null)
   const dragRef = useRef<DragState | null>(null)
   const resizeRef = useRef<ResizeState | null>(null)
@@ -353,7 +357,7 @@ const DraggableDialog = ({
         {/* VI: Nút đóng cửa sổ (không còn icon gợi ý kéo-thả trên thanh tiêu đề).
             EN: Window close button (the drag-hint icon is no longer shown on the title bar). */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, flexShrink: 0 }}>
-          <IconButton size='small' aria-label='Đóng cửa sổ' onClick={onClose} sx={{ p: 0.5 }}>
+          <IconButton size='small' aria-label={t.closeWindow} onClick={onClose} sx={{ p: 0.5 }}>
             <i className='tabler-x' style={{ fontSize: '1.1rem' }} />
           </IconButton>
         </Box>

@@ -30,6 +30,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // VI: Bản ghi chi tiết tiền tệ (GET /api/config/currencies/{id}) trả các cột bảng res_currency theo snake_case;
 //     `name` là mã ISO 4217, `decimal_places` là trường BE tính lại từ `rounding`.
@@ -60,6 +61,7 @@ type CurrencyRecordType = {
 //     ⚠️ The BE saveCurrency() requires an ISO code of at most 3 chars, unique, a symbol, and rounding > 0;
 //     `decimal_places` is never sent (the BE computes it and rejects mismatches) so it is display-only here.
 const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -229,7 +231,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
         setSuccess('Đã lưu tiền tệ.')
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu tiền tệ thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveCurrencyFailed)
     } finally {
       setSaving(false)
     }
@@ -239,7 +241,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới tiền tệ' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createCurrency : 'Lưu thay đổi'
 
   if (loading) {
     return (
@@ -290,18 +292,18 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại thu nhỏ xuống hộp 32x32 (size small, icon 20px) như trang chi tiết sản phẩm.
               EN: Back button shrunk to a 32x32 box (size small, 20px icon) like the product detail page. */}
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới tiền tệ' : `Chi tiết tiền tệ${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createCurrency : `Chi tiết tiền tệ${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -376,7 +378,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Tên đầy đủ'
+                label={t.fullName}
                 value={fullName}
                 onChange={event => setFullName(event.target.value)}
                 disabled={saving}
@@ -386,7 +388,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Ký hiệu'
+                label={t.symbol}
                 value={symbol}
                 onChange={event => setSymbol(event.target.value)}
                 disabled={saving}
@@ -411,7 +413,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Số thập phân'
+                label={t.decimalPlaces}
                 value={record?.decimal_places ?? ''}
                 disabled
                 helperText='Tự tính từ Làm tròn'
@@ -450,9 +452,9 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Vị trí ký hiệu</InputLabel>
+                <InputLabel>{t.symbolPosition}</InputLabel>
                 <Select
-                  label='Vị trí ký hiệu'
+                  label={t.symbolPosition}
                   value={position}
                   onChange={event => setPosition(event.target.value)}
                   disabled={saving}
@@ -465,7 +467,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
             <Grid item xs={12}>
               <FormControlLabel
                 control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} />}
-                label='Đang sử dụng'
+                label={t.active}
               />
             </Grid>
           </Grid>

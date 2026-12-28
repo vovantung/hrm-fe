@@ -35,6 +35,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -160,6 +161,7 @@ const formatMoney = (value?: number | string | null) => {
 //     is no Create button: invoices are born from confirmed sale/purchase orders (draft-invoice editing belongs to
 //     the not-yet-built F-15).
 const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
+  const t = useUiText()
   const config = hoaDonKindConfig[kind]
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
@@ -418,13 +420,13 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
             a bordered divider IconButton, 32x32 box (size small, 20px icon) — full label in tooltip + aria-label; shows a 20px
             spinner while loading. Invoices are not created by hand here (they are born from confirmed orders), so there is no Create button. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
@@ -445,18 +447,18 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 170 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='draft'>Nháp</MenuItem>
-            <MenuItem value='posted'>Đã ghi sổ</MenuItem>
-            <MenuItem value='cancel'>Đã hủy</MenuItem>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='draft'>{t.draft}</MenuItem>
+            <MenuItem value='posted'>{t.posted}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelled}</MenuItem>
           </Select>
         </FormControl>
         <TextField
           size='small'
           type='date'
-          label='Từ ngày'
+          label={t.fromDate}
           sx={{ minWidth: 170 }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
@@ -465,7 +467,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
         <TextField
           size='small'
           type='date'
-          label='Đến ngày'
+          label={t.toDate}
           sx={{ minWidth: 170 }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
@@ -538,25 +540,25 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('number') && <TableCell>Số hoá đơn</TableCell>}
-                  {isColumnVisible('date') && <TableCell>Ngày hoá đơn</TableCell>}
+                  {isColumnVisible('number') && <TableCell>{t.invoiceNumber}</TableCell>}
+                  {isColumnVisible('date') && <TableCell>{t.invoiceDate}</TableCell>}
                   {isColumnVisible('partner') && <TableCell>{config.partnerLabel}</TableCell>}
-                  {isColumnVisible('amountTotal') && <TableCell align='right'>Tổng tiền</TableCell>}
+                  {isColumnVisible('amountTotal') && <TableCell align='right'>{t.totalAmount}</TableCell>}
                   {isColumnVisible('amountResidual') && (
                     <TableCell align='right'>{config.residualLabel}</TableCell>
                   )}
-                  {isColumnVisible('paymentState') && <TableCell>Thanh toán</TableCell>}
-                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                  {isColumnVisible('paymentState') && <TableCell>{t.payment}</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'number', label: 'Số hoá đơn' },
-                      { key: 'date', label: 'Ngày hoá đơn' },
+                      { key: 'number', label: t.invoiceNumber },
+                      { key: 'date', label: t.invoiceDate },
                       { key: 'partner', label: config.partnerLabel },
-                      { key: 'amountTotal', label: 'Tổng tiền' },
+                      { key: 'amountTotal', label: t.totalAmount },
                       { key: 'amountResidual', label: config.residualLabel },
-                      { key: 'paymentState', label: 'Thanh toán' },
-                      { key: 'state', label: 'Trạng thái' }
+                      { key: 'paymentState', label: t.payment },
+                      { key: 'state', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -613,7 +615,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
                 {invoices.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : `Không có ${config.invoiceLabel} nào khớp điều kiện lọc.`}
+                      {error ? t.erpDataLoadFailed : `Không có ${config.invoiceLabel} nào khớp điều kiện lọc.`}
                     </TableCell>
                   </TableRow>
                 )}

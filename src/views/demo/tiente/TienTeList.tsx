@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -115,6 +116,7 @@ function formatRounding(value?: number | null): string {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const TienTeList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -320,7 +322,7 @@ const TienTeList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" tiền tệ = archive qua POST /api/config/currencies/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete tiền tệ = archive qua POST /api/config/currencies/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" a currency = archive via POST /api/config/currencies/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!currencyToDelete) return
@@ -354,7 +356,7 @@ const TienTeList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) tiền tệ ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa tiền tệ thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteCurrencyFailed)
       setCurrencyToDelete(null)
     } finally {
       setDeleting(false)
@@ -408,24 +410,24 @@ const TienTeList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới tiền tệ' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createCurrency} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới tiền tệ'
+              aria-label={t.createCurrency}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -439,7 +441,7 @@ const TienTeList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo mã hoặc tên tiền tệ'
+          label={t.searchByCurrencyPh}
           placeholder='VD: VND, USD…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -448,7 +450,7 @@ const TienTeList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị tiền tệ đã lưu trữ'
+          label={t.showArchivedCurrency}
         />
       </Box>
 
@@ -523,22 +525,22 @@ const TienTeList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('code') && <TableCell>Mã tiền tệ</TableCell>}
-                  {isColumnVisible('symbol') && <TableCell>Ký hiệu</TableCell>}
-                  {isColumnVisible('fullName') && <TableCell>Tên đầy đủ</TableCell>}
-                  {isColumnVisible('rounding') && <TableCell>Làm tròn</TableCell>}
-                  {isColumnVisible('decimalPlaces') && <TableCell>Số thập phân</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('code') && <TableCell>{t.currencyCode}</TableCell>}
+                  {isColumnVisible('symbol') && <TableCell>{t.symbol}</TableCell>}
+                  {isColumnVisible('fullName') && <TableCell>{t.fullName}</TableCell>}
+                  {isColumnVisible('rounding') && <TableCell>{t.rounding}</TableCell>}
+                  {isColumnVisible('decimalPlaces') && <TableCell>{t.decimalPlaces}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'code', label: 'Mã tiền tệ' },
-                      { key: 'symbol', label: 'Ký hiệu' },
-                      { key: 'fullName', label: 'Tên đầy đủ' },
-                      { key: 'rounding', label: 'Làm tròn' },
-                      { key: 'decimalPlaces', label: 'Số thập phân' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'code', label: t.currencyCode },
+                      { key: 'symbol', label: t.symbol },
+                      { key: 'fullName', label: t.fullName },
+                      { key: 'rounding', label: t.rounding },
+                      { key: 'decimalPlaces', label: t.decimalPlaces },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -582,7 +584,7 @@ const TienTeList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) tiền tệ' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteCurrencyTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -600,7 +602,7 @@ const TienTeList = () => {
                 {currencies.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có tiền tệ nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có tiền tệ nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -627,7 +629,7 @@ const TienTeList = () => {
         onClose={() => !deleting && setCurrencyToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa tiền tệ</DialogTitle>
+        <DialogTitle>{t.deleteCurrencyTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa tiền tệ{' '}
@@ -643,11 +645,9 @@ const TienTeList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setCurrencyToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setCurrencyToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa tiền tệ'}
+            {deleting ? 'Đang xóa…' : t.deleteCurrencyTitle}
           </Button>
         </DialogActions>
       </Dialog>

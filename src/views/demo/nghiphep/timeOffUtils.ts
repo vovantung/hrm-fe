@@ -7,6 +7,9 @@
 //     within-day segments (full day/morning/afternoon/by hours), and the scheduled-day-off shading
 //     computation copied from the Attendance page so leave cells shade exactly like attendance cells.
 
+import { getUiText } from '@/utils/uiText'
+import type { UiLocale } from '@/utils/uiText'
+
 export type TimeOffRecordType = {
   id: number
   employeeId: number

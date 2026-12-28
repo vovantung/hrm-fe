@@ -402,7 +402,6 @@ const AccountDetails = () => {
             severity='info'
             style={{ color: 'white', backgroundColor: '#056abdff' }}
             onClose={handleAlertClose}
-            sx={{ width: '100%' }}
           >
             {message}
           </Alert>
@@ -422,7 +421,6 @@ const AccountDetails = () => {
             severity='error'
             style={{ color: 'white', backgroundColor: '#c51111a9' }}
             onClose={handleErrorClose}
-            sx={{ width: '100%' }}
           >
             {message}
           </Alert>

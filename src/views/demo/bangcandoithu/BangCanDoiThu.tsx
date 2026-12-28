@@ -32,6 +32,7 @@ import { alpha } from '@mui/material/styles'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
+import { useUiText } from '@/hooks/useUiText'
 
 // VI: Dữ liệu Bảng cân đối thử từ GET /acc/trial-balance?dateFrom=&dateTo= (TrialBalanceResponse phía Java, chỉ đọc).
 //     Mỗi dòng là số liệu RIÊNG của tài khoản đó (chưa cộng dồn tài khoản con) — frontend tự gom nhóm theo mã.
@@ -327,6 +328,7 @@ function flattenTrialTree(nodes: TrialTreeNode[], expanded: Set<string>): FlatTr
 //     its own figures, and each group ends with a "Tổng <code> <parent name>" total row; the ending balance
 //     is a single signed column like Odoo.
 const BangCanDoiThu = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -489,7 +491,7 @@ const BangCanDoiThu = () => {
 
       setDrillData((json?.data && !json?.lines ? json.data : json) as DrillDownType)
     } catch (exception) {
-      setDrillError(exception instanceof Error ? exception.message : 'Không tải được chi tiết bút toán')
+      setDrillError(exception instanceof Error ? exception.message: t.entryDetailLoadFailed)
     } finally {
       setDrillLoading(false)
     }
@@ -553,24 +555,16 @@ const BangCanDoiThu = () => {
   const headerRow = (
     <>
       <TableRow>
-        <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>
-          Tài khoản
-        </TableCell>
-        <TableCell colSpan={2} align='center' sx={{ fontWeight: 700 }}>
-          SDĐK
-        </TableCell>
-        <TableCell colSpan={2} align='center' sx={{ fontWeight: 700 }}>
-          Phát sinh trong kỳ
-        </TableCell>
-        <TableCell rowSpan={2} align='right' sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>
-          Số dư cuối kỳ
-        </TableCell>
+        <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>{t.account}</TableCell>
+        <TableCell colSpan={2} align='center' sx={{ fontWeight: 700 }}>{t.openingBalanceAbbr}</TableCell>
+        <TableCell colSpan={2} align='center' sx={{ fontWeight: 700 }}>{t.movementInPeriod}</TableCell>
+        <TableCell rowSpan={2} align='right' sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>{t.closingBalanceFull}</TableCell>
       </TableRow>
       <TableRow>
-        <TableCell align='right' sx={{ fontWeight: 700 }}>Nợ</TableCell>
-        <TableCell align='right' sx={{ fontWeight: 700 }}>Có</TableCell>
-        <TableCell align='right' sx={{ fontWeight: 700 }}>Nợ</TableCell>
-        <TableCell align='right' sx={{ fontWeight: 700 }}>Có</TableCell>
+        <TableCell align='right' sx={{ fontWeight: 700 }}>{t.debit}</TableCell>
+        <TableCell align='right' sx={{ fontWeight: 700 }}>{t.credit}</TableCell>
+        <TableCell align='right' sx={{ fontWeight: 700 }}>{t.debit}</TableCell>
+        <TableCell align='right' sx={{ fontWeight: 700 }}>{t.credit}</TableCell>
       </TableRow>
     </>
   )
@@ -730,7 +724,7 @@ const BangCanDoiThu = () => {
       {rows.length === 0 && (
         <TableRow>
           <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-            {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có tài khoản nào có số dư/phát sinh trong kỳ đã chọn.'}
+            {error ? t.erpDataLoadFailed : 'Không có tài khoản nào có số dư/phát sinh trong kỳ đã chọn.'}
           </TableCell>
         </TableRow>
       )}
@@ -739,7 +733,7 @@ const BangCanDoiThu = () => {
 
   const footerRow = (
     <TableRow>
-      <TableCell sx={{ fontWeight: 700 }}>Cộng</TableCell>
+      <TableCell sx={{ fontWeight: 700 }}>{t.subtotalWord}</TableCell>
       <TableCell align='right' sx={{ fontWeight: 700 }}>{formatMoney(sumOpeningDebit)}</TableCell>
       <TableCell align='right' sx={{ fontWeight: 700 }}>{formatMoney(sumOpeningCredit)}</TableCell>
       <TableCell align='right' sx={{ fontWeight: 700 }}>{formatMoney(sumDebit)}</TableCell>
@@ -791,9 +785,7 @@ const BangCanDoiThu = () => {
         }}
       >
         <Box sx={{ gridArea: 'title', display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', minWidth: 0 }}>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Bảng cân đối thử
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.trialBalance}</Typography>
           {data?.balanced != null && (
             <Chip
               size='small'
@@ -816,7 +808,7 @@ const BangCanDoiThu = () => {
           <TextField
             size='small'
             type='date'
-            label='Đến ngày'
+            label={t.toDate}
             value={dateTo}
             InputLabelProps={{ shrink: true }}
             onChange={event => {
@@ -863,10 +855,10 @@ const BangCanDoiThu = () => {
               </IconButton>
             </Tooltip>
           ) : (
-            <Tooltip title='Dạng bảng'>
+            <Tooltip title={t.tableView}>
               <IconButton
                 size='small'
-                aria-label='Dạng bảng'
+                aria-label={t.tableView}
                 onClick={() => setViewMode('table')}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
@@ -878,11 +870,11 @@ const BangCanDoiThu = () => {
               dạng nút icon 32px viền divider (như nút đóng/mở panel lịch sử), nhãn ở tooltip/aria-label.
               EN: Print report placed right after the view-mode button (the Print layout button in table view), as a
               32px divider-bordered icon button (like the history-panel toggle), label in tooltip/aria-label. */}
-          <Tooltip title='In báo cáo'>
+          <Tooltip title={t.printReport}>
             <IconButton
               size='small'
               onClick={handlePrint}
-              aria-label='In báo cáo'
+              aria-label={t.printReport}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-printer' />
@@ -1058,14 +1050,14 @@ const BangCanDoiThu = () => {
               >
                 <TableHead>
                   <TableRow>
-                    <TableCell>Ngày</TableCell>
-                    <TableCell>Chứng từ</TableCell>
-                    <TableCell>Tài khoản</TableCell>
-                    <TableCell>Đối tác</TableCell>
-                    <TableCell>Diễn giải</TableCell>
-                    <TableCell align='right'>Nợ</TableCell>
-                    <TableCell align='right'>Có</TableCell>
-                    <TableCell align='right'>Số dư</TableCell>
+                    <TableCell>{t.date}</TableCell>
+                    <TableCell>{t.document}</TableCell>
+                    <TableCell>{t.account}</TableCell>
+                    <TableCell>{t.partner}</TableCell>
+                    <TableCell>{t.narration}</TableCell>
+                    <TableCell align='right'>{t.debit}</TableCell>
+                    <TableCell align='right'>{t.credit}</TableCell>
+                    <TableCell align='right'>{t.balance}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1087,9 +1079,7 @@ const BangCanDoiThu = () => {
                   ))}
                   {(drillData?.lines ?? []).length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} align='center' sx={{ py: 4, color: 'text.secondary' }}>
-                        Không có bút toán nào trong kỳ.
-                      </TableCell>
+                      <TableCell colSpan={8} align='center' sx={{ py: 4, color: 'text.secondary' }}>{t.noEntriesInPeriod}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -1098,11 +1088,9 @@ const BangCanDoiThu = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Tooltip title='Đóng'>
+          <Tooltip title={t.close}>
             <span>
-              <Button variant='outlined' onClick={() => setDrillOpen(false)}>
-                Đóng
-              </Button>
+              <Button variant='outlined' onClick={() => setDrillOpen(false)}>{t.close}</Button>
             </span>
           </Tooltip>
         </DialogActions>

@@ -23,6 +23,9 @@ import {
 } from './productHistory'
 import type { ProductActivityEvent, ProductActivityKind, ProductHistoryPanelState } from './productHistory'
 
+// Hook Imports
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
+
 // VI: Icon theo loại hoạt động để panel lịch sử dễ đọc lướt (màu lỗi dùng error, còn lại kế thừa màu chữ phụ).
 // EN: Per-kind icons so the history panel scans quickly (errors use the error color, the rest inherit secondary).
 const KIND_ICONS: Record<ProductActivityKind, string> = {
@@ -36,8 +39,8 @@ const KIND_ICONS: Record<ProductActivityKind, string> = {
   error: 'tabler-alert-triangle'
 }
 
-function formatActivityTime(at: number): string {
-  return new Intl.DateTimeFormat('vi-VN', {
+function formatActivityTime(at: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -53,8 +56,10 @@ function formatActivityTime(at: number): string {
 //     productHistory.ts), resizable by dragging its left vertical border, fully closable via the X button in the
 //     panel header (reopen with ProductHistoryToggleButton on the page toolbar/header).
 export const ProductHistoryPanel = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const [events, setEvents] = useState<ProductActivityEvent[]>([])
-  const [panelState, setPanelState] = useState<ProductHistoryPanelState>({ open: true, width: DEFAULT_PANEL_WIDTH })
+  const [panelState, setPanelState] = useState<ProductHistoryPanelState>({ open: false, width: DEFAULT_PANEL_WIDTH })
   const panelRef = useRef<HTMLDivElement | null>(null)
   const dragWidthRef = useRef<number>(DEFAULT_PANEL_WIDTH)
 
@@ -141,7 +146,7 @@ export const ProductHistoryPanel = () => {
         onPointerDown={handleDragStart}
         role='separator'
         aria-orientation='vertical'
-        aria-label='Kéo để thay đổi độ rộng panel lịch sử'
+        aria-label={t.resizeHistoryPanel}
         sx={{
           position: 'absolute',
           top: 0,
@@ -175,19 +180,19 @@ export const ProductHistoryPanel = () => {
         }}
       >
         <i className='tabler-history' />
-        <Typography sx={{ flexGrow: 1, fontSize: '0.85rem', fontWeight: 600 }}>Lịch sử trên trang</Typography>
+        <Typography sx={{ flexGrow: 1, fontSize: '0.85rem', fontWeight: 600 }}>{t.historyTitle}</Typography>
         {events.length > 0 && (
-          <Tooltip title='Xóa lịch sử'>
-            <IconButton size='small' onClick={clearProductActivity} aria-label='Xóa lịch sử' sx={{ width: 28, height: 28 }}>
+          <Tooltip title={t.clearHistory}>
+            <IconButton size='small' onClick={clearProductActivity} aria-label={t.clearHistory} sx={{ width: 28, height: 28 }}>
               <i className='tabler-trash' />
             </IconButton>
           </Tooltip>
         )}
-        <Tooltip title='Đóng panel lịch sử'>
+        <Tooltip title={t.closeHistoryPanel}>
           <IconButton
             size='small'
             onClick={() => updatePanelState({ open: false, width: panelState.width })}
-            aria-label='Đóng panel lịch sử'
+            aria-label={t.closeHistoryPanel}
             sx={{ width: 28, height: 28 }}
           >
             <i className='tabler-x' />
@@ -197,7 +202,7 @@ export const ProductHistoryPanel = () => {
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1 }}>
         {events.length === 0 ? (
           <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', py: 2 }}>
-            Chưa có hoạt động nào trên trang Sản phẩm trong phiên làm việc này.
+            {t.noHistoryOnPage(t.productsPage)}
           </Typography>
         ) : (
           events.map(event => (
@@ -229,7 +234,7 @@ export const ProductHistoryPanel = () => {
                 )}
               </Box>
               <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary', whiteSpace: 'nowrap', pt: 0.25 }}>
-                {formatActivityTime(event.at)}
+                {formatActivityTime(event.at, locale)}
               </Typography>
             </Box>
           ))
@@ -244,7 +249,8 @@ export const ProductHistoryPanel = () => {
 // EN: Toggle button for the history panel placed on the page's current layout (list toolbar / detail header) so
 //     the panel can be reopened after being fully closed via its X button.
 export const ProductHistoryToggleButton = () => {
-  const [panelState, setPanelState] = useState<ProductHistoryPanelState>({ open: true, width: DEFAULT_PANEL_WIDTH })
+  const t = useUiText()
+  const [panelState, setPanelState] = useState<ProductHistoryPanelState>({ open: false, width: DEFAULT_PANEL_WIDTH })
 
   useEffect(() => {
     const reloadPanelState = () => setPanelState(loadProductHistoryPanelState())
@@ -257,7 +263,7 @@ export const ProductHistoryToggleButton = () => {
     }
   }, [])
 
-  const label = panelState.open ? 'Đóng panel lịch sử' : 'Mở panel lịch sử'
+  const label = panelState.open ? t.closeHistoryPanel : t.openHistoryPanel
 
   return (
     <Tooltip title={label}>

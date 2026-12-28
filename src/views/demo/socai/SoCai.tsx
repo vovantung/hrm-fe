@@ -27,6 +27,7 @@ import { alpha, type Theme } from '@mui/material/styles'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
+import { useUiText } from '@/hooks/useUiText'
 
 // VI: Dữ liệu Sổ cái từ GET /acc/general-ledger?dateFrom=&dateTo= (GeneralLedgerAccountDto phía Java, chỉ đọc):
 //     mảng các tài khoản đã gom nhóm sẵn, mỗi tài khoản ôm danh sách bút toán trong kỳ kèm số dư lũy kế.
@@ -96,6 +97,7 @@ function formatDate(value?: string | null): string {
 //     page formats. The ERP only supports date-range filtering, so the page carries just From/To date pickers (no
 //     unsupported backend filters are faked).
 const SoCai = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -245,15 +247,15 @@ const SoCai = () => {
     <>
       <TableRow>
         <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>Sổ cái chung</TableCell>
-        <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>Đối tác</TableCell>
-        <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Phát sinh trong kỳ</TableCell>
-        <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Số dư</TableCell>
+        <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>{t.partner}</TableCell>
+        <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.movementInPeriod}</TableCell>
+        <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.balance}</TableCell>
       </TableRow>
       <TableRow>
-        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Nợ</TableCell>
-        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Có</TableCell>
-        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Nợ</TableCell>
-        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Có</TableCell>
+        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.debit}</TableCell>
+        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.credit}</TableCell>
+        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.debit}</TableCell>
+        <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.credit}</TableCell>
       </TableRow>
     </>
   )
@@ -420,7 +422,7 @@ const SoCai = () => {
       {accounts.length === 0 && (
         <TableRow>
           <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-            {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có bút toán nào trong kỳ đã chọn.'}
+            {error ? t.erpDataLoadFailed : 'Không có bút toán nào trong kỳ đã chọn.'}
           </TableCell>
         </TableRow>
       )}
@@ -476,9 +478,7 @@ const SoCai = () => {
         }}
       >
         <Box sx={{ gridArea: 'title', display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', minWidth: 0 }}>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Sổ cái
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.generalLedger}</Typography>
           {accounts.length > 0 && (
             <Chip
               size='small'
@@ -501,7 +501,7 @@ const SoCai = () => {
           <TextField
             size='small'
             type='date'
-            label='Từ ngày'
+            label={t.fromDate}
             value={dateFrom}
             InputLabelProps={{ shrink: true }}
             onChange={event => {
@@ -518,7 +518,7 @@ const SoCai = () => {
           <TextField
             size='small'
             type='date'
-            label='Đến ngày'
+            label={t.toDate}
             value={dateTo}
             InputLabelProps={{ shrink: true }}
             onChange={event => {
@@ -567,10 +567,10 @@ const SoCai = () => {
               </IconButton>
             </Tooltip>
           ) : (
-            <Tooltip title='Dạng bảng'>
+            <Tooltip title={t.tableView}>
               <IconButton
                 size='small'
-                aria-label='Dạng bảng'
+                aria-label={t.tableView}
                 onClick={() => setViewMode('table')}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
@@ -582,11 +582,11 @@ const SoCai = () => {
               dạng nút icon 32px viền divider (như nút đóng/mở panel lịch sử), nhãn ở tooltip/aria-label.
               EN: Print report placed right after the view-mode button (the Print layout button in table view), as a
               32px divider-bordered icon button (like the history-panel toggle), label in tooltip/aria-label. */}
-          <Tooltip title='In báo cáo'>
+          <Tooltip title={t.printReport}>
             <IconButton
               size='small'
               onClick={handlePrint}
-              aria-label='In báo cáo'
+              aria-label={t.printReport}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-printer' />

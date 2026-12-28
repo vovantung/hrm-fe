@@ -33,6 +33,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // Util Imports (local)
 import type { OptionRowType, SalaryRuleCategoryRecordType } from './nhomQuyTacTypes'
@@ -50,6 +51,7 @@ import type { OptionRowType, SalaryRuleCategoryRecordType } from './nhomQuyTacTy
 //     Premium Pay — Odoo's invisible="not parent_is_premium_pay". Editing also shows the rule count and
 //     child categories (read-only).
 const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -318,7 +320,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
         setRecord({ ...(record as SalaryRuleCategoryRecordType), name: name.trim(), code: code.trim() })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu nhóm quy tắc lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveRuleCategoryFailed)
     } finally {
       setSaving(false)
     }
@@ -328,7 +330,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới nhóm quy tắc lương' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createRuleCategory : 'Lưu thay đổi'
 
   const renderOptionSelect = (
     label: string,
@@ -402,18 +404,18 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới nhóm quy tắc lương' : `Chi tiết nhóm quy tắc lương${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createRuleCategory : `Chi tiết nhóm quy tắc lương${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -458,7 +460,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Tên nhóm quy tắc'
+              label={t.ruleCategoryName}
               value={name}
               onChange={event => setName(event.target.value)}
               disabled={saving}
@@ -469,7 +471,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Mã'
+              label={t.code}
               value={code}
               onChange={event => setCode(event.target.value)}
               disabled={saving}
@@ -492,10 +494,10 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
           </Grid>
           <Grid item xs={12} sm={6} md={4}>
             <FormControl fullWidth size='small'>
-              <InputLabel>Optional on (loại thời gian tuỳ chọn)</InputLabel>
+              <InputLabel>{t.optionalOnLabel}</InputLabel>
               <Select
                 multiple
-                label='Optional on (loại thời gian tuỳ chọn)'
+                label={t.optionalOnLabel}
                 value={optionalOnIds}
                 onChange={(event: SelectChangeEvent<number[]>) => setOptionalOnIds(event.target.value as number[])}
                 disabled={saving || !optionalLoaded}
@@ -514,7 +516,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
                   </MenuItem>
                 ))}
               </Select>
-              {!optionalLoaded && <FormHelperText>Chưa tải được quan hệ hiện tại — ô đang khoá tới khi đọc lại được.</FormHelperText>}
+              {!optionalLoaded && <FormHelperText>{t.relationLockedNotice}</FormHelperText>}
             </FormControl>
           </Grid>
           <Grid item xs={12} sm={6} md={4}>
@@ -528,7 +530,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
           <Grid item xs={12} sm={6} md={4}>
             <FormControlLabel
               control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
-              label='Đang sử dụng'
+              label={t.active}
             />
           </Grid>
 

@@ -40,6 +40,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -113,6 +114,7 @@ const formatMoney = (value?: number | string | null) => {
 //     server-driven pagination skeleton like the system pages (useServerPagination + page cache +
 //     prefetch): each fetch loads exactly one page, and page changes always refetch from the BE.
 const BaoGiaList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -363,7 +365,7 @@ const BaoGiaList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa báo giá ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa báo giá thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteQuotationFailed)
       setOrderToDelete(null)
     } finally {
       setDeleting(false)
@@ -399,9 +401,7 @@ const BaoGiaList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Báo giá
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.quotation}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -416,24 +416,24 @@ const BaoGiaList = () => {
             search box (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
             icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới báo giá'>
+          <Tooltip title={t.createQuotation}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới báo giá'
+              aria-label={t.createQuotation}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -449,26 +449,26 @@ const BaoGiaList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo số báo giá hoặc khách hàng'
+          label={t.searchByQuotationPh}
           placeholder='VD: S00001…, Vo Van Tung…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 180 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='draft'>Báo giá (nháp)</MenuItem>
-            <MenuItem value='sent'>Báo giá đã gửi</MenuItem>
-            <MenuItem value='sale'>Đơn bán hàng</MenuItem>
-            <MenuItem value='done'>Hoàn thành</MenuItem>
-            <MenuItem value='cancel'>Đã hủy</MenuItem>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='draft'>{t.draftQuotation}</MenuItem>
+            <MenuItem value='sent'>{t.quotationSent}</MenuItem>
+            <MenuItem value='sale'>{t.salesOrder}</MenuItem>
+            <MenuItem value='done'>{t.completed}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelled}</MenuItem>
           </Select>
         </FormControl>
         <TextField
           size='small'
           type='date'
-          label='Từ ngày'
+          label={t.fromDate}
           sx={{ minWidth: 170 }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
@@ -477,7 +477,7 @@ const BaoGiaList = () => {
         <TextField
           size='small'
           type='date'
-          label='Đến ngày'
+          label={t.toDate}
           sx={{ minWidth: 170 }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
@@ -555,22 +555,22 @@ const BaoGiaList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('number') && <TableCell>Số báo giá</TableCell>}
-                  {isColumnVisible('dateOrder') && <TableCell>Ngày đặt hàng</TableCell>}
-                  {isColumnVisible('partner') && <TableCell>Khách hàng</TableCell>}
-                  {isColumnVisible('validityDate') && <TableCell>Hiệu lực đến</TableCell>}
-                  {isColumnVisible('amountTotal') && <TableCell align='right'>Tổng tiền</TableCell>}
-                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('number') && <TableCell>{t.quotationNumber}</TableCell>}
+                  {isColumnVisible('dateOrder') && <TableCell>{t.orderDate}</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{t.customer}</TableCell>}
+                  {isColumnVisible('validityDate') && <TableCell>{t.validUntil}</TableCell>}
+                  {isColumnVisible('amountTotal') && <TableCell align='right'>{t.totalAmount}</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'number', label: 'Số báo giá' },
-                      { key: 'dateOrder', label: 'Ngày đặt hàng' },
-                      { key: 'partner', label: 'Khách hàng' },
-                      { key: 'validityDate', label: 'Hiệu lực đến' },
-                      { key: 'amountTotal', label: 'Tổng tiền' },
-                      { key: 'state', label: 'Trạng thái' }
+                      { key: 'number', label: t.quotationNumber },
+                      { key: 'dateOrder', label: t.orderDate },
+                      { key: 'partner', label: t.customer },
+                      { key: 'validityDate', label: t.validUntil },
+                      { key: 'amountTotal', label: t.totalAmount },
+                      { key: 'state', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -620,7 +620,7 @@ const BaoGiaList = () => {
                             EN: Only DRAFT or CANCELLED quotations can be deleted from the list (mirrors Odoo
                             sale.order.unlink) — other states show no delete button. */}
                         {(normalizedState === 'draft' || normalizedState === 'cancel') && (
-                          <Tooltip title='Xóa báo giá'>
+                          <Tooltip title={t.deleteQuotation}>
                             <IconButton
                               color='error'
                               size='small'
@@ -639,7 +639,7 @@ const BaoGiaList = () => {
                 {orders.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có báo giá nào khớp điều kiện lọc.'}
+                      {error ? t.erpDataLoadFailed : 'Không có báo giá nào khớp điều kiện lọc.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -662,10 +662,9 @@ const BaoGiaList = () => {
       )}
 
       <Dialog open={orderToDelete !== null} onClose={() => !deleting && setOrderToDelete(null)}>
-        <DialogTitle>Xóa báo giá</DialogTitle>
+        <DialogTitle>{t.deleteQuotation}</DialogTitle>
         <DialogContent>
-          <Typography>
-            Bạn có chắc muốn xóa báo giá <strong>{orderToDelete?.name ?? (orderToDelete ? `#${orderToDelete.id}` : '')}</strong>?
+          <Typography>{t.confirmDeleteQuotationFrag}<strong>{orderToDelete?.name ?? (orderToDelete ? `#${orderToDelete.id}` : '')}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
             Chỉ báo giá nháp hoặc đã hủy mới xóa được (DELETE /acc/sale-orders/{'{id}'}); báo giá có phiếu giao hàng
@@ -673,11 +672,9 @@ const BaoGiaList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setOrderToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setOrderToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa báo giá'}
+            {deleting ? 'Đang xóa…' : t.deleteQuotation}
           </Button>
         </DialogActions>
       </Dialog>

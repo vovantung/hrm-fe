@@ -258,22 +258,28 @@ const OdooTabs = ({
       </Tabs>
   )
 
+  // VI: Hàng tab đứng yên, chỉ thân tab cuộn: gốc là cột flex giãn đầy phần còn lại của khung cố định
+  //     (flex: 1 + height: 100% để các trang còn bọc vùng cuộn chung quanh vẫn bounded đúng chiều cao khung),
+  //     hàng tab flexShrink: 0 không trượt theo cuộn, thân tab flex: 1 + minHeight: 0 + overflowY/X auto tự cuộn.
+  // EN: The tab bar stays put, only the tab body scrolls: the root is a flex column filling the fixed frame's
+  //     remaining space (flex: 1 + height: 100% so pages still wrapping a shared scroll area stay frame-bounded),
+  //     the tab bar never shrinks/scrolls away; the body scrolls itself (flex: 1, minHeight: 0, overflow auto).
   return (
-    <Box>
+    <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', minHeight: 0, minWidth: 0 }}>
       {tabBarRight ? (
 
         // VI: Hàng tab + phần gắn cuối hàng cùng một hàng flex: tab co/cuộn ngang nội bộ nhường chỗ, phần gắn không
         //     co và giữ canh phải; cửa sổ hẹp thì phần gắn xuống dòng dưới vẫn canh phải.
         // EN: Tab bar + end attachment share one flex row: tabs shrink/scroll internally to make room, the attachment
         //     never shrinks and stays right-aligned; on narrow windows it wraps below, still right-aligned.
-        <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap', flexShrink: 0 }}>
           <Box sx={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>{tabsElement}</Box>
           <Box sx={{ ml: 'auto', flexShrink: 0 }}>{tabBarRight}</Box>
         </Box>
       ) : (
-        tabsElement
+        <Box sx={{ flexShrink: 0 }}>{tabsElement}</Box>
       )}
-      <Box sx={{ pt: 4 }}>{activeTab?.content}</Box>
+      <Box sx={{ pt: 4, flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>{activeTab?.content}</Box>
     </Box>
   )
 }

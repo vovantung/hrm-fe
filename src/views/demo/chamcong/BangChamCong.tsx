@@ -45,6 +45,7 @@ import {
   recordOvertimeHours,
   type AttendanceRecordType
 } from './attendanceUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // VI: Nhân viên từ GET /api/config/employees (bản ghi master-data theo cột snake_case, chỉ đọc các cột lưới tháng cần).
 // EN: Employee from GET /api/config/employees (master-data record in snake_case; only the monthly-grid columns).
@@ -221,6 +222,7 @@ function getAdjustedStandardHours(
 //     Data: month attendances via the BE's new paged search endpoint (200-per-call loop until totalCount),
 //     active employees + schedule lines + calendar leaves via the common catalog endpoint (500-per-call loop).
 const BangChamCong = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -649,15 +651,11 @@ const BangChamCong = () => {
         </Typography>
       )}
       {isNonWorking && (
-        <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.75)' }}>
-          Ngày nghỉ theo lịch làm việc
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.75)' }}>{t.leaveBySchedule}</Typography>
       )}
       {/* VI: Gợi ý thao tác — bấm ô để mở cửa sổ xem/sửa/xóa ca trong ngày.
           EN: Action hint — click the cell to open the window that views/edits/deletes the day's shifts. */}
-      <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.7rem', mt: 0.5 }}>
-        Bấm để xem / sửa chấm công
-      </Typography>
+      <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.7rem', mt: 0.5 }}>{t.viewAttendanceShort}</Typography>
     </Box>
   )
 
@@ -775,9 +773,7 @@ const BangChamCong = () => {
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-        <Typography variant='h5' sx={{ fontWeight: 600 }}>
-          Bảng chấm công
-        </Typography>
+        <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.attendanceSheet}</Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           {/* VI: Ở chế độ lọc-theo-phiếu, tháng và nhân viên bị khóa theo phiếu (nút chuyển tháng/ô chọn tháng
               disabled) để trang luôn chỉ hiện phần chấm công của phiếu hiện tại; nút Tải lại vẫn dùng được.
@@ -788,7 +784,7 @@ const BangChamCong = () => {
             size='small'
             onClick={() => setMonth(shiftMonth(month, -1))}
             disabled={loading || lockedEmployeeId != null}
-            aria-label='Tháng trước'
+            aria-label={t.previousMonth}
             sx={{ border: 1, borderColor: 'divider' }}
           >
             <i className='tabler-chevron-left' />
@@ -807,7 +803,7 @@ const BangChamCong = () => {
             size='small'
             onClick={() => setMonth(shiftMonth(month, 1))}
             disabled={loading || lockedEmployeeId != null}
-            aria-label='Tháng sau'
+            aria-label={t.nextMonth}
             sx={{ border: 1, borderColor: 'divider' }}
           >
             <i className='tabler-chevron-right' />
@@ -820,8 +816,8 @@ const BangChamCong = () => {
             size='small'
             onClick={() => loadMonth(month)}
             disabled={loading}
-            aria-label='Tải lại'
-            title='Tải lại'
+            aria-label={t.reload}
+            title={t.reload}
             sx={{ border: 1, borderColor: 'divider', ml: 2 }}
           >
             <i className='tabler-refresh' />
@@ -887,9 +883,7 @@ const BangChamCong = () => {
               onClick={() =>
                 router.push(`/${pathname.split('/').filter(Boolean)[0] ?? ''}/hr/payslips/${lockedPayslipId}`)
               }
-            >
-              Quay lại phiếu lương
-            </Button>
+            >{t.backToPayslip}</Button>
           )}
         </Box>
       )}
@@ -1016,9 +1010,7 @@ const BangChamCong = () => {
                       fontWeight: 700,
                       bgcolor: theme.palette.mode === 'light' ? '#f5f5f5' : '#2a2a2a'
                     })}
-                  >
-                    Nhân viên
-                  </TableCell>
+                  >{t.employee}</TableCell>
                   {days.map(day => (
                     <TableCell
                       key={day.dateStr}
@@ -1071,9 +1063,7 @@ const BangChamCong = () => {
                       </Box>
                     </TableCell>
                   ))}
-                  <TableCell align='center' sx={{ minWidth: 64, fontWeight: 700 }}>
-                    Tổng
-                  </TableCell>
+                  <TableCell align='center' sx={{ minWidth: 64, fontWeight: 700 }}>{t.total}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -1196,7 +1186,7 @@ const BangChamCong = () => {
                 {employees.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={days.length + 2} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có nhân viên nào đang hoạt động.'}
+                      {error ? t.erpDataLoadFailed : 'Không có nhân viên nào đang hoạt động.'}
                     </TableCell>
                   </TableRow>
                 )}

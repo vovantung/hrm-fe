@@ -23,8 +23,9 @@ import themeConfig from '@configs/themeConfig'
 // VI: Bọc nội dung các trang chức năng ERP (trừ bốn trang Báo cáo kế toán) thành một khung chung gồm nội dung
 //     trang bên trái + panel lịch sử dùng chung bên phải (panel thuộc trang đang mở — lịch sử và trạng thái mở/
 //     độ rộng tách riêng theo từng trang, xem userHistory.ts) — cùng trình bày với panel của trang Sản phẩm: cạnh
-//     ngoài của hai phần dùng chung một khung (wrapper viền divider bo góc 2px tràn-clip, Card gốc của trang bỏ
-//     viền/bo góc/bóng riêng qua rule .txu-history-split trong globals.css) nên nhìn tổng thể là một khối; đường
+//     ngoài của hai phần dùng chung một khung (wrapper bo góc 2px tràn-clip — viền hay bóng của khung ngoài theo
+//     skin của theme cha qua rule .txu-history-split trong globals.css: default có bóng như Card, bordered có
+//     viền; Card gốc của trang bỏ viền/bo góc/bóng riêng qua cùng rule) nên nhìn tổng thể là một khối; đường
 //     phân cách duy nhất giữa hai phần là nét đứt dọc trong panel, con trỏ hiện dạng kéo ngang khi rê vào; nút
 //     ẩn/hiện panel đặt ngay trên trang nội dung ở góc phải hàng tiêu đề của từng trang.
 //     Wrapper mang class contentHeightFixed để cơ chế khóa chiều cao 100dvh của layout (con trực tiếp của
@@ -32,9 +33,10 @@ import themeConfig from '@configs/themeConfig'
 //     trong view; bốn trang báo cáo và mọi trang ngoài danh mục chức năng giữ nguyên không bọc.
 // EN: Wraps the ERP functional pages' content (except the four Accounting Report pages) into one shared frame of
 //     page content on the left + the shared history panel on the right — the same presentation as the Product
-//     pages' panel: both sides share one outer frame (the wrapper's divider border, 2px radius and clipped
-//     overflow; the page's root Card drops its own border/radius/shadow via the .txu-history-split rule in
-//     globals.css) so the whole reads as one block; the only divider between the two sides is the panel's dashed
+//     pages' panel: both sides share one outer frame (the wrapper's 2px radius and clipped overflow — the outer
+//     border-or-shadow follows the parent theme's skin via the .txu-history-split rules in globals.css: shadow
+//     like a Card under default, a divider border under bordered; the page's root Card drops its own
+//     border/radius/shadow via the same rules) so the whole reads as one block; the only divider between the two sides is the panel's dashed
 //     vertical line, with the horizontal-drag cursor over it; the show/hide button sits right on the content
 //     page at the top-right of each page's title row. The wrapper carries the
 //     contentHeightFixed class
@@ -44,12 +46,12 @@ import themeConfig from '@configs/themeConfig'
 const HistoryPanelSplit = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname()
 
-  // VI: Tự ghi sự kiện mở trang vào lịch sử của CHÍNH trang đó mỗi lần chuyển trang chức năng (kể cả trang Sản
-  //     phẩm — sự kiện mang khóa demo/sanpham nên không bao giờ hiện ở panel trang khác); khử trùng lặp 3 giây
-  //     trong userHistory.ts xử lý double-mount của StrictMode.
-  // EN: Log a page-open event into that page's OWN history on every functional-page navigation (including
-  //     Product — its event carries the demo/sanpham key so it never shows in another page's panel); the
-  //     3-second dedupe in userHistory.ts absorbs StrictMode double-mounts.
+  // VI: Ghi sự kiện mở trang vào lịch sử của CHÍNH trang đó mỗi lần chuyển trang chức năng — từ 2026-12-25 việc
+  //     ghi đã tắt toàn cục trong userHistory.ts (logUserActivity là no-op, ngừng ghi lịch sử ở tất cả các trang)
+  //     nên lời gọi này không còn ghi gì; effect dưới đây chỉ giữ nhiệm vụ đặt tiêu đề tab trình duyệt.
+  // EN: Log a page-open event into that page's OWN history on every functional-page navigation — since
+  //     2026-12-25 recording is globally off in userHistory.ts (logUserActivity is a no-op, history recording
+  //     stopped on every page), so this call writes nothing; the effect below now only sets the browser-tab title.
   // VI: Nhớ nhãn trang chức năng lần trước để rời khỏi danh mục thì đưa tiêu đề tab về mặc định ("Txuq") thay vì
   //     giữ nguyên tên trang cũ; khi chưa từng ở trang chức năng thì giữ nguyên tiêu đề của trang hiện tại.
   // EN: Remember the previous functional page label so leaving the catalog restores the default tab title
@@ -93,8 +95,6 @@ const HistoryPanelSplit = ({ children }: { children: ReactNode }) => {
         height: '100%',
         minHeight: 0,
         minWidth: 0,
-        border: 1,
-        borderColor: 'divider',
         borderRadius: '2px',
         overflow: 'hidden',
         bgcolor: 'background.paper'

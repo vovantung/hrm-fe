@@ -32,6 +32,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -90,6 +91,8 @@ function normalizeRound(value?: string | null): string {
 //     Odoo form (unpaid, is_extra_hours) are echoed from the original record; salary categories are sent only
 //     after the current lists were read (null = keep at the BE).
 const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -352,7 +355,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
         setRecord({ ...(record as TimeTypeRecordType), name: name.trim(), code: code.trim() })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu loại thời gian thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveTimeTypeFailed)
     } finally {
       setSaving(false)
     }
@@ -362,7 +365,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới loại thời gian' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createTimeType : 'Lưu thay đổi'
 
   // VI: Ô công tắc trong lưới form (mẫu Nhân viên/TaiKhoanDetail) — nhãn đầy đủ, ô nhập disabled khi đang lưu.
   // EN: Switch cell in the form grid (employee/account-detail pattern) — full label, disabled while saving.
@@ -440,7 +443,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Tên loại thời gian'
+          label={t.timeTypeName}
           placeholder='VD: Paid Time Off, Sick Leave, Work From Home'
           value={name}
           onChange={event => setName(event.target.value)}
@@ -452,7 +455,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Mã'
+          label={t.code}
           placeholder='VD: 002.00, 128.00, LEAVE120…'
           value={code}
           onChange={event => setCode(event.target.value)}
@@ -460,15 +463,15 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
           required
         />
       </Grid>
-      {renderSelectField('Tính là', countAs, setCountAs, COUNT_AS_OPTIONS)}
-      {renderSelectField('Đơn vị', unitOfMeasure, setUnitOfMeasure, UNIT_OF_MEASURE_OPTIONS)}
-      {renderSelectField('Kiểu thời lượng', requestUnit, setRequestUnit, REQUEST_UNIT_OPTIONS)}
+      {renderSelectField('Tính là', countAs, setCountAs, COUNT_AS_OPTIONS(locale))}
+      {renderSelectField('Đơn vị', unitOfMeasure, setUnitOfMeasure, UNIT_OF_MEASURE_OPTIONS(locale))}
+      {renderSelectField('Kiểu thời lượng', requestUnit, setRequestUnit, REQUEST_UNIT_OPTIONS(locale))}
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Quốc gia</InputLabel>
-          <Select label='Quốc gia' value={countryId} onChange={event => setCountryId(event.target.value)} disabled={saving}>
+          <InputLabel>{t.country}</InputLabel>
+          <Select label={t.country} value={countryId} onChange={event => setCountryId(event.target.value)} disabled={saving}>
             <MenuItem value=''>
-              <em>(Tất cả quốc gia)</em>
+              <em>{t.allCountriesOption}</em>
             </MenuItem>
             {countries.map(country => (
               <MenuItem key={country.id} value={String(country.id)}>
@@ -492,9 +495,9 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Màu hiển thị</InputLabel>
-          <Select label='Màu hiển thị' value={color} onChange={event => setColor(event.target.value)} disabled={saving}>
-            {COLOR_OPTIONS.map(option => (
+          <InputLabel>{t.displayColor}</InputLabel>
+          <Select label={t.displayColor} value={color} onChange={event => setColor(event.target.value)} disabled={saving}>
+            {COLOR_OPTIONS(locale).map(option => (
               <MenuItem key={option.value} value={String(option.value)}>
                 {option.label}
               </MenuItem>
@@ -534,7 +537,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
             <TextField fullWidth size='small' label='Ngày nghỉ còn lại' value={formatCompactNumber(record.virtual_remaining_leaves)} disabled />
           </Grid>
           <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Là giờ tăng ca' value={record.is_extra_hours ? 'Có' : 'Không'} disabled />
+            <TextField fullWidth size='small' label='Là giờ tăng ca' value={record.is_extra_hours ? t.credit : t.no} disabled />
           </Grid>
         </>
       )}
@@ -561,7 +564,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
           />
         </Grid>
         {renderSwitchField('Hiển thị giờ trên phiếu lương', displayHours, setDisplayHours, isHourRequest)}
-        {renderSelectField('Làm tròn ngày', roundDaysType, setRoundDaysType, ROUND_DAYS_OPTIONS, isHourRequest)}
+        {renderSelectField('Làm tròn ngày', roundDaysType, setRoundDaysType, ROUND_DAYS_OPTIONS(locale), isHourRequest)}
         {renderMultiCategorySelect('Nhóm quy tắc lương', categoryIds, setCategoryIds)}
         {renderMultiCategorySelect('Nhóm lương tuỳ chọn', optionalCategoryIds, setOptionalCategoryIds)}
         <Grid item xs={12} sm={6} md={4}>
@@ -581,7 +584,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
             size='small'
             multiline
             rows={4}
-            label='Mô tả'
+            label={t.description}
             placeholder='Mô tả loại thời gian này dùng trong trường hợp nào'
             value={description}
             onChange={event => setDescription(event.target.value)}
@@ -602,25 +605,19 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
       <Typography variant='body2' sx={{ color: 'text.secondary', fontStyle: 'italic', mb: 3 }}>
         Cấu hình phê duyệt, phân bổ và quản lý đơn nghỉ cho loại thời gian này.
       </Typography>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Đơn nghỉ phép
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.leaveRequestDoc}</Typography>
       <Grid container spacing={3} sx={{ mb: 3 }}>
-        {renderSelectField('Phê duyệt đơn nghỉ', leaveValidationType, setLeaveValidationType, VALIDATION_TYPE_OPTIONS)}
+        {renderSelectField('Phê duyệt đơn nghỉ', leaveValidationType, setLeaveValidationType, VALIDATION_TYPE_OPTIONS(locale))}
       </Grid>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Phân bổ
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.allocationWord}</Typography>
       <Grid container spacing={3} sx={{ mb: 3 }}>
         {renderSwitchField('Yêu cầu phân bổ', requiresAllocation, setRequiresAllocation)}
         {renderSwitchField('Cho phép nhân viên yêu cầu', employeeRequests, setEmployeeRequests, !requiresAllocation)}
         {requiresAllocation &&
           employeeRequests &&
-          renderSelectField('Phê duyệt phân bổ', allocationValidationType, setAllocationValidationType, VALIDATION_TYPE_OPTIONS)}
+          renderSelectField('Phê duyệt phân bổ', allocationValidationType, setAllocationValidationType, VALIDATION_TYPE_OPTIONS(locale))}
       </Grid>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Cấu hình
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.configurationHeading}</Typography>
       <Grid container spacing={3}>
         {renderSwitchField('Cho phép âm quá số đã phân bổ', allowsNegative, setAllowsNegative, !requiresAllocation)}
         <Grid item xs={12} sm={6} md={4}>
@@ -635,7 +632,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
             inputProps={{ min: 0, step: 1 }}
           />
         </Grid>
-        {renderSelectField('Tính ngày theo', countDaysAs, setCountDaysAs, COUNT_DAYS_AS_OPTIONS)}
+        {renderSelectField('Tính ngày theo', countDaysAs, setCountDaysAs, COUNT_DAYS_AS_OPTIONS(locale))}
         {renderSwitchField('Bao gồm ngày lễ trong thời lượng', includePublicHolidays, setIncludePublicHolidays)}
         {renderSwitchField('Ẩn trên bảng điều khiển', hideOnDashboard, setHideOnDashboard)}
         {renderSwitchField('Yêu cầu chứng từ hỗ trợ', supportDocument, setSupportDocument)}
@@ -652,10 +649,10 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
   )
 
   const tabs: OdooTabItem[] = [
-    { value: 'general', label: 'Thông tin chung', icon: 'tabler-info-circle', content: generalTabContent },
-    { value: 'payroll', label: 'Tính lương', icon: 'tabler-cash', content: payrollTabContent },
+    { value: 'general', label: t.generalInfo, icon: 'tabler-info-circle', content: generalTabContent },
+    { value: 'payroll', label: t.payrollCalcTab, icon: 'tabler-cash', content: payrollTabContent },
     ...(timeOffSelectable
-      ? [{ value: 'timeoff', label: 'Ngày nghỉ', icon: 'tabler-calendar-off', content: timeOffTabContent } as OdooTabItem]
+      ? [{ value: 'timeoff', label: t.leaveDate, icon: 'tabler-calendar-off', content: timeOffTabContent } as OdooTabItem]
       : [])
   ]
 
@@ -705,18 +702,18 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới loại thời gian' : `Chi tiết loại thời gian${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createTimeType : `Chi tiết loại thời gian${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -762,8 +759,8 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           <OdooTabs tabGap='2px' strongTabColors roundedTabCorners tabHeight={38} defaultValue='general' tabs={tabs} />
         </Box>
       </Box>

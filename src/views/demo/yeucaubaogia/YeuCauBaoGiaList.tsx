@@ -40,6 +40,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -110,6 +111,7 @@ const formatMoney = (value?: number | string | null) => {
 //     server-driven pagination skeleton like the system pages (useServerPagination + page cache +
 //     prefetch): each fetch loads exactly one page, and page changes always refetch from the BE.
 const YeuCauBaoGiaList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -361,7 +363,7 @@ const YeuCauBaoGiaList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa yêu cầu báo giá đã hủy ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa yêu cầu báo giá thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteRFQFailed)
       setOrderToDelete(null)
     } finally {
       setDeleting(false)
@@ -414,24 +416,24 @@ const YeuCauBaoGiaList = () => {
             search box (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
             icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới yêu cầu báo giá'>
+          <Tooltip title={t.createRFQ}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới yêu cầu báo giá'
+              aria-label={t.createRFQ}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -447,27 +449,27 @@ const YeuCauBaoGiaList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo số chứng từ hoặc nhà cung cấp'
+          label={t.searchByDocVendorPh}
           placeholder='VD: P00001…, Vo Van Tung…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 180 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
             <MenuItem value='draft'>Nháp (RFQ)</MenuItem>
             <MenuItem value='sent'>RFQ đã gửi</MenuItem>
-            <MenuItem value='to approve'>Cần phê duyệt</MenuItem>
-            <MenuItem value='purchase'>Đơn mua hàng</MenuItem>
-            <MenuItem value='done'>Hoàn thành</MenuItem>
-            <MenuItem value='cancel'>Đã hủy</MenuItem>
+            <MenuItem value='to approve'>{t.toApprove}</MenuItem>
+            <MenuItem value='purchase'>{t.purchaseOrderDoc}</MenuItem>
+            <MenuItem value='done'>{t.completed}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelled}</MenuItem>
           </Select>
         </FormControl>
         <TextField
           size='small'
           type='date'
-          label='Từ ngày'
+          label={t.fromDate}
           sx={{ minWidth: 170 }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
@@ -476,7 +478,7 @@ const YeuCauBaoGiaList = () => {
         <TextField
           size='small'
           type='date'
-          label='Đến ngày'
+          label={t.toDate}
           sx={{ minWidth: 170 }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
@@ -554,20 +556,20 @@ const YeuCauBaoGiaList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('number') && <TableCell>Số chứng từ</TableCell>}
-                  {isColumnVisible('dateOrder') && <TableCell>Ngày đặt hàng</TableCell>}
-                  {isColumnVisible('partner') && <TableCell>Nhà cung cấp</TableCell>}
-                  {isColumnVisible('amountTotal') && <TableCell align='right'>Tổng tiền</TableCell>}
-                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('number') && <TableCell>{t.documentNumber}</TableCell>}
+                  {isColumnVisible('dateOrder') && <TableCell>{t.orderDate}</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{t.vendor}</TableCell>}
+                  {isColumnVisible('amountTotal') && <TableCell align='right'>{t.totalAmount}</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'number', label: 'Số chứng từ' },
-                      { key: 'dateOrder', label: 'Ngày đặt hàng' },
-                      { key: 'partner', label: 'Nhà cung cấp' },
-                      { key: 'amountTotal', label: 'Tổng tiền' },
-                      { key: 'state', label: 'Trạng thái' }
+                      { key: 'number', label: t.documentNumber },
+                      { key: 'dateOrder', label: t.orderDate },
+                      { key: 'partner', label: t.vendor },
+                      { key: 'amountTotal', label: t.totalAmount },
+                      { key: 'state', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -612,7 +614,7 @@ const YeuCauBaoGiaList = () => {
                             EN: Only CANCELLED orders can be deleted from the list (mirrors Odoo
                             purchase.order.unlink) — other states show no delete button. */}
                         {(order.state ?? '').toLowerCase() === 'cancel' && (
-                          <Tooltip title='Xóa yêu cầu báo giá đã hủy'>
+                          <Tooltip title={t.deleteCancelledRFQ}>
                             <IconButton
                               color='error'
                               size='small'
@@ -631,7 +633,7 @@ const YeuCauBaoGiaList = () => {
                 {orders.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có yêu cầu báo giá nào khớp điều kiện lọc.'}
+                      {error ? t.erpDataLoadFailed : 'Không có yêu cầu báo giá nào khớp điều kiện lọc.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -654,7 +656,7 @@ const YeuCauBaoGiaList = () => {
       )}
 
       <Dialog open={orderToDelete !== null} onClose={() => !deleting && setOrderToDelete(null)}>
-        <DialogTitle>Xóa yêu cầu báo giá</DialogTitle>
+        <DialogTitle>{t.deleteRFQTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa yêu cầu báo giá đã hủy{' '}
@@ -666,11 +668,9 @@ const YeuCauBaoGiaList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setOrderToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setOrderToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa yêu cầu báo giá'}
+            {deleting ? 'Đang xóa…' : t.deleteRFQTitle}
           </Button>
         </DialogActions>
       </Dialog>

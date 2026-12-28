@@ -40,6 +40,7 @@ import {
   type TimeOffRecordType,
   type WorkEntryTypeRowType
 } from './timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 type EmployeeInfoType = {
   id: number
@@ -92,6 +93,7 @@ export function defaultModeFor(wet: WorkEntryTypeRowType | undefined): DurationM
 //     (validation_type='both' or a leave sitting in validate1) show 3 segments, others 2; refused/
 //     cancelled show a single chip because they sit outside the forward approval flow.
 export const LeaveStateWordmark = ({ leave }: { leave: TimeOffRecordType }) => {
+  const t = useUiText()
   const theme = useTheme()
   const isLight = theme.palette.mode === 'light'
   const stateKey = (leave.state ?? '').trim().toLowerCase()
@@ -123,13 +125,13 @@ export const LeaveStateWordmark = ({ leave }: { leave: TimeOffRecordType }) => {
 
   const steps = both
     ? [
-        { key: 'confirm', label: 'Chờ duyệt' },
-        { key: 'validate1', label: 'Duyệt bước 1' },
-        { key: 'validate', label: 'Đã duyệt' }
+        { key: 'confirm', label: t.pendingApproval },
+        { key: 'validate1', label: t.approvedStep1 },
+        { key: 'validate', label: t.approved }
       ]
     : [
-        { key: 'confirm', label: 'Chờ duyệt' },
-        { key: 'validate', label: 'Đã duyệt' }
+        { key: 'confirm', label: t.pendingApproval },
+        { key: 'validate', label: t.approved }
       ]
 
   const activeIndex = Math.max(
@@ -210,6 +212,9 @@ const SummaryStat = ({ label, value }: { label: string; value: string }) => (
 )
 
 const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEntryTypes, onChanged }: LeaveDayDialogProps) => {
+  const t = useUiText()
+
+
   // VI: Danh sách loại nghỉ chọn được trên form: loại công thuộc nhóm nghỉ (mã LEAVE* hoặc count_as
   //     leave/absence) còn chọn được trong Time Off — lọc như domain allowed_work_entry_type_ids của
   //     form Odoo ở mức danh mục; khử trùng theo mã+tên vì dữ liệu ERP có loại trùng theo công ty.
@@ -440,7 +445,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       setEditingId(null)
       onChanged()
     } catch (exception) {
-      setFormError(exception instanceof Error ? exception.message : 'Lưu đơn nghỉ thất bại')
+      setFormError(exception instanceof Error ? exception.message: t.saveLeaveFailed2)
     } finally {
       setBusyKey('')
     }
@@ -463,7 +468,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       if (deleteConfirmId === leave.id) setDeleteConfirmId(null)
       onChanged()
     } catch (exception) {
-      setActionError(exception instanceof Error ? exception.message : 'Thao tác thất bại')
+      setActionError(exception instanceof Error ? exception.message: t.operationFailed)
     } finally {
       setBusyKey('')
     }
@@ -485,7 +490,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       if (editingId === leave.id) setEditingId(null)
       onChanged()
     } catch (exception) {
-      setActionError(exception instanceof Error ? exception.message : 'Xoá đơn nghỉ thất bại')
+      setActionError(exception instanceof Error ? exception.message: t.deleteLeaveFailedAlt)
     } finally {
       setBusyKey('')
     }
@@ -531,7 +536,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
     const canBack = stateKey === 'validate1' || stateKey === 'validate' || stateKey === 'refuse'
     const canDelete = stateKey !== 'validate'
     const canEdit = stateKey === 'confirm' || stateKey === 'validate1' || stateKey === 'cancel'
-    const approveLabel = stateKey === 'confirm' && isBoth ? 'Duyệt bước 1' : 'Duyệt'
+    const approveLabel = stateKey === 'confirm' && isBoth ? t.approvedStep1 : 'Duyệt'
     const busy = busyKey.startsWith(`${leave.id}-`)
 
     const actionButtonSx = { border: 1, borderColor: 'divider', width: 36, height: 36 } as const
@@ -580,7 +585,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
             </Tooltip>
           )}
           {canBack && (
-            <Tooltip title='Đưa về chờ duyệt'>
+            <Tooltip title={t.sendForApproval}>
               <span>
                 <IconButton
                   size='small'
@@ -595,7 +600,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
             </Tooltip>
           )}
           {canRefuse && (
-            <Tooltip title='Từ chối'>
+            <Tooltip title={t.reject}>
               <span>
                 <IconButton
                   size='small'
@@ -611,7 +616,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
             </Tooltip>
           )}
           {canCancel && (
-            <Tooltip title='Huỷ đơn'>
+            <Tooltip title={t.cancelLeaveBtn}>
               <span>
                 <IconButton
                   size='small'
@@ -626,7 +631,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
             </Tooltip>
           )}
           {canEdit && (
-            <Tooltip title='Sửa đơn'>
+            <Tooltip title={t.editLeaveBtn}>
               <span>
                 <IconButton
                   size='small'
@@ -643,18 +648,12 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
           {canDelete &&
             (deleteConfirmId === leave.id ? (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                  Xoá đơn này?
-                </Typography>
-                <Button size='small' color='error' variant='contained' disabled={busy} onClick={() => runDelete(leave)} sx={{ textTransform: 'none' }}>
-                  Xoá
-                </Button>
-                <Button size='small' variant='outlined' disabled={busy} onClick={() => setDeleteConfirmId(null)} sx={{ textTransform: 'none' }}>
-                  Không
-                </Button>
+                <Typography variant='body2' sx={{ fontWeight: 600 }}>{t.deleteRequestQ}</Typography>
+                <Button size='small' color='error' variant='contained' disabled={busy} onClick={() => runDelete(leave)} sx={{ textTransform: 'none' }}>{t.delete}</Button>
+                <Button size='small' variant='outlined' disabled={busy} onClick={() => setDeleteConfirmId(null)} sx={{ textTransform: 'none' }}>{t.no}</Button>
               </Box>
             ) : (
-              <Tooltip title='Xoá đơn'>
+              <Tooltip title={t.deleteLeaveShort}>
                 <span>
                   <IconButton
                     size='small'
@@ -674,9 +673,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
         {/* VI: BE cho sửa đơn đang chờ/duyệt bước 1/đã huỷ (update dựng lại đơn ở trạng thái chờ duyệt).
             EN: The BE allows editing pending/first-approved/cancelled leaves (update rebuilds the leave as pending). */}
         {canEdit && stateKey === 'validate1' && (
-          <Typography variant='body2' sx={{ mt: 1, fontSize: '0.82rem', color: 'text.secondary' }}>
-            Lưu sửa sẽ đưa đơn về trạng thái Chờ duyệt.
-          </Typography>
+          <Typography variant='body2' sx={{ mt: 1, fontSize: '0.82rem', color: 'text.secondary' }}>{t.saveEditPendingNotice}</Typography>
         )}
       </Box>
     )
@@ -709,9 +706,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       )}
 
       {leaves.length === 0 ? (
-        <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>
-          Ngày này chưa có đơn nghỉ nào.
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>{t.dayNoLeaveHint}</Typography>
       ) : (
         leaves.map(renderLeaveCard)
       )}
@@ -723,16 +718,14 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
           startIcon={<i className='tabler-plus' />}
           onClick={openCreateForm}
           sx={{ textTransform: 'none', fontWeight: 600, mt: 0.5 }}
-        >
-          Tạo đơn nghỉ
-        </Button>
+        >{t.createLeaveBtn}</Button>
       ) : (
         <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '3px', p: 2, mt: 1 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
             <Typography sx={{ fontWeight: 700, fontSize: '0.92rem' }}>
               {editingId === 'new' ? 'Tạo đơn nghỉ mới' : 'Sửa đơn nghỉ'}
             </Typography>
-            <IconButton size='small' onClick={closeForm} aria-label='Đóng form' sx={{ border: 1, borderColor: 'divider' }}>
+            <IconButton size='small' onClick={closeForm} aria-label={t.closeForm} sx={{ border: 1, borderColor: 'divider' }}>
               <i className='tabler-x' />
             </IconButton>
           </Box>
@@ -794,7 +787,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               size='small'
               select
               fullWidth
-              label='Thời lượng'
+              label={t.duration}
               value={formMode}
               onChange={event => setFormMode(event.target.value as DurationModeType)}
             >
@@ -814,7 +807,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                 onChange={event => setFormHours(event.target.value)}
                 inputProps={{ min: 0, step: 0.5 }}
                 InputProps={{
-                  endAdornment: <InputAdornment position='end'>giờ</InputAdornment>
+                  endAdornment: <InputAdornment position='end'>{t.hoursWord}</InputAdornment>
                 }}
               />
             )}
@@ -827,9 +820,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
           )}
 
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
-            <Button variant='outlined' size='small' onClick={closeForm} sx={{ textTransform: 'none' }}>
-              Huỷ sửa
-            </Button>
+            <Button variant='outlined' size='small' onClick={closeForm} sx={{ textTransform: 'none' }}>{t.cancelEdit}</Button>
             <Button
               variant='contained'
               size='small'

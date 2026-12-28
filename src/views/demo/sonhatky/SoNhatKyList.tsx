@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -111,6 +112,8 @@ type JournalType = {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const SoNhatKyList = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -345,7 +348,7 @@ const SoNhatKyList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" sổ nhật ký = archive qua POST /api/config/journals/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete sổ nhật ký = archive qua POST /api/config/journals/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" a journal = archive via POST /api/config/journals/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!journalToDelete) return
@@ -379,7 +382,7 @@ const SoNhatKyList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) sổ nhật ký ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa sổ nhật ký thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteJournalFailed)
       setJournalToDelete(null)
     } finally {
       setDeleting(false)
@@ -414,9 +417,7 @@ const SoNhatKyList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Sổ nhật ký
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.journal}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -433,24 +434,24 @@ const SoNhatKyList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới sổ nhật ký' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createJournal} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới sổ nhật ký'
+              aria-label={t.createJournal}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -464,7 +465,7 @@ const SoNhatKyList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo mã hoặc tên sổ nhật ký'
+          label={t.searchByJournalPh}
           placeholder='VD: BNK1, Ngân hàng…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -473,7 +474,7 @@ const SoNhatKyList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị sổ nhật ký đã lưu trữ'
+          label={t.showArchivedJournal}
         />
       </Box>
 
@@ -548,20 +549,20 @@ const SoNhatKyList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('code') && <TableCell>Mã sổ nhật ký</TableCell>}
-                  {isColumnVisible('name') && <TableCell>Tên sổ nhật ký</TableCell>}
-                  {isColumnVisible('journalType') && <TableCell>Loại nhật ký</TableCell>}
-                  {isColumnVisible('defaultAccount') && <TableCell>Tài khoản mặc định</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('code') && <TableCell>{t.journalCode}</TableCell>}
+                  {isColumnVisible('name') && <TableCell>{t.journalName}</TableCell>}
+                  {isColumnVisible('journalType') && <TableCell>{t.journalType}</TableCell>}
+                  {isColumnVisible('defaultAccount') && <TableCell>{t.defaultAccount}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'code', label: 'Mã sổ nhật ký' },
-                      { key: 'name', label: 'Tên sổ nhật ký' },
-                      { key: 'journalType', label: 'Loại nhật ký' },
-                      { key: 'defaultAccount', label: 'Tài khoản mặc định' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'code', label: t.journalCode },
+                      { key: 'name', label: t.journalName },
+                      { key: 'journalType', label: t.journalType },
+                      { key: 'defaultAccount', label: t.defaultAccount },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -591,7 +592,7 @@ const SoNhatKyList = () => {
                     )}
                     {isColumnVisible('name') && <TableCell>{journal.name ?? '—'}</TableCell>}
                     {isColumnVisible('journalType') && (
-                      <TableCell>{journalTypeLabel(journal.type)}</TableCell>
+                      <TableCell>{journalTypeLabel(locale, journal.type)}</TableCell>
                     )}
                     {isColumnVisible('defaultAccount') && (
                       <TableCell>
@@ -608,7 +609,7 @@ const SoNhatKyList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) sổ nhật ký' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteJournalTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -626,7 +627,7 @@ const SoNhatKyList = () => {
                 {journals.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có sổ nhật ký nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có sổ nhật ký nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -653,7 +654,7 @@ const SoNhatKyList = () => {
         onClose={() => !deleting && setJournalToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa sổ nhật ký</DialogTitle>
+        <DialogTitle>{t.deleteJournalTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa sổ nhật ký{' '}
@@ -668,11 +669,9 @@ const SoNhatKyList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setJournalToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setJournalToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa sổ nhật ký'}
+            {deleting ? 'Đang xóa…' : t.deleteJournalTitle}
           </Button>
         </DialogActions>
       </Dialog>

@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -114,6 +115,8 @@ type TaxType = {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const ThueList = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -346,7 +349,7 @@ const ThueList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" thuế = archive qua POST /api/config/taxes/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete thuế = archive qua POST /api/config/taxes/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" a tax = archive via POST /api/config/taxes/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!taxToDelete) return
@@ -380,7 +383,7 @@ const ThueList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) thuế ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa thuế thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteTaxFailed)
       setTaxToDelete(null)
     } finally {
       setDeleting(false)
@@ -434,24 +437,24 @@ const ThueList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới thuế' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createTax} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới thuế'
+              aria-label={t.createTax}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -465,7 +468,7 @@ const ThueList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên hoặc mô tả thuế'
+          label={t.searchByTaxPh}
           placeholder='VD: 10%, GTGT…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -474,7 +477,7 @@ const ThueList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị thuế đã lưu trữ'
+          label={t.showArchivedTax}
         />
       </Box>
 
@@ -549,24 +552,24 @@ const ThueList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên thuế</TableCell>}
-                  {isColumnVisible('description') && <TableCell>Mô tả</TableCell>}
-                  {isColumnVisible('taxType') && <TableCell>Loại thuế</TableCell>}
-                  {isColumnVisible('amount') && <TableCell>Giá trị</TableCell>}
-                  {isColumnVisible('taxUse') && <TableCell>Áp dụng cho</TableCell>}
-                  {isColumnVisible('taxGroup') && <TableCell>Nhóm thuế</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.taxName}</TableCell>}
+                  {isColumnVisible('description') && <TableCell>{t.description}</TableCell>}
+                  {isColumnVisible('taxType') && <TableCell>{t.taxType}</TableCell>}
+                  {isColumnVisible('amount') && <TableCell>{t.value}</TableCell>}
+                  {isColumnVisible('taxUse') && <TableCell>{t.appliesTo}</TableCell>}
+                  {isColumnVisible('taxGroup') && <TableCell>{t.taxGroup}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên thuế' },
-                      { key: 'description', label: 'Mô tả' },
-                      { key: 'taxType', label: 'Loại thuế' },
-                      { key: 'amount', label: 'Giá trị' },
-                      { key: 'taxUse', label: 'Áp dụng cho' },
-                      { key: 'taxGroup', label: 'Nhóm thuế' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'name', label: t.taxName },
+                      { key: 'description', label: t.description },
+                      { key: 'taxType', label: t.taxType },
+                      { key: 'amount', label: t.value },
+                      { key: 'taxUse', label: t.appliesTo },
+                      { key: 'taxGroup', label: t.taxGroup },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -591,12 +594,12 @@ const ThueList = () => {
                     )}
                     {isColumnVisible('description') && <TableCell>{tax.description ?? '—'}</TableCell>}
                     {isColumnVisible('taxType') && (
-                      <TableCell>{taxAmountTypeLabel(tax.amount_type)}</TableCell>
+                      <TableCell>{taxAmountTypeLabel(locale, tax.amount_type)}</TableCell>
                     )}
                     {isColumnVisible('amount') && (
                       <TableCell>{formatTaxAmount(tax.amount, tax.amount_type)}</TableCell>
                     )}
-                    {isColumnVisible('taxUse') && <TableCell>{taxUseLabel(tax.type_tax_use)}</TableCell>}
+                    {isColumnVisible('taxUse') && <TableCell>{taxUseLabel(locale, tax.type_tax_use)}</TableCell>}
                     {isColumnVisible('taxGroup') && (
                       <TableCell>
                         {tax.tax_group_id != null
@@ -612,7 +615,7 @@ const ThueList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) thuế' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteTaxTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -630,7 +633,7 @@ const ThueList = () => {
                 {taxes.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có thuế nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có thuế nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -657,7 +660,7 @@ const ThueList = () => {
         onClose={() => !deleting && setTaxToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa thuế</DialogTitle>
+        <DialogTitle>{t.deleteTaxTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa thuế{' '}
@@ -669,11 +672,9 @@ const ThueList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setTaxToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setTaxToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa thuế'}
+            {deleting ? 'Đang xóa…' : t.deleteTaxTitle}
           </Button>
         </DialogActions>
       </Dialog>

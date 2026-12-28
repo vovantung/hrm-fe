@@ -31,6 +31,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -213,6 +214,7 @@ const ReadOnlyField = ({ label, value }: { label: string; value: ReactNode }) =>
 //    (a null workContactId creates a NEW partner!). The payload must echo back every preserved
 //    field that is not edited on this form, taken from the original record.
 const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -528,7 +530,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       await loadData()
       setSuccess(`Đã cập nhật thông tin nhân viên #${record.id} (${name.trim()}).`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu thông tin nhân viên thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveEmployeeInfoFailed)
     } finally {
       setSaving(false)
     }
@@ -548,7 +550,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
     )
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới nhân viên' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createEmployee : 'Lưu thay đổi'
 
   const workContactSummary = workContact
     ? [workContact.name, workContact.email, workContact.phone].filter(Boolean).join(' · ')
@@ -582,7 +584,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           fullWidth
           size='small'
           type='email'
-          label='Email công việc'
+          label={t.workEmail}
           value={workEmail}
           onChange={event => setWorkEmail(event.target.value)}
         />
@@ -598,10 +600,10 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Phòng ban</InputLabel>
-          <Select label='Phòng ban' value={departmentId} onChange={event => setDepartmentId(event.target.value)}>
+          <InputLabel>{t.department}</InputLabel>
+          <Select label={t.department} value={departmentId} onChange={event => setDepartmentId(event.target.value)}>
             <MenuItem value=''>
-              <em>— Không chọn —</em>
+              <em>{t.notSelectedOption}</em>
             </MenuItem>
             {departments.map(department => (
               <MenuItem key={department.id} value={String(department.id)}>
@@ -613,10 +615,10 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Công việc (Job)</InputLabel>
-          <Select label='Công việc (Job)' value={jobId} onChange={event => setJobId(event.target.value)}>
+          <InputLabel>{t.jobTab}</InputLabel>
+          <Select label={t.jobTab} value={jobId} onChange={event => setJobId(event.target.value)}>
             <MenuItem value=''>
-              <em>— Không chọn —</em>
+              <em>{t.notSelectedOption}</em>
             </MenuItem>
             {jobs.map(job => (
               <MenuItem key={job.id} value={String(job.id)}>
@@ -627,16 +629,16 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
         </FormControl>
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Công ty' value={record?.company_id != null ? `#${record.company_id}` : '—'} />
+        <ReadOnlyField label={t.company} value={record?.company_id != null ? `#${record.company_id}` : '—'} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <ReadOnlyField
-          label='Loại nhân viên (Employee Type)'
+          label={t.employeeTypeParen}
           value={record?.employee_type_id != null ? `#${record.employee_type_id}` : '—'}
         />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Lịch làm việc (Working Schedule)' value={nameOf(calendarNames, record?.resource_calendar_id)} />
+        <ReadOnlyField label={t.workingScheduleParen} value={nameOf(calendarNames, record?.resource_calendar_id)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <ReadOnlyField
@@ -657,7 +659,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
         <ReadOnlyField label='Quản lý nghỉ phép (Leave Manager)' value={nameOf(employeeNames, record?.leave_manager_id)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Liên hệ công việc (Work Contact)' value={workContactSummary} />
+        <ReadOnlyField label={t.workContact} value={workContactSummary} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <ReadOnlyField label='Địa chỉ liên hệ công việc' value={workContactAddress} />
@@ -691,23 +693,23 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Loại lương</InputLabel>
-          <Select label='Loại lương' value={wageType} onChange={event => setWageType(event.target.value)}>
-            <MenuItem value='monthly'>Tháng (monthly)</MenuItem>
-            <MenuItem value='hourly'>Giờ (hourly)</MenuItem>
+          <InputLabel>{t.salaryType}</InputLabel>
+          <Select label={t.salaryType} value={wageType} onChange={event => setWageType(event.target.value)}>
+            <MenuItem value='monthly'>{t.monthlyLabel}</MenuItem>
+            <MenuItem value='hourly'>{t.hourlyLabel}</MenuItem>
           </Select>
         </FormControl>
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Lịch trả lương</InputLabel>
-          <Select label='Lịch trả lương' value={schedulePay} onChange={event => setSchedulePay(event.target.value)}>
-            <MenuItem value='monthly'>Hàng tháng</MenuItem>
-            <MenuItem value='quarterly'>Hàng quý</MenuItem>
-            <MenuItem value='semi-annually'>Nửa năm</MenuItem>
-            <MenuItem value='annually'>Hàng năm</MenuItem>
-            <MenuItem value='weekly'>Hàng tuần</MenuItem>
-            <MenuItem value='bi-weekly'>2 tuần/lần</MenuItem>
+          <InputLabel>{t.payrollSchedule}</InputLabel>
+          <Select label={t.payrollSchedule} value={schedulePay} onChange={event => setSchedulePay(event.target.value)}>
+            <MenuItem value='monthly'>{t.everyMonth}</MenuItem>
+            <MenuItem value='quarterly'>{t.everyQuarter}</MenuItem>
+            <MenuItem value='semi-annually'>{t.halfYearly}</MenuItem>
+            <MenuItem value='annually'>{t.everyYear}</MenuItem>
+            <MenuItem value='weekly'>{t.everyWeek}</MenuItem>
+            <MenuItem value='bi-weekly'>{t.everyTwoWeeks}</MenuItem>
           </Select>
         </FormControl>
       </Grid>
@@ -751,7 +753,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
         />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Cấu trúc lương (Payroll Structure)' value={nameOf(structureNames, record?.structure_id)} />
+        <ReadOnlyField label={t.payrollStructureParen} value={nameOf(structureNames, record?.structure_id)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <ReadOnlyField label='Loại cấu trúc lương' value={nameOf(structureTypeNames, record?.structure_type_id)} />
@@ -778,7 +780,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           fullWidth
           size='small'
           required
-          label='Họ tên'
+          label={t.fullName}
           value={name}
           error={!name.trim()}
           helperText={!name.trim() ? 'Họ tên là bắt buộc' : ''}
@@ -833,7 +835,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
         <ReadOnlyField label='Chứng chỉ / Bằng cấp (Certificate)' value={record?.certificate} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Liên hệ khẩn cấp (Emergency Contact)' value={record?.emergency_contact} />
+        <ReadOnlyField label={t.emergencyContact} value={record?.emergency_contact} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <ReadOnlyField label='Điện thoại khẩn cấp' value={record?.emergency_phone} />
@@ -940,18 +942,18 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
               the header compact against the small inputs: size small in a 32x32 box with a 20px icon. The Save
               button at the right end steps one size up (36px, 24px icon) because the floppy glyph reads smaller
               and lighter than the arrow glyph at the same font size. */}
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới nhân viên' : `Chi tiết nhân viên${record ? ` #${record.id}` : ''}`}
+            {isCreate ? t.createEmployee : `Chi tiết nhân viên${record ? ` #${record.id}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -1010,8 +1012,8 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
 
       {/* VI: Vùng cuộn nội bộ như sườn trang báo cáo (header cố định ở trên, phần tab cuộn bên trong khung cố định; minWidth: 0 + overflowX auto để nội dung rộng cuộn ngang trong khung thay vì tràn/cắt ở mép phải).
           EN: Internal scroll area like the report-page skeleton (fixed header above, tabs scroll inside the fixed frame; minWidth: 0 + overflowX auto let wide content scroll horizontally within the frame instead of overflowing/getting clipped at the right edge). */}
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           {/* VI: Hàng tab dùng trọn bộ định dạng như trang chi tiết sản phẩm: các nút cách nhau 2px, thang nền
               primary đậm dần tới tab active đậm nhất, bo góc trên ngoài của tab đầu/cuối 2px, chiều cao 38px. */}
           {/* EN: Tab bar uses the full product-detail formatting: 2px gap between buttons, primary background
@@ -1023,12 +1025,12 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
             tabHeight={38}
             defaultValue={isCreate ? 'personal' : 'work'}
           tabs={[
-            { value: 'work', label: 'Công việc', icon: 'tabler-briefcase', content: workTabContent },
-            { value: 'payroll', label: 'Lương & Hợp đồng', icon: 'tabler-cash', content: payrollTabContent },
-            { value: 'personal', label: 'Thông tin cá nhân', icon: 'tabler-user', content: personalTabContent },
+            { value: 'work', label: t.jobTab, icon: 'tabler-briefcase', content: workTabContent },
+            { value: 'payroll', label: t.salaryAndContract, icon: 'tabler-cash', content: payrollTabContent },
+            { value: 'personal', label: t.personalInfo, icon: 'tabler-user', content: personalTabContent },
             {
               value: 'attendance',
-              label: 'Chấm công & Nghỉ phép',
+              label: t.attendanceAndLeave,
               icon: 'tabler-calendar-time',
               content: attendanceTabContent
             }

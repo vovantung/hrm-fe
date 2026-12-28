@@ -23,6 +23,12 @@ export type ProductHistoryPanelState = {
 const EVENTS_STORAGE_KEY = 'txu-product-history-events-v1'
 const PANEL_STORAGE_KEY = 'txu-product-history-panel-v1'
 
+// VI: Đã ngừng ghi lịch sử trên mọi trang theo yêu cầu người dùng (2026-12-25) — logProductActivity là no-op
+//     khi cờ này tắt; bật lại thành true để ghi tiếp mà không phải sửa các điểm gọi.
+// EN: History recording is stopped on every page per user request (2026-12-25) — logProductActivity is a no-op
+//     while this flag is off; flip it back to true to resume recording without touching call sites.
+const HISTORY_RECORDING_ENABLED = false
+
 export const PRODUCT_HISTORY_CHANGED_EVENT = 'txu-product-history-changed'
 export const PRODUCT_HISTORY_PANEL_CHANGED_EVENT = 'txu-product-history-panel-changed'
 
@@ -59,10 +65,16 @@ function saveProductActivityEvents(events: ProductActivityEvent[]) {
 }
 
 // VI: Ghi một hoạt động mới lên đầu danh sách; bỏ qua sự kiện trùng ngay trước đó (chống double-mount của
-//     StrictMode và các lần log lặp lại trong vài giây).
+//     StrictMode và các lần log lặp lại trong vài giây). Ghi bị tắt toàn cục bởi HISTORY_RECORDING_ENABLED
+//     (ngừng ghi lịch sử ở tất cả các trang, gồm cả Sản phẩm) — hàm vẫn giữ nguyên chữ ký để các điểm gọi
+//     không phải thay đổi.
 // EN: Prepend a new activity; skip an identical event repeated right before it (guards StrictMode double-mounts
-//     and repeated logs within a few seconds).
+//     and repeated logs within a few seconds). Recording is globally disabled by HISTORY_RECORDING_ENABLED
+//     (history recording stopped on every page, Product included) — the signature stays unchanged so call
+//     sites need no changes.
 export function logProductActivity(kind: ProductActivityKind, title: string, detail?: string) {
+  if (!HISTORY_RECORDING_ENABLED) return
+
   const events = loadProductActivityEvents()
   const now = Date.now()
   const last = events[0]
@@ -93,20 +105,24 @@ export function clearProductActivity() {
   window.dispatchEvent(new Event(PRODUCT_HISTORY_CHANGED_EVENT))
 }
 
+// VI: Mặc định đóng (theo yêu cầu người dùng 2026-12-25 panel mặc định đóng ở tất cả các trang); trạng thái
+//     mở/tắt do người dùng tự bấm sau đó vẫn lưu ở localStorage như trước.
+// EN: Closed by default (per the 2026-12-25 user request the panel defaults to closed on every page); open/
+//     close choices the user toggles afterwards still persist in localStorage as before.
 export function loadProductHistoryPanelState(): ProductHistoryPanelState {
   try {
     const raw = window.localStorage.getItem(PANEL_STORAGE_KEY)
 
-    if (!raw) return { open: true, width: DEFAULT_PANEL_WIDTH }
+    if (!raw) return { open: false, width: DEFAULT_PANEL_WIDTH }
 
     const parsed = JSON.parse(raw) as Partial<ProductHistoryPanelState>
 
     return {
-      open: parsed.open ?? true,
+      open: parsed.open ?? false,
       width: Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, parsed.width ?? DEFAULT_PANEL_WIDTH))
     }
   } catch {
-    return { open: true, width: DEFAULT_PANEL_WIDTH }
+    return { open: false, width: DEFAULT_PANEL_WIDTH }
   }
 }
 

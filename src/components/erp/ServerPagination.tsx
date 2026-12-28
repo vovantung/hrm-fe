@@ -8,6 +8,9 @@ import Typography from '@mui/material/Typography'
 // Util Imports
 import { clampServerPage, getServerTotalPages, getServerVisibleRange } from '@/utils/serverPagination'
 
+// Hook Imports
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
+
 // VI: Họ font chuẩn duy nhất toàn ứng dụng cho thanh phân trang (khớp các bảng/trang danh sách 0.85rem).
 // EN: The app-wide single font family for the pagination bar (matching the 0.85rem list tables/pages).
 const PAGINATION_FONT_FAMILY =
@@ -47,6 +50,8 @@ const ServerPagination = ({
   disabled = false,
   showRangeInfo = true
 }: ServerPaginationProps) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const totalPages = getServerTotalPages(totalItems, pageSize)
 
   // VI: Không có dữ liệu hoặc chỉ có một trang thì ẩn hẳn thanh phân trang (chuẩn các trang danh sách).
@@ -57,7 +62,10 @@ const ServerPagination = ({
 
   const currentPage = clampServerPage(page, totalItems, pageSize)
   const range = getServerVisibleRange(page, pageSize, totalItems)
-  const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(value)
+
+  // VI: Số định dạng theo locale hiện tại (dấu phân cách nghìn khác nhau theo ngôn ngữ) thay cho 'vi-VN' cứng trước đây.
+  // EN: Numbers format per current locale (thousands separators differ by language) instead of the former hardcoded 'vi-VN'.
+  const formatNumber = (value: number) => new Intl.NumberFormat(locale).format(value)
 
   return (
     <Box
@@ -97,7 +105,7 @@ const ServerPagination = ({
             fontSize: '0.85rem'
           }}
         >
-          Hiển thị {formatNumber(range.start)}–{formatNumber(range.end)} trong tổng {formatNumber(range.total)} bản ghi
+          {t.showingRecords(formatNumber(range.start), formatNumber(range.end), formatNumber(range.total))}
         </Typography>
       )}
     </Box>

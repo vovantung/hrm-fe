@@ -32,6 +32,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // Util Imports (local)
 import type { EmployeeCountRowType, JobRecordType, JobSkillRowType, OptionRowType } from './viTriTypes'
@@ -52,6 +53,7 @@ import type { EmployeeCountRowType, JobRecordType, JobSkillRowType, OptionRowTyp
 //     target per Odoo's compute), company country code and expected skills (the hr.skills inherit
 //     read-only widget). No jobId = create; with it = edit.
 const ViTriDetail = ({ jobId }: { jobId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -257,7 +259,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
         setRecord({ ...(record as JobRecordType), name: name.trim() })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu vị trí công việc thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveJobFailed)
     } finally {
       setSaving(false)
     }
@@ -267,7 +269,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới vị trí công việc' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createJobPosition : 'Lưu thay đổi'
 
   const renderOptionSelect = (
     label: string,
@@ -350,18 +352,18 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới vị trí công việc' : `Chi tiết vị trí công việc${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createJobPosition : `Chi tiết vị trí công việc${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -406,7 +408,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Tên vị trí công việc'
+              label={t.jobPositionName}
               placeholder='VD: Quản lý Sales'
               value={name}
               onChange={event => setName(event.target.value)}
@@ -435,7 +437,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
               fullWidth
               size='small'
               type='number'
-              label='Trình tự (sequence)'
+              label={t.sequence}
               value={sequence}
               onChange={event => setSequence(event.target.value)}
               disabled={saving}
@@ -445,7 +447,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
           <Grid item xs={12} sm={6} md={4}>
             <FormControlLabel
               control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
-              label='Đang sử dụng'
+              label={t.active}
             />
           </Grid>
           <Grid item xs={12}>
@@ -480,7 +482,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
                 <TextField
                   fullWidth
                   size='small'
-                  label='Số nhân viên hiện tại'
+                  label={t.currentHeadcount}
                   value={currentCount === null ? '—' : currentCount}
                   helperText='Đếm từ nhân viên hiện tại theo vị trí — chỉ đọc'
                   disabled

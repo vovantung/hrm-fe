@@ -139,7 +139,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       "/hr/payslips/[id]",
       "/hr/payslips/create"
     ],
-    "wireframe": "Danh sách: header chỉ tiêu đề; toolbar [Tải lại][Tạo phiếu] [ô tìm kiếm] [lọc Trạng thái] [Trả lương (n)]\n           bảng + checkbox chọn nhiều + dòng tổng chân bảng (phân trang client-side PaginationTXU)\nChi tiết (đọc):\n  ┌ Dòng 1: [← 28px] Tên nhân viên #id ................. wordmark draft→validated→paid (28px, canh phải)\n  │ Dòng 2 (cách 8px): \"Payslip ... · Kỳ ...\" (trái, dòng riêng dưới nút quay lại)\n  │                    Thực nhận (h4) | Ngày công trả lương · giờ (phải, dưới wordmark, canh trái)\n  │ Tabs: Ngày công | Tính lương | Nhập liệu | Thông tin khác\n  │   - Ngày công/Tính lương/Nhập liệu: bảng 0.8rem, số canh phải, chip Có trả/Không trả\n  │   - Thông tin khác: lưới 1→2→3 cột các ô chỉ đọc (xs=12 sm=6 md=4, spacing 4)\n  └",
+    "wireframe": "Danh sách: header chỉ tiêu đề; toolbar [Tải lại][Tạo phiếu] [ô tìm kiếm] [lọc Trạng thái] [Trả lương (n)]\n           bảng + checkbox chọn nhiều + dòng tổng chân bảng (phân trang client-side PaginationTXU)\nChi tiết (đọc):\n  ┌ Dòng 1: [← 28px] \"Payslip ... · Kỳ ...\" (nhan đề h5) ................. wordmark draft→validated→paid (28px, canh phải)\n  │ Dòng 2 (cách 8px): cột trái canh trái dưới nhan đề: Thực nhận (h4) | Ngày công trả lương · giờ; rồi đúng một dòng \"Trạng thái thanh toán:\" + ba dạng câu (Đã thanh toán đủ {số xanh lá} / Đã thanh toán {số xanh lá}, còn lại {số cam} / Chưa thanh toán cam) ngay dưới khối Thực nhận/Ngày công (canh trái, không tiêu đề riêng); khối nút vòng đời canh phải dưới wordmark ở ô phải cùng dòng\n  │ Tabs: Ngày công | Tính lương | Nhập liệu | Chứng từ liên quan | Thông tin khác\n  │   - Ngày công/Tính lương/Nhập liệu: bảng 0.8rem, số canh phải, chip Có trả/Không trả\n  │   - Chứng từ liên quan: bảng tổng quan chấm công kỳ phiếu + bảng bút toán lương + bảng chứng từ thanh toán lương + khối “Dư có chưa phân bổ” cuối-góc phải (chỉ khi validated còn phải trả và có ứng viên; Alert info cùng điều kiện ngay đầu trang)\n  │   - Thông tin khác: lưới 1→2→3 cột các ô chỉ đọc (xs=12 sm=6 md=4, spacing 4)\n  └",
     "processDiagrams": [
       "sequenceDiagram\n    participant U as Người dùng\n    participant FE as FE (PhieuLuongList)\n    participant BE as BE\n    U->>FE: tick chọn n phiếu theo trạng thái cho phép\n    FE->>BE: GET /api/config/journals (cấp sổ nhật ký chọn)\n    U->>FE: xác nhận trả lương (kèm journalId, paymentDate)\n    FE->>BE: POST /hrm/hr/payslips/pay {payslipIds, journalId, paymentDate, reference}\n    BE-->>FE: payment move tổng + reconcile từng payable line\n    FE->>FE: tải lại danh sách"
     ],
@@ -197,6 +197,18 @@ export const DOC_TECH: Record<string, DocTech> = {
         "path": "/api/config/journals",
         "params": "limit=500",
         "response": "Danh sách sổ nhật ký cho ô chọn khi trả lương"
+      },
+      {
+        "method": "GET",
+        "path": "/api/payments/reconcile/payslip-payments",
+        "params": "payslipId",
+        "response": "Envelope {data: InvoiceReconcilePaymentCandidateResponse[]}: payment đã ghi sổ có dòng Nợ 334* cùng tài khoản dòng phải trả còn mở của SLR (+ cùng công ty, khớp đối tác qua liên kết SLR / họ commercial partner / đối tác của nhân viên), residual suy > 0; amountToApply = Σ theo từng tài khoản 334* min(residual thanh toán, residual phải trả). Nguồn khối “Dư có chưa phân bổ” (2026-12-27; chỉ tải khi phiếu đã xác nhận còn phải trả, lỗi chỉ ẩn khối)"
+      },
+      {
+        "method": "POST",
+        "path": "/api/payments/reconcile/payslip-payment",
+        "params": "{payslipId, paymentId}",
+        "response": "Nút Thêm trong khối: tạo partial theo từng cặp dòng chạm nhau trên cùng tài khoản 334* với số áp tính tại thời điểm gọi (thanh toán thừa áp một phần, phần thừa ở lại cho phiếu sau cùng nhân viên); đóng trọn ⇒ gắn full-reconcile với partial sẵn có và phiếu paid + paidDate; {appliedAmount} để FE báo trong khối (chỉ khi phiếu vẫn còn phải trả và còn ứng viên)"
       }
     ],
     "files": [
@@ -231,7 +243,7 @@ export const DOC_TECH: Record<string, DocTech> = {
         "method": "GET",
         "path": "/acc/journal-entries/{id}",
         "params": "—",
-        "response": "Chi tiết + lines[] (kèm journalName, đối tác, balance) nạp form; hoá đơn kèm paymentState/amountTotal/amountResidual/invoiceOrigin/relatedPayments[]/relatedOrders[] cho khối INV và các trường hoá đơn (invoiceDate, invoiceDateDue, invoicePaymentTermId, amountUntaxed, amountTax, amountTotalWords, currencyName, companyName + dòng displayType/productName/quantity/uomName/priceUnit/priceSubtotal/taxNames/taxLineName) cho tab Chi tiết hoá đơn"
+        "response": "Chi tiết + lines[] (kèm journalName, đối tác, balance) nạp form; hoá đơn kèm paymentState/amountTotal/amountResidual/invoiceOrigin/relatedPayments[]/relatedOrders[]/relatedRefunds[]/relatedReturnPickings[] cho khối INV + khối Thông tin hoàn trả (chứng từ hoàn kèm reversedEntry là hoá đơn gốc) và các trường hoá đơn (invoiceDate, invoiceDateDue, invoicePaymentTermId, amountUntaxed, amountTax, amountTotalWords, currencyName, companyName + dòng displayType/productName/quantity/uomName/priceUnit/priceSubtotal/taxNames/taxLineName) cho tab Chi tiết hoá đơn"
       },
       {
         "method": "POST",
@@ -244,6 +256,12 @@ export const DOC_TECH: Record<string, DocTech> = {
         "path": "/acc/journal-entries/{id}",
         "params": "Như POST",
         "response": "Sửa nháp; nguyên trạng = no-op 200 (xem mục 5)"
+      },
+      {
+        "method": "PUT",
+        "path": "/api/invoices/{id}/lines",
+        "params": "{lines:[{lineId?,productId?,accountId?,name?,quantity,priceUnit,taxIds}]} — toàn bộ tập dòng mong muốn; từ 2026-12-26 thuế dòng đã có bị khoá (tập hiệu lực sau fiscal mapping phải trùng hiện tại) và hoá đơn đã có dòng không thêm dòng mới qua HTTP (chỉ hoá đơn chưa có dòng hoặc đường nội bộ internalCall)",
+        "response": "Chỉ INV/BILL (+refund) nháp; sửa tại chỗ theo lineId/xoá dòng thiếu/tính lại thuế/tổng/dòng kỳ hạn, định giá kho lúc ghi sổ; FE gọi từ lưới sửa dòng hoá đơn NHÁP ở tab Chi tiết hoá đơn"
       },
       {
         "method": "POST",
@@ -284,7 +302,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       "JournalEntryStatusBar",
       "OdooTabs"
     ],
-    "quickCheck": "Kiểm chứng nhanh. Vòng đời trên bản tạm: tạo nháp cân bằng → sửa → ghi sổ (có số MISC/…) → đưa về nháp → huỷ → xoá; DELETE khi nháp phải bị chặn 400 “cancel it first”. Trường hợp hồi quy: bút toán có dòng payment (PCSH1/2026/00001) đưa về nháp → Ghi sổ lại phải đạt (sau restart BE bản no-op). Lưu thiếu sổ phải hiện dòng đỏ “Chưa chọn sổ nhật ký.” chứ không lặng. INV/2026/00001–00002 và BILL/2026/08/0001–0002 (đã trả tiền) bấm Đưa-về-nháp đưa về nháp được (INV/BILL gỡ đối soát thanh toán trước khi về nháp, chứng từ thanh toán giữ nguyên; ghi sổ lại không tự về Đã thanh toán — gắn lại bằng nút Đối soát/Thanh toán ở chi tiết hoá đơn); bút toán tay đã đối soát (vd SLR, PCSH1) cũng đưa về nháp được; bút toán thanh toán đã đối soát ở nháp sửa được như bút toán tay thường — đổi tài khoản/số tiền/ngày của dòng đã đối soát rồi lưu sẽ gỡ đối soát với hoá đơn liên quan (đúng Odoo line.write), hoá đơn về chưa thanh toán/thanh toán một phần, rồi ghi sổ lại như bút toán mới; chỉ sửa diễn giải/đối tác/ngày đến hạn thì đối soát giữ nguyên (trang hiện dòng cảnh báo này khi bút toán nháp có dòng gắn payment/đã đối soát, dựa trên paymentId/reconciled BE trả ở DTO dòng). Bút toán closing STJ/2026/12/00001 hiển thị tổng 55.000.000 trên danh sách (trước đây 0 do amountTotal vật chất hoá ở BE; chi tiết luôn cộng đúng từ dòng). Danh sách: cột Trạng thái là wordmark 1 khối chữ nhật bo góc 3px cao 21px ôm sát text (không min-width — khối co theo nhãn, đệm ngang text 7px mỗi bên, khoảng cách text tới lề trên đã giảm tổng 2px và tới lề dưới giảm 1px so với mức cao 24px ban đầu) chỉ hiện đúng trạng thái hiện tại từng dòng bằng giá trị state API trả đã ép chữ thường (không map nhãn; kể cả khi API trả in hoa như PURCHASE/DONE), không còn chip viền dạng nút cũng không hiện cả ba đoạn. Danh sách không còn cột Thanh toán (bỏ 2026-12-16 — không phải chứng từ nào cũng có trạng thái này; chỉ hoá đơn mới có, xem trên dải băng chi tiết). INV: mở INV/2026/00001 hiện khối INV (còn nợ 0, bảng thanh toán có PCSH1 với số đã đối soát = tổng hoá đơn, đơn liên quan theo số đơn bán) — cần BE đã restart bản đồng bộ payment_state. Chuỗi kiểm chứng tay riêng cho INV (sau restart BE): mở PCSH1/2026/00001 → Đưa về nháp (INV/2026/00001 vẫn “Đã thanh toán”, đối soát giữ nguyên) → sửa số tiền một dòng rồi Lưu (dòng cảnh báo gỡ đối soát phải hiện trước khi lưu) → mở lại INV/2026/00001 phải tụt trạng thái + còn nợ tăng đúng phần gỡ → Ghi sổ lại PCSH1 về giá trị cũ → INV vẫn chưa về “Đã thanh toán” (ghi sổ không tự đối soát) → đối soát tay lại qua endpoint thanh toán của BE → INV về “Đã thanh toán”, bảng thanh toán liên quan có PCSH1 với số đã đối soát trọn tổng. Tab Chi tiết hoá đơn của INV/2026/00001 (sau restart BE): bảng dòng hàng hoá có Laptop (25 × 14.000.000) và Ram (47 × 4.800.000) với thuế tương ứng, khối tổng cộng khớp API (\"Số tiền trước thuế:\" 575.600.000 + \"Thuế GTGT:\" 86.888.000 = Tổng cộng 662.488.000; hoá đơn một tỷ lệ như INV/2026/00002 hiện \"Thuế GTGT 10%:\"). Tab không còn header hoá đơn/bảng Thuế/bảng Kỳ hạn thanh toán/dòng ghi chú chỉ đọc. Bút toán thường không có tab này. Đối xứng phía BILL (sau restart BE): mở BILL/2026/08/0001 hiện dải băng “ĐÃ THANH TOÁN”, khối hoá đơn “Còn phải trả 0 / Đã thanh toán 363.000.000”, bảng thanh toán liên quan có PBNK1/2026/00001 đã đối soát trọn tổng và dòng “Laptop Dell Precision 7540 (30 × 11.000.000, thuế 10%)” ở tab Chi tiết hoá đơn với tổng cộng khớp API (trước thuế 330.000.000 + Thuế GTGT 10% 33.000.000 = 363.000.000, còn phải trả 0); đơn mua liên quan P00001 bấm mở chi tiết Yêu cầu báo giá. Góc dưới-bên phải chi tiết hoá đơn có thêm dải băng chéo thanh toán xoay −45° cắt qua cạnh phải + cạnh dưới layout, nền đặc chữ trắng in hoa thường 0.85rem: INV/2026/00001 dải xanh lá “ĐÃ THANH TOÁN”, INV/2026/00002 dải cam “THANH TOÁN MỘT PHẦN” đọc trọn vẹn không bị khuất; chứng từ không phải entry không còn dòng mô tả giới hạn dưới header."
+    "quickCheck": "Kiểm chứng nhanh. Vòng đời trên bản tạm: tạo nháp cân bằng → sửa → ghi sổ (có số MISC/…) → đưa về nháp → huỷ → xoá; DELETE khi nháp phải bị chặn 400 “cancel it first”. Trường hợp hồi quy: bút toán có dòng payment (PCSH1/2026/00001) đưa về nháp → Ghi sổ lại phải đạt (sau restart BE bản no-op). Lưu thiếu sổ phải hiện dòng đỏ “Chưa chọn sổ nhật ký.” chứ không lặng. INV/2026/00001–00002 và BILL/2026/08/0001–0002 (đã trả tiền) bấm Đưa-về-nháp đưa về nháp được (INV/BILL gỡ đối soát thanh toán trước khi về nháp, chứng từ thanh toán giữ nguyên; ghi sổ lại không tự về Đã thanh toán — gắn lại bằng khối “Dư có chưa phân bổ” ở tab Chi tiết hoá đơn (nút Thêm — mọi payment cùng khách/tài khoản còn dư như widget Odoo, áp min khi Thêm) / nút Thanh toán ở chi tiết hoá đơn); bút toán tay đã đối soát (vd SLR, PCSH1) cũng đưa về nháp được; bút toán thanh toán đã đối soát ở nháp sửa được như bút toán tay thường — đổi tài khoản/số tiền/ngày của dòng đã đối soát rồi lưu sẽ gỡ đối soát với hoá đơn liên quan (đúng Odoo line.write), hoá đơn về chưa thanh toán/thanh toán một phần, rồi ghi sổ lại như bút toán mới; chỉ sửa diễn giải/đối tác/ngày đến hạn thì đối soát giữ nguyên (trang hiện dòng cảnh báo này khi bút toán nháp có dòng gắn payment/đã đối soát, dựa trên paymentId/reconciled BE trả ở DTO dòng). Bút toán closing STJ/2026/12/00001 hiển thị tổng 55.000.000 trên danh sách (trước đây 0 do amountTotal vật chất hoá ở BE; chi tiết luôn cộng đúng từ dòng). Danh sách: cột Trạng thái là wordmark 1 khối chữ nhật bo góc 3px cao 21px ôm sát text (không min-width — khối co theo nhãn, đệm ngang text 7px mỗi bên, khoảng cách text tới lề trên đã giảm tổng 2px và tới lề dưới giảm 1px so với mức cao 24px ban đầu) chỉ hiện đúng trạng thái hiện tại từng dòng bằng giá trị state API trả đã ép chữ thường (không map nhãn; kể cả khi API trả in hoa như PURCHASE/DONE), không còn chip viền dạng nút cũng không hiện cả ba đoạn. Danh sách không còn cột Thanh toán (bỏ 2026-12-16 — không phải chứng từ nào cũng có trạng thái này; chỉ hoá đơn mới có, xem trên dải băng chi tiết). INV: mở INV/2026/00001 hiện khối INV (còn nợ 0, bảng thanh toán có PCSH1 với số đã đối soát = tổng hoá đơn, đơn liên quan theo số đơn bán) — cần BE đã restart bản đồng bộ payment_state. Chuỗi kiểm chứng tay riêng cho INV (sau restart BE): mở PCSH1/2026/00001 → Đưa về nháp (INV/2026/00001 vẫn “Đã thanh toán”, đối soát giữ nguyên) → sửa số tiền một dòng rồi Lưu (dòng cảnh báo gỡ đối soát phải hiện trước khi lưu) → mở lại INV/2026/00001 phải tụt trạng thái + còn nợ tăng đúng phần gỡ → Ghi sổ lại PCSH1 về giá trị cũ → INV vẫn chưa về “Đã thanh toán” (ghi sổ không tự đối soát) → đối soát tay lại qua endpoint thanh toán của BE → INV về “Đã thanh toán”, bảng thanh toán liên quan có PCSH1 với số đã đối soát trọn tổng. Tab Chi tiết hoá đơn của INV/2026/00001 (sau restart BE): bảng dòng hàng hoá có Laptop (25 × 14.000.000) và Ram (47 × 4.800.000) với thuế tương ứng, khối tổng cộng khớp API (\"Số tiền trước thuế:\" 575.600.000 + \"Thuế GTGT:\" 86.888.000 = Tổng cộng 662.488.000; hoá đơn một tỷ lệ như INV/2026/00002 hiện \"Thuế GTGT 10%:\"). Tab không còn header hoá đơn/bảng Thuế/bảng Kỳ hạn thanh toán/dòng ghi chú chỉ đọc. Bút toán thường không có tab này. Đối xứng phía BILL (sau restart BE): mở BILL/2026/08/0001 hiện dải băng “ĐÃ THANH TOÁN”, khối hoá đơn “Còn phải trả 0 / Đã thanh toán 363.000.000”, bảng thanh toán liên quan có PBNK1/2026/00001 đã đối soát trọn tổng và dòng “Laptop Dell Precision 7540 (30 × 11.000.000, thuế 10%)” ở tab Chi tiết hoá đơn với tổng cộng khớp API (trước thuế 330.000.000 + Thuế GTGT 10% 33.000.000 = 363.000.000, còn phải trả 0); đơn mua liên quan P00001 bấm mở chi tiết Yêu cầu báo giá. Góc dưới-bên phải chi tiết hoá đơn có thêm dải băng chéo thanh toán xoay −45° cắt qua cạnh phải + cạnh dưới layout, nền đặc chữ trắng in hoa thường 0.85rem: INV/2026/00001 dải xanh lá “ĐÃ THANH TOÁN”, INV/2026/00002 dải cam “THANH TOÁN MỘT PHẦN” đọc trọn vẹn không bị khuất; chứng từ không phải entry không còn dòng mô tả giới hạn dưới header. Hai khoá sửa dòng hoá đơn (2026-12-26): BE InvoiceLineEditServiceTest 19/19 + InvoiceTaxEditServiceTest 13/13 + InvoiceExcessOrderServiceTest 8/8 + InvoiceReturnServiceTest 12/12 = 52/52 xanh; FE ESLint sạch ButToanDetail.tsx, tsc 0 lỗi ở file đã sửa — cần restart JVM BE chính 8080 (ô thuế dòng đã lưu disabled, nút Thêm dòng disabled khi hoá đơn đã có dòng đã lưu; gọi thẳng API đổi thuế/thêm dòng bị 400 đúng thông điệp khoá)."
   },
   "F-05": {
     "screens": [
@@ -962,6 +980,12 @@ export const DOC_TECH: Record<string, DocTech> = {
         "path": "/acc/stock-pickings/{id}/return",
         "params": "{validate, lines:[{moveId,quantity}]}",
         "response": "DTO phiếu trả mới → mở /demo/deliveries/{id}"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/manual",
+        "params": "{pickingType:\"incoming\", partnerId? (tuỳ chọn), scheduledDate?, lines:[{productId,quantity,description?}]} — từ 2026-12-26, tạo phiếu nhập THỦ CÔNG ngoài đơn từ nút dấu cộng ở danh sách Phiếu nhập kho; type internal bị BE từ chối (dùng internal-transfers)",
+        "response": "DTO phiếu nhập nháp vừa tạo (không gắn dòng đơn) → mở thẳng /demo/receipts/{id}"
       }
     ],
     "files": [
@@ -980,9 +1004,9 @@ export const DOC_TECH: Record<string, DocTech> = {
       "/demo/deliveries",
       "/demo/deliveries/[id]"
     ],
-    "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại] [tìm theo số phiếu/khách hàng] [Trạng thái▾][từ ngày dự kiến–đến ngày]\nbảng: STT | Số phiếu | Khách hàng | Ngày dự kiến | Ngày hoàn thành | Đơn bán (bấm mở chi tiết đơn) | Trạng thái (wordmark 1 khối)\nChi tiết: [← 32px] Số phiếu .......... cột phải canh phải: wordmark 5 đoạn trên (Nháp→Chờ xử lý→Sẵn sàng→Hoàn thành→Đã hủy), hàng nút hành động dưới\ntabs: Chứng từ | Thông tin khác\n- Chứng từ: lưới header (Khách hàng, Đơn bán + nút mở chi tiết đơn, Kho nguồn, Kho đích, Ngày dự kiến, Ngày hoàn thành, Phiếu gốc khi là return/backorder) + bảng dòng (Sản phẩm [chip Lot/Serial nếu theo dõi] | Mô tả | Số lượng yêu cầu | Đã thực hiện (sửa khi phiếu mở) | Đơn vị | Lot/Serial (nhập khi theo dõi) | Trạng thái dòng) + gợi ý backorder dưới bảng\n- Thông tin khác: Loại phiếu/Trạng thái/đặc tính phiếu (thường/backorder/trả hàng)/ngày (chỉ đọc) + ghi chú nghiệp vụ\n- Dòng lỗi đỏ + thông báo thành công ngay dưới header; dialog Xác nhận phiếu (gồm công tắc tạo backorder khi có dòng làm một phần) / Hủy phiếu / Trả hàng (bảng số lượng trả từng dòng + công tắc xác nhận luôn)",
+    "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại] [tìm theo số phiếu/khách hàng] [Trạng thái▾][từ ngày dự kiến–đến ngày]\nbảng: STT | Số phiếu | Khách hàng | Ngày dự kiến | Ngày hoàn thành | Đơn bán (bấm mở chi tiết đơn) | Trạng thái (wordmark 1 khối)\nChi tiết: [← 32px] Số phiếu .......... cột phải canh phải: wordmark 5 đoạn trên (Nháp→Chờ xử lý→Sẵn sàng→Hoàn thành→Đã hủy), hàng nút hành động dưới\ntabs: Chứng từ | Thông tin khác\n- Chứng từ: lưới header (Khách hàng, Đơn bán + nút mở chi tiết đơn, Kho nguồn, Kho đích, Ngày dự kiến, Ngày hoàn thành, Phiếu gốc khi là return/backorder) + bảng dòng (Sản phẩm [chip Lot/Serial nếu theo dõi] | Mô tả | Số lượng yêu cầu | Giữ chỗ (chỉ phiếu giao; mặc định Đã thực hiện theo số đã giữ) | Đã thực hiện (sửa khi phiếu mở) | Đơn vị | Lot/Serial (nhập khi theo dõi) | Trạng thái dòng) + gợi ý backorder dưới bảng\n- Thông tin khác: Loại phiếu/Trạng thái/đặc tính phiếu (thường/backorder/trả hàng)/ngày (chỉ đọc) + ghi chú nghiệp vụ\n- Dòng lỗi đỏ + thông báo thành công ngay dưới header; nút Kiểm tra giữ chỗ (giữ thêm từ tồn tự do hiện có) + cảnh báo Không có hàng khi giữ thiếu; dialog Xác nhận phiếu (gồm công tắc tạo backorder khi có dòng làm một phần) / Hủy phiếu / Trả hàng (bảng số lượng trả từng dòng + công tắc xác nhận luôn)",
     "processDiagrams": [
-      "sequenceDiagram\n    participant FE as FE (PhieuKhoDetail/nguồn nhập)\n    participant BE as BE StockPickingService\n    FE->>BE: GET /acc/stock-pickings/search?pickingType=outgoing&limit=20&offset\n    BE-->>FE: 200 PageResponse (header, moves=null)\n    FE->>BE: GET /acc/stock-pickings/{id}\n    BE-->>FE: 200 DTO đầy đủ + moves[]\n    FE->>BE: POST /acc/stock-pickings/{id}/validate {createBackorder, lines[{moveId,quantity,lotLines[]}]}\n    BE-->>FE: 200 {state:DONE, backorderCreated?, backorderName?} → tải lại chi tiết\n    FE->>BE: POST /acc/stock-pickings/{id}/cancel | /return {validate, lines[{moveId,quantity}]}\n    BE-->>FE: 200 DTO (đã hủy / phiếu trả mới → mở thẳng phiếu trả)"
+      "sequenceDiagram\n    participant FE as FE (PhieuKhoDetail/nguồn nhập)\n    participant BE as BE StockPickingService\n    FE->>BE: GET /acc/stock-pickings/search?pickingType=outgoing&limit=20&offset\n    BE-->>FE: 200 PageResponse (header, moves=null)\n    FE->>BE: GET /acc/stock-pickings/{id}\n    BE-->>FE: 200 DTO đầy đủ + moves[] (kèm reservedQty từng dòng)\n    FE->>BE: POST /acc/stock-pickings/{id}/reserve (Kiểm tra giữ chỗ)\n    BE-->>FE: 200 chi tiết đã tính lại giữ chỗ/trạng thái\n    FE->>BE: POST /acc/stock-pickings/{id}/validate {createBackorder, lines[{moveId,quantity,lotLines[]}]}\n    BE-->>FE: 200 {state:DONE, backorderCreated?, backorderName?} → tải lại chi tiết\n    FE->>BE: POST /acc/stock-pickings/{id}/cancel | /return {validate, lines[{moveId,quantity}]}\n    BE-->>FE: 200 DTO (đã hủy / phiếu trả mới → mở thẳng phiếu trả)"
     ],
     "api": [
       {
@@ -995,7 +1019,7 @@ export const DOC_TECH: Record<string, DocTech> = {
         "method": "GET",
         "path": "/acc/stock-pickings/{id}",
         "params": "—",
-        "response": "DTO header + moves[] (+ tracking) nạp bảng dòng; moves thiếu = BE cũ → gợi ý restart"
+        "response": "DTO header + moves[] (+ tracking, reservedQty + reservedLots số đã giữ bền từ stock_move_line theo từng lot) nạp bảng dòng; moves thiếu = BE cũ → gợi ý restart"
       },
       {
         "method": "POST",
@@ -1014,6 +1038,18 @@ export const DOC_TECH: Record<string, DocTech> = {
         "path": "/acc/stock-pickings/{id}/return",
         "params": "{validate, lines:[{moveId,quantity}]}",
         "response": "DTO phiếu trả mới → mở /demo/receipts/{id}"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/{id}/reserve",
+        "params": "Không body",
+        "response": "Chi tiết phiếu vừa giữ thêm từ tồn tự do hiện có và tính lại trạng thái (Kiểm tra giữ chỗ); phiếu DONE/đã hủy bị chặn. Endpoint vận hành khác: POST /acc/stock-pickings/reserve-open (mọi phiếu mở — nút Kiểm tra giữ chỗ tất cả ở danh sách Giao hàng/Chuyển kho nội bộ có gọi từ FE)"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/manual",
+        "params": "{pickingType:\"outgoing\", partnerId? (tuỳ chọn), scheduledDate?, lines:[{productId,quantity,description?}]} — từ 2026-12-26, tạo phiếu giao THỦ CÔNG ngoài đơn từ nút dấu cộng ở danh sách Giao hàng (giữ chỗ ngay khi tạo như phiếu sinh từ đơn; không gắn dòng đơn). Chuyển kho nội bộ dùng cùng sườn ở /demo/internal-transfers: POST /acc/stock-pickings/internal-transfers {sourceLocationId,destinationLocationId,scheduledDate?,lines[]} (hai kho internal khác nhau; trang chi tiết internal không có nút Trả hàng)",
+        "response": "DTO phiếu giao/chuyển nháp vừa tạo → mở thẳng chi tiết đúng loại phiếu"
       }
     ],
     "files": [
@@ -1023,7 +1059,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       "VerticalMenu.tsx",
       "HorizontalMenu.tsx"
     ],
-    "quickCheck": "Kiểm chứng nhanh. Sau restart BE: danh sách hiện WH/OUT/… thật; tạo đơn bán mới → Xác nhận → phiếu giao nháp xuất hiện; giao một phần (đủ tồn) → Xác nhận → đơn bán hiện đã giao một phần + có backorder; giao nốt trên backorder → đơn bán đã giao hết; trả một phần từ phiếu đã giao → phiếu nhập trả về kho."
+    "quickCheck": "Kiểm chứng nhanh. Sau restart BE: danh sách hiện WH/OUT/… thật; tạo đơn bán mới → Xác nhận → phiếu giao nháp xuất hiện; giao một phần (đủ tồn) → Xác nhận → đơn bán hiện đã giao một phần + có backorder; giao nốt trên backorder → đơn bán đã giao hết; trả một phần từ phiếu đã giao → phiếu nhập trả về kho. Giữ chỗ (2026-12-26): đơn cần 6/tồn 5 → phiếu assigned giữ 5/6, Đã thực hiện mặc định 5, xác nhận giao 5 + backorder 1; Kiểm tra giữ chỗ giữ thêm khi hàng về (xem spec B.19 mục 9 và Luồng K Tình huống 2/8 trên trang tài liệu)."
   },
   "F-21": {
     "screens": [
@@ -1031,9 +1067,9 @@ export const DOC_TECH: Record<string, DocTech> = {
       "/accounting/customer-payments/[id]",
       "/accounting/customer-payments/create"
     ],
-    "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại][Tạo mới] [tìm...] [Loại thanh toán▾][Trạng thái▾][từ ngày–đến ngày thanh toán]\n           bảng: STT | Số chứng từ | Ngày thanh toán | Đối tác | Loại thanh toán (Thu tiền/Chi tiền) | Sổ nhật ký | Số tiền | Trạng thái (wordmark 1 khối)\nChi tiết:  [← 32px] Số chứng từ .......... cột phải canh phải: wordmark 3 đoạn trên (Nháp→Đã ghi sổ→Đã hủy), hàng nút hành động dưới\n           tabs: Thông tin chung | Thông tin khác\n           - Thông tin chung: lưới header (Hoá đơn* khi tạo mới, Đối tác chỉ đọc suy từ hoá đơn, Loại thanh toán chỉ đọc,\n             Sổ nhật ký* (tạo mới)/chỉ đọc, Ngày thanh toán, Số tiền, Số bút toán + nút mở (chỉ chi tiết))\n             + khối liên quan đổi theo loại chứng từ: thanh toán hoá đơn hiện bảng Hoá đơn liên quan (Số hoá đơn | Loại chứng từ | Ngày hoá đơn | Trạng thái | Thanh toán | Tổng tiền | Đã đối soát với chứng từ này | Còn nợ | icon mở; bấm dòng mở trang Bút toán của hoá đơn); thanh toán lương hiện bảng Phiếu lương liên quan (Số phiếu lương | Nhân viên | Kỳ lương | Thực nhận | Đã đối soát với chứng từ này | Trạng thái | icon mở; bấm dòng mở chi tiết Phiếu lương — phiếu và bút toán lương là hai chứng từ khác nhau)\n             + khối Bút toán thanh toán: số bút toán bấm mở được + trạng thái bút toán (hoặc ghi chú chưa có bút toán khi nháp)\n           - Thông tin khác: Loại đối tác | Tiền tệ | Trạng thái chứng từ (chỉ đọc) + Ghi chú (chỉ đọc)\n           - Dòng lỗi đỏ + thông báo thành công ngay dưới header\n           - Dialog xác nhận Hủy chứng từ",
+    "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại][Tạo mới] [tìm...] [Loại thanh toán▾][Trạng thái▾][từ ngày–đến ngày thanh toán]\n           bảng: STT | Số chứng từ | Ngày thanh toán | Đối tác | Loại thanh toán (Thu tiền/Chi tiền) | Sổ nhật ký | Số tiền | Trạng thái (wordmark 1 khối)\nChi tiết:  [← 32px] Số chứng từ .......... cột phải canh phải: wordmark 3 đoạn trên (Nháp→Đã ghi sổ→Đã hủy), hàng nút hành động dưới\n           tabs: Thông tin chung | Thông tin khác\n           - Thông tin chung: lưới header (Hoá đơn* chọn được nhiều hoá đơn khi tạo mới kèm dòng phân bổ số tiền từng hoá đơn ngay dưới ô chọn, tổng ở ô Số tiền chỉ đọc, Đối tác chỉ đọc suy từ hoá đơn đầu tiên trong tập, Loại thanh toán chỉ đọc,\n             Sổ nhật ký* (tạo mới)/chỉ đọc, Ngày thanh toán, Số tiền, Số bút toán + nút mở (chỉ chi tiết))\n             + khối liên quan đổi theo loại chứng từ: thanh toán hoá đơn hiện bảng Hoá đơn liên quan (Số hoá đơn | Loại chứng từ | Ngày hoá đơn | Trạng thái | Thanh toán | Tổng tiền | Đã đối soát với chứng từ này | Còn nợ | icon mở; bấm dòng mở trang Bút toán của hoá đơn); thanh toán lương hiện bảng Phiếu lương liên quan (Số phiếu lương | Nhân viên | Kỳ lương | Thực nhận | Đã đối soát với chứng từ này | Trạng thái | icon mở; bấm dòng mở chi tiết Phiếu lương — phiếu và bút toán lương là hai chứng từ khác nhau)\n             + khối Bút toán thanh toán: số bút toán bấm mở được + trạng thái bút toán (hoặc ghi chú chưa có bút toán khi nháp)\n           - Thông tin khác: Loại đối tác | Tiền tệ | Trạng thái chứng từ (chỉ đọc) + Ghi chú (chỉ đọc)\n           - Dòng lỗi đỏ + thông báo thành công ngay dưới header\n           - Dialog xác nhận Hủy chứng từ",
     "processDiagrams": [
-      "sequenceDiagram\n    participant FE as FE (ChungTuThanhToanDetail)\n    participant BE as BE PaymentService\n    FE->>BE: GET /acc/journal-entries?state=posted&moveType=in_invoice|out_invoice (ô chọn hoá đơn còn nợ)\n    FE->>BE: POST /api/payments {invoiceId,amount,journalId,paymentDate} (Lưu nháp)\n    alt Đăng ký một bước\n        FE->>BE: POST /api/payments/register (tạo + post + reconcile)\n    end\n    BE-->>FE: 200 PaymentResponse → mở chi tiết chứng từ vừa tạo\n    FE->>BE: GET /api/payments/{id}\n    BE-->>FE: 200 PaymentDetailResponse (kèm relatedInvoices + journalEntry)\n    opt Chứng từ nháp\n        FE->>BE: POST /api/payments/{id}/post | /cancel\n        BE-->>FE: 200 → tải lại chi tiết\n    end"
+      "sequenceDiagram\n    participant FE as FE (ChungTuThanhToanDetail)\n    participant BE as BE PaymentService\n    FE->>BE: GET /acc/journal-entries?state=posted&moveType=in_invoice|out_invoice (ô chọn hoá đơn còn nợ)\n    FE->>BE: POST /api/payments {invoiceId,amount,journalId,paymentDate} (Lưu nháp; nhiều hoá đơn: {allocations:[{invoiceId,amount}],amount=tổng phân bổ,...})\n    alt Đăng ký một bước\n        FE->>BE: POST /api/payments/register (tạo + post + reconcile từng hoá đơn theo dòng phân bổ nếu là chứng từ gộp)\n    end\n    BE-->>FE: 200 PaymentResponse → mở chi tiết chứng từ vừa tạo\n    FE->>BE: GET /api/payments/{id}\n    BE-->>FE: 200 PaymentDetailResponse (kèm relatedInvoices + journalEntry)\n    opt Chứng từ nháp\n        FE->>BE: POST /api/payments/{id}/post | /cancel\n        BE-->>FE: 200 → tải lại chi tiết\n    end"
     ],
     "api": [
       {
@@ -1051,13 +1087,13 @@ export const DOC_TECH: Record<string, DocTech> = {
       {
         "method": "POST",
         "path": "/api/payments",
-        "params": "{invoiceId,amount,journalId,paymentDate}",
-        "response": "Tạo nháp → chuyển sang /[id]"
+        "params": "{invoiceId,amount,journalId,paymentDate} một hoá đơn, hoặc {allocations:[{invoiceId,amount}],amount,journalId,paymentDate} chứng từ gộp nhiều hoá đơn (từ 2026-12-26)",
+        "response": "Tạo nháp (một hoặc nhiều hoá đơn liên kết) → chuyển sang /[id]"
       },
       {
         "method": "POST",
         "path": "/api/payments/register",
-        "params": "Như create",
+        "params": "Như create (với allocations: đối soát từng hoá đơn theo dòng phân bổ trong cùng transaction)",
         "response": "Tạo + ghi sổ + đối soát một bước → chuyển sang /[id]"
       },
       {
@@ -1095,7 +1131,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       "HorizontalMenu.tsx",
       "ButToanDetail"
     ],
-    "quickCheck": "Kiểm chứng nhanh. Sau restart BE: danh sách hiện chứng từ thật (PBNK1… đã ghi sổ, lọc Chi tiền ra đúng các chứng từ trả nhà cung cấp); mở PBNK1/2026/00001 thấy bảng Hoá đơn liên quan có BILL/2026/08/0001 đã đối soát trọn 363.000.000 và khối Bút toán thanh toán bấm mở được; mở một chứng từ thanh toán lương (memo PAYROLL-…) thấy khối Phiếu lương liên quan thay vì Hoá đơn liên quan, bấm dòng mở đúng chi tiết phiếu của đợt trả (đã kiểm chứng live 2026-12-21); tạo mới từ một hoá đơn còn nợ (chọn hoá đơn → số tiền điền bằng còn nợ) → Đăng ký và ghi sổ → hoá đơn về Đã thanh toán, chứng từ mới hiện đúng số tiền/bút toán; tạo nháp khác → Hủy qua dialog → trạng thái Đã hủy."
+    "quickCheck": "Kiểm chứng nhanh. Sau restart BE: danh sách hiện chứng từ thật (PBNK1… đã ghi sổ, lọc Chi tiền ra đúng các chứng từ trả nhà cung cấp); mở PBNK1/2026/00001 thấy bảng Hoá đơn liên quan có BILL/2026/08/0001 đã đối soát trọn 363.000.000 và khối Bút toán thanh toán bấm mở được; mở một chứng từ thanh toán lương (memo PAYROLL-…) thấy khối Phiếu lương liên quan thay vì Hoá đơn liên quan, bấm dòng mở đúng chi tiết phiếu của đợt trả (đã kiểm chứng live 2026-12-21); tạo mới từ một hoá đơn còn nợ (chọn hoá đơn → số tiền điền bằng còn nợ) → Đăng ký và ghi sổ → hoá đơn về Đã thanh toán, chứng từ mới hiện đúng số tiền/bút toán; tạo nháp khác → Hủy qua dialog → trạng thái Đã hủy. Chứng từ gộp (2026-12-26): tick hai hoá đơn cùng đối tác/cùng chiều → sửa một dòng phân bổ xuống một phần → Đăng ký và ghi sổ → cả hai hoá đơn giảm đúng dòng phân bổ, chứng từ mới có một bút toán thanh toán hai dòng tổng và hiện đủ hai dòng ở bảng Hoá đơn liên quan; tick lẫn đối tác/chiều phải bị chặn ngay trên form."
   },
   "F-22": {
     "screens": [
@@ -1552,7 +1588,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       "/hr/payroll-structures/[id]",
       "/hr/payroll-structures/create"
     ],
-    "wireframe": "Danh sách: header tiêu đề \"Cấu trúc lương\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên cấu trúc lương | Mã | Loại cấu trúc | Quốc gia | Sổ nhật ký lương |\n        Trạng thái (wordmark 1 khối) | thao tác (archive)\n  Phân trang server 20/trang cố định cuối trang\nChi tiết: header [← Quay lại 32px][Tên cấu trúc] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Tabs (OdooTabs bundle chuẩn): Thông tin chung | Quy tắc lương\n  - Thông tin chung: Tên (md=8)* | Mã cấu trúc | Loại cấu trúc* | Sổ nhật ký lương* | Quốc gia |\n    Mẫu phiếu lương (report) | Tên phiếu lương | Trình tự | Kỳ trả lương (chỉ đọc \"Hàng tháng\") |\n    Loại nhân viên áp dụng (chọn nhiều) | Sử dụng chi tiết ngày công | Tính toán YTD |\n    Ẩn lương cơ bản trên PDF | Đang sử dụng | Định nghĩa thuộc tính lương (chỉ đọc, trọn hàng)\n  - Quy tắc lương (chỉ sửa khi đã lưu — đúng readonly=\"not id\" của Odoo): ô chọn quy tắc có sẵn +\n    [Gắn vào cấu trúc] [Thêm quy tắc mới]; bảng thuần chữ (không ô nhập): Tên quy tắc | Mã |\n    Nhóm lương | Trình tự | Đối tác | Tài khoản Nợ | Tài khoản Có | Tag Nợ | Tag Có |\n    (gỡ khỏi cấu trúc); bấm một dòng mở hộp thoại sửa quy tắc thiết kế như trang chi tiết Quy tắc lương\n    (khối chính + tab Chung/Tuỳ chọn đầu vào/Hiển thị/Kế toán), Thêm quy tắc mới mở cùng hộp thoại chế độ tạo mới",
+    "wireframe": "Danh sách: header tiêu đề \"Cấu trúc lương\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên cấu trúc lương | Mã | Loại cấu trúc | Quốc gia | Sổ nhật ký lương |\n        Trạng thái (wordmark 1 khối) | thao tác (archive)\n  Phân trang server 20/trang cố định cuối trang\nChi tiết: header [← Quay lại 32px][Tên cấu trúc] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Tabs (OdooTabs bundle chuẩn): Thông tin chung | Quy tắc lương\n  - Thông tin chung: Tên (md=8)* | Mã cấu trúc | Loại cấu trúc* | Sổ nhật ký lương* | Quốc gia |\n    Mẫu phiếu lương (report) | Tên phiếu lương | Trình tự | Kỳ trả lương (chỉ đọc \"Hàng tháng\") |\n    Loại nhân viên áp dụng (chọn nhiều) | Sử dụng chi tiết ngày công | Tính toán YTD |\n    Ẩn lương cơ bản trên PDF | Đang sử dụng | Định nghĩa thuộc tính lương (chỉ đọc, trọn hàng)\n  - Quy tắc lương (chỉ sửa khi đã lưu — đúng readonly=\"not id\" của Odoo): ô chọn quy tắc có sẵn +\n    [Gắn vào cấu trúc] [Thêm quy tắc mới]; bảng thuần chữ (không ô nhập) định dạng như trang Quy tắc lương\n    (QuyTacLuongList — STT đầu bảng khoá chọn cột, font ô system-sans 0.85rem màu đậm nhất, nút gỡ cao 21px):\n    STT | Tên quy tắc lương | Mã | Nhóm lương | Trình tự | Đối tác | Tài khoản Nợ | Tài khoản Có | Tag Nợ | Tag Có |\n    (gỡ khỏi cấu trúc); bấm một dòng mở hộp thoại sửa quy tắc thiết kế như trang chi tiết Quy tắc lương\n    (khối chính + tab Chung/Tuỳ chọn đầu vào/Hiển thị/Kế toán), Thêm quy tắc mới mở cùng hộp thoại chế độ tạo mới",
     "processDiagrams": [
       "sequenceDiagram\n    participant FE as FE (CauTrucLuongList/Detail)\n    participant BE as BE\n    FE->>BE: GET /api/config/payroll-structures?q=&active=&limit=20&offset=\n    BE-->>FE: Envelope {data:{items,total}} (cột snake_case)\n    FE->>BE: GET /api/config/payroll-structures/{id} + GET .../{id}/rules (mở chi tiết)\n    FE->>BE: GET /api/config/{payroll-structure-types,journals,countries,reports,employee-types,salary-rules,...}\n    FE->>BE: POST|PUT /api/config/payroll-structures (kèm ruleIds/employeeTypeIds/rules[])\n    FE->>BE: POST /api/config/payroll-structures/{id}/archive (khi xoá)\n    FE->>FE: invalidate cache → tải lại trang hiện tại"
     ],
@@ -1936,5 +1972,84 @@ export const DOC_TECH: Record<string, DocTech> = {
       "userHistory.ts"
     ],
     "quickCheck": "Kiểm chứng nhanh. BE TestRunServiceTest 6/6 xanh (danh mục tra từ harness giả + chạy node thật: bước đạt cổng, bước exit 1, khóa lạ bị chối, chặn run trùng, core đạt). Đã kiểm chứng live trên bản BE tạm cổng 18081 (đã tắt): danh mục đủ 62 bước đúng thứ tự; bước N41 quotation_sent chạy thật qua endpoint SUCCESS ~50 giây; POST core khởi động RUNNING và POST bước thứ hai bị chối 400 đúng cơ chế một-run; khóa lạ bị chối 400. FE ESLint sạch file mới/sửa; tsc 0 lỗi mới; /en/demo/chaykiemthu HTTP 200. Cần restart JVM BE chính rồi thử vòng đời trên trình duyệt (chạy một bước nhẹ như N41 → thấy Thành công; chạy lại khi đang chạy phải bị khóa/chối)."
+  },
+  "F-37": {
+    "screens": [
+      "/demo/internal-transfers",
+      "/demo/internal-transfers/[id]"
+    ],
+    "wireframe": "Danh sách: header tiêu đề \"Chuyển kho nội bộ\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Kiểm tra giữ chỗ tất cả (icon thùng hàng 32px)][+ Tạo phiếu chuyển 32px] [Tìm theo số phiếu hoặc luồng kho...] [Trạng thái▾][từ ngày dự kiến–đến ngày]\n  Bảng: STT | Số phiếu | Luồng kho (Kho nguồn → Kho đích) | Ngày dự kiến | Ngày hoàn thành | Nguồn gốc | Trạng thái (wordmark 1 khối) | cột chọn-cột 48px\n  Hộp Tạo phiếu chuyển kho nội bộ: Kho nguồn* | Kho đích* | (cảnh báo vàng khi dưới 2 kho nội bộ) Ngày dự kiến tuỳ chọn | dòng lặp: Sản phẩm* | Số lượng* | Diễn giải | Xoá dòng + Thêm dòng; nút Huỷ/Tạo phiếu\nChi tiết: [← 32px] Số phiếu WH/INT/… .......... cột phải canh phải: wordmark 5 đoạn trên (Nháp→Chờ xử lý→Sẵn sàng→Hoàn thành→Đã hủy), hàng nút hành động dưới (Xác nhận/Kiểm tra giữ chỗ/Huỷ phiếu — KHÔNG có Trả hàng)\ntabs: Chứng từ | Thông tin khác\n- Chứng từ: ô đầu \"Kho nguồn → Kho đích\" thay đối tác; Nguồn gốc luôn \"—\" (không nút mở đơn); Kho nguồn/Kho đích/Ngày dự kiến/Ngày hoàn thành + Phiếu gốc (backorder) khi có; bảng dòng (Sản phẩm [chip Lot/Serial] | Mô tả | Số lượng yêu cầu | Giữ chỗ (tô cam khi thiếu) | Đã thực hiện (sửa khi phiếu mở, mặc định bằng đã giữ) | Đơn vị | Lot/Serial (đã điền sẵn phần đã giữ) | Trạng thái dòng) + alert info lot đã giữ + cảnh báo Không có hàng (giữ x/y) + ghi chú backorder dưới bảng\n- Thông tin khác: Loại phiếu/Trạng thái/đặc tính phiếu (thường/backorder)/ngày (chỉ đọc)\n- Dòng lỗi đỏ + thông báo thành công ngay dưới header; dialog Xác nhận phiếu (công tắc tạo backorder khi một phần) / Hủy phiếu",
+    "processDiagrams": [
+      "sequenceDiagram\n    participant FE as FE (PhieuKhoList/Detail kind=internal)\n    participant BE as BE StockPickingService\n    FE->>BE: GET /api/config/stock-locations?limit=500 (lọc usage=internal cho hộp tạo)\n    FE->>BE: POST /acc/stock-pickings/internal-transfers {sourceLocationId,destinationLocationId,scheduledDate?,lines[]}\n    BE->>BE: ensureInternalPickingType + nextInternalPicking (WH/INT/…) + reservePicking tại kho nguồn\n    BE-->>FE: DTO phiếu mới → mở thẳng /demo/internal-transfers/{id}\n    FE->>BE: GET /acc/stock-pickings/{id} (moves kèm reservedQty + reservedLots)\n    FE->>BE: POST /acc/stock-pickings/{id}/reserve (Kiểm tra giữ chỗ) | POST /acc/stock-pickings/reserve-open (nút tất cả ở danh sách)\n    FE->>BE: POST /acc/stock-pickings/{id}/validate {createBackorder, lines[{moveId,quantity,lotLines[]}]}\n    BE->>BE: processMove trừ nguồn/cộng đích đúng vị trí kho (không bút toán định giá) + backorder nếu một phần + reserveOpenPickings\n    BE-->>FE: 200 {state:DONE, backorderCreated?, backorderName?} → tải lại chi tiết\n    FE->>BE: POST /acc/stock-pickings/{id}/cancel (phiếu còn mở; nhả giữ chỗ) — không có /return cho internal"
+    ,
+      "stateDiagram-v2\n    [*] --> Chờ xử lý / Sẵn sàng: Tạo phiếu (giữ chỗ ngay tại kho nguồn)\n    Chờ xử lý / Sẵn sàng --> Hoàn thành: Xác nhận phiếu (trừ nguồn, cộng đích; một phần kèm backorder)\n    Chờ xử lý / Sẵn sàng --> Đã hủy: Hủy phiếu (nhả giữ chỗ)\n    Hoàn thành --> [*]: Chỉ xem — đảo chiều bằng phiếu chuyển ngược chiều mới (không Trả hàng)"
+    ],
+    "api": [
+      {
+        "method": "GET",
+        "path": "/acc/stock-pickings/search",
+        "params": "pickingType=internal,q,state,dateFrom,dateTo,sortBy=id,sortDir=desc,limit=20,offset",
+        "response": "Envelope {data:PageResponse{items,totalCount}} cho sườn phân trang server; header chứa sourceLocationName/destinationLocationName hiện cột Luồng kho. q chỉ khớp số phiếu/tên đối tác phía BE (internal không đối tác — tìm theo WH/INT…)"
+      },
+      {
+        "method": "GET",
+        "path": "/acc/stock-pickings/{id}",
+        "params": "—",
+        "response": "DTO header + moves[] (+ tracking, reservedQty + reservedLots số đã giữ bền từ stock_move_line theo từng lot ở kho nguồn) nạp bảng dòng; moves thiếu = BE cũ → gợi ý restart"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/internal-transfers",
+        "params": "{sourceLocationId,destinationLocationId,scheduledDate?,lines:[{productId,quantity,description?}]} — hai kho phải khác nhau và đều usage=internal (BE chặn cả hai + chặn trùng kho); không đối tác, không đơn gốc; tạo xong giữ chỗ ngay tại kho nguồn",
+        "response": "Envelope {success,data:StockPickingResponse} phiếu vừa tạo (FE lấy data.id mở thẳng chi tiết); số WH/INT/… qua nextInternalPicking (fallback sequence stock.picking chung nếu chưa có sequence WH/INT)"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/{id}/validate",
+        "params": "{createBackorder, lines:[{moveId,quantity,lotLines:[{lotName,quantity}]}]}",
+        "response": "{pickingName,state,backorderCreated,backorderId,backorderName} → tải lại chi tiết; BE trừ tồn nguồn/cộng tồn đích đúng vị trí kho, không sinh bút toán định giá, không đổi đã giao/đã nhận của đơn nào; cuối validate tự giữ tiếp cho phiếu mở từ kho đích"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/{id}/cancel",
+        "params": "Không body",
+        "response": "DTO đã hủy → tải lại chi tiết; BE nhả đúng phần giữ chỗ của phiếu internal rồi giữ tiếp cho phiếu mở khác"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/{id}/reserve",
+        "params": "Không body",
+        "response": "Chi tiết phiếu vừa giữ thêm từ tồn tự do tại đúng kho nguồn và tính lại trạng thái (nút Kiểm tra giữ chỗ); phiếu DONE/đã hủy bị chặn"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/reserve-open",
+        "params": "Không body — nút Kiểm tra giữ chỗ tất cả phiếu mở ở danh sách Giao hàng/Chuyển kho nội bộ",
+        "response": "data = số phiếu mở đã xử lý (thứ tự cũ nhất trước)"
+      },
+      {
+        "method": "POST",
+        "path": "/acc/stock-pickings/{id}/return",
+        "params": "Không dùng cho internal",
+        "response": "BE từ chối phiếu internal (chỉ incoming/outgoing được trả) — đảo chuyển kho bằng phiếu chuyển mới ngược chiều; endpoint manual POST /acc/stock-pickings/manual cũng từ chối type=internal, hướng dùng internal-transfers"
+      },
+      {
+        "method": "GET",
+        "path": "/api/config/{stock-locations,products}",
+        "params": "limit=500",
+        "response": "Envelope {data:{items}} — kho (FE lọc usage=internal, usage trống lọt FE nhưng BE chặn) và sản phẩm cho hộp tạo phiếu; tạo kho mới qua POST /api/config/stock-locations phía quản trị BE (không màn hình FE ở F-37)"
+      }
+    ],
+    "files": [
+      "src/views/demo/phieukho/PhieuKhoList.tsx",
+      "PhieuKhoDetail.tsx",
+      "pickingTypes.ts",
+      "src/app/[lang]/(dashboard)/(private)/demo/internal-transfers/page.tsx",
+      "[id]/page.tsx",
+      "VerticalMenu.tsx",
+      "HorizontalMenu.tsx",
+      "userHistory.ts"
+    ],
+    "quickCheck": "Kiểm chứng nhanh. BE StockPickingServiceTest: createInternalTransfer_createsDraftInternalPickingWithMoves + validateWithResult_internalTransferMovesStockWithoutValuationEntry (nguồn 5→3, đích 1→3, không gọi postDelivery/postReceipt) + chặn internal ở /manual (bộ 55/55 tại lượt smoke 2026-12-27); smoke live tmp-run/smoke_internal_transfer_20261227.py PASS: WH/INT/00005 Stock→N12 giữ 2/2 rồi validate Stock 0/N12 2, phiếu ngược WH/INT/00006 chuyển lại đủ (dữ liệu tạm đã dọn). Thử tay: hộp tạo <2 kho hiện cảnh báo vàng, chọn trùng nguồn/đích bị chặn; cần 5/kho4 tự do giữ 4/5 + cảnh báo Không có hàng, xác nhận một phần + backorder; DONE không có nút Trả hàng; hàng ở N12 không giữ được cho phiếu giao từ Stock tới khi chuyển về Stock."
   }
 }

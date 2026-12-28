@@ -42,6 +42,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -68,6 +69,7 @@ type PurchaseOrderLineType = {
   taxNames?: string[] | null
   qtyReceived?: number | string | null
   qtyInvoiced?: number | string | null
+  qtyToInvoice?: number | string | null
   state?: string | null
   analyticDistribution?: string | null
 }
@@ -77,6 +79,7 @@ type PurchaseOrderLineType = {
 type PurchaseRelatedBillType = {
   id: number
   name?: string | null
+  moveType?: string | null
   state?: string | null
   paymentState?: string | null
   invoiceDate?: string | null
@@ -92,6 +95,20 @@ type PurchaseRelatedPickingType = {
   pickingType?: string | null
   scheduledDate?: string | null
   doneDate?: string | null
+
+  // VI: Tóm tắt move của phiếu (BE mới trả từ 2026-12-27, mirror phía bán) — cổng xoá dòng dùng để
+  //     biết dòng nào còn phiếu mở mang lượng thực nhập; BE cũ thiếu trường thì cổng này tự tắt.
+  // EN: Per-move summary (newer BE from 2026-12-27, sales mirror) — the line-removal gate uses it to
+  //     know which line still has an open picking carrying actual quantities; absent on older BE,
+  //     this check disables itself.
+  moves?: Array<{
+    id: number
+    productId?: number | null
+    purchaseLineId?: number | null
+    demandQty?: number | string | null
+    doneQty?: number | string | null
+    state?: string | null
+  }> | null
 }
 
 // VI: Chi tiết yêu cầu báo giá/đơn mua (GET /acc/purchase-orders/{id}) — header + toàn bộ dòng hàng
@@ -126,6 +143,13 @@ type PurchaseOrderDetailType = {
 //     in edit mode the Subtotal column is only a quantity × price preview.
 type EditableLineType = {
   key: string
+
+  // VI: Id dòng đã lưu trên BE (null với dòng mới thêm) — gửi lại khi Lưu để BE khớp đúng thực thể dòng
+  //     khi đơn đã xác nhận đưa về yêu cầu báo giá (khớp theo vị trí từng lệch thứ tự gây lỗi đổi sản phẩm giả).
+  // EN: Saved BE line id (null for newly added lines) — sent back on save so the BE matches the exact line
+  //     entity when a confirmed order is reset to RFQ (position matching once mismatched row order and
+  //     raised a false product-change error).
+  id: number | null
   productId: string
   productName: string
   name: string
@@ -176,13 +200,6 @@ function purchaseOrderStateStepIndex(state?: string | null): number {
 
 // VI: Nhãn 5 đoạn wordmark theo tiếng Việt của trang (Odoo dịch draft thành "RFQ" — giữ nguyên khác biệt này).
 // EN: The 5 wordmark segment labels in this page's Vietnamese (Odoo translates draft as "RFQ" — kept as-is).
-const PURCHASE_ORDER_STATUS_STEPS = [
-  { key: 'draft', label: 'RFQ' },
-  { key: 'sent', label: 'Đã gửi' },
-  { key: 'to approve', label: 'Cần phê duyệt' },
-  { key: 'purchase', label: 'Đã xác nhận' },
-  { key: 'cancel', label: 'Đã hủy' }
-]
 
 // VI: Wordmark trạng thái đơn mua theo mẫu phiếu lương/bút toán: các đoạn mũi tên khít nhau, đoạn hiện tại nền
 //     primary pha loãng đậm nhất + chữ primary đậm 600, đoạn đã qua nhạt hơn, đoạn sắp tới mờ nhất — bo góc
@@ -191,6 +208,16 @@ const PURCHASE_ORDER_STATUS_STEPS = [
 //     strongest light primary tint + primary 600 text, past paler, upcoming most muted — 2px outer corners via
 //     clip-path, Odoo 0.85rem in-segment font (the header keeps the established wordmark size).
 const PurchaseOrderStatusBar = ({ state }: { state?: string | null }) => {
+  const t = useUiText()
+
+  const steps = [
+    { key: 'draft', label: 'RFQ' },
+    { key: 'sent', label: t.sent },
+    { key: 'to approve', label: t.toApprove },
+    { key: 'purchase', label: t.confirmed },
+    { key: 'cancel', label: t.cancelled }
+  ]
+
   const theme = useTheme()
   const activeIndex = purchaseOrderStateStepIndex(state)
   const isLight = theme.palette.mode === 'light'
@@ -206,11 +233,11 @@ const PurchaseOrderStatusBar = ({ state }: { state?: string | null }) => {
   ]
 
   return (
-    <Box sx={{ display: 'flex', userSelect: 'none' }} role='status' aria-label='Trạng thái yêu cầu báo giá'>
-      {PURCHASE_ORDER_STATUS_STEPS.map((step, index) => {
+    <Box sx={{ display: 'flex', userSelect: 'none' }} role='status' aria-label={t.rfqStatusAria}>
+      {steps.map((step, index) => {
         const isActive = index === activeIndex
         const isPast = activeIndex >= 0 && index < activeIndex
-        const clipPath = index === 0 ? clipPaths[0] : index === PURCHASE_ORDER_STATUS_STEPS.length - 1 ? clipPaths[2] : clipPaths[1]
+        const clipPath = index === 0 ? clipPaths[0] : index === steps.length - 1 ? clipPaths[2] : clipPaths[1]
 
         return (
           <Box
@@ -363,6 +390,7 @@ const nextEditableLineKey = () => `line-${++editableLineSeq}`
 
 const makeEmptyLine = (): EditableLineType => ({
   key: nextEditableLineKey(),
+  id: null,
   productId: '',
   productName: '',
   name: '',
@@ -415,6 +443,7 @@ const ReadOnlyField = ({ label, value }: { label: string; value?: ReactNode }) =
 //     the header grid (vendor, order date, currency) and the inline-editable lines table while draft/sent;
 //     the Other Information tab is read-only. Create saves via POST then moves to the new draft's detail page.
 const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -440,6 +469,288 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   const [acting, setActing] = useState<boolean>(false)
   const [saveError, setSaveError] = useState<string>('')
   const [success, setSuccess] = useState<string>('')
+
+  // VI: Tổng lượng theo sản phẩm của cả gia đình đơn mua gắn kèm hoá đơn mua (đơn này + đơn bổ sung qua
+  //     cùng hoá đơn mua) để ô “Đã lập hoá đơn” hiện đúng lượng hoá đơn mua hiện tại trên mọi đơn trong gia
+  //     đình (2026-12-24 theo góp ý người dùng — vd hoá đơn mua tăng 26 trên đơn gốc đặt 25 + đơn bổ sung
+  //     đặt 1: cả hai đơn cùng hiện 26, không phải phần riêng 25/1; hết tô cam khi tổng đặt của gia đình đã
+  //     bằng tổng đã lập hoá đơn). Tải thầm lặng theo đồ thị liên kết BE đã resolve (hoá đơn mua ↔ đơn mua
+  //     liên quan hai chiều), không hiện banner/mô tả/nút nào; tải lỗi/không có hoá đơn mua liên quan thì
+  //     để trống để ô rơi về số liệu riêng của dòng như cũ.
+  // EN: Per-product totals over the whole purchase-order family sharing the vendor bill (this order +
+  //     supplementary orders) so the Invoiced cell shows the current bill quantity on every family order
+  //     (2026-12-24 per user feedback — e.g. bill raised to 26 over an origin ordered 25 + supplementary
+  //     ordered 1: both orders show 26, not their own 25/1 portions; the warning colour clears once the
+  //     family ordered total matches the invoiced total). Loaded silently over the BE-resolved bill ↔
+  //     related-order graph; no banner/description/button — load failures or no related bill leave the
+  //     maps empty so the cell falls back to the line's own figures.
+  // VI: Đính chính 2026-12-25 theo góp ý người dùng (mirror phía bán): tổng hợp CÓ DẤU của toàn bộ bill
+  //     liên quan đơn — breakdown lưu contribution CÓ DẤU của TỪNG bill theo sản phẩm để ô hiện phép cộng
+  //     chi tiết theo từng chứng từ (vd “25 + 1 = 26” / “47 + (-1) = 46”) thay vì gom theo loại BILL/RBILL;
+  //     chứng từ đã huỷ không tính. z = tổng các contribution quyết định màu cam của ô và nút Tạo hoá đơn
+  //     mua khi gia đình đã tải. Cờ familyLoaded cho phép coi sản phẩm chưa xuất hiện trên chứng từ nào là 0
+  //     thay vì số lưu cũ có thể đã lệch.
+  // EN: Corrected 2026-12-25 per user request (sales mirror): SIGNED total over all bills related to the
+  //     order — the breakdown stores each bill's SIGNED contribution per product so the cell shows the
+  //     detailed per-document addition (e.g. “25 + 1 = 26” / “47 + (-1) = 46”) instead of BILL/RBILL
+  //     by-type grouping; cancelled documents never count. z = sum of contributions drives both the cell's
+  //     warning colour and the Create-Bill button once the family is loaded. familyLoaded lets a product
+  //     absent from every document read as 0 instead of a possibly stale stored figure.
+  const [familyInvoiceBreakdownByProduct, setFamilyInvoiceBreakdownByProduct] = useState<
+    Record<number, Array<{ invoiceId: number; quantity: number }>>
+  >({})
+
+  const [familyOrderedQtyByProduct, setFamilyOrderedQtyByProduct] = useState<Record<number, number>>({})
+  const [familyLoaded, setFamilyLoaded] = useState<boolean>(false)
+
+  const relatedBillIdsKey = (record?.vendorBills ?? []).map(bill => bill.id).join(',')
+
+  // VI: Chữ ký lượng trên các dòng đã lưu của đơn này — đổi khi Lưu lượng mới (áp record từ BE) để effect
+  //     tải lại tổng số đặt gia đình thay vì giữ tổng cũ tới khi tải cứng trang (typing chưa lưu không đổi
+  //     record nên không tải lại thừa).
+  // EN: Signature of the saved line quantities of this order — changes when a new quantity is saved
+  //     (record applied from the BE) so the effect reloads the family ordered total instead of keeping
+  //     the stale one until a hard reload (unsaved typing does not touch record, so no extra reloads).
+  const recordLinesKey = (record?.lines ?? []).map(line => `${line.productId ?? ''}:${line.quantity ?? ''}`).join('|')
+
+  useEffect(() => {
+    const related = record?.vendorBills ?? []
+
+    if (!record || related.length === 0) {
+      setFamilyInvoiceBreakdownByProduct({})
+      setFamilyOrderedQtyByProduct({})
+      setFamilyLoaded(false)
+
+      return
+    }
+
+    let cancelled = false
+
+    void (async () => {
+      try {
+        const breakdownByProduct: Record<number, Array<{ invoiceId: number; quantity: number }>> = {}
+        const orderedByProduct: Record<number, number> = {}
+        const moveTypeByBillId: Record<number, string> = {}
+
+        for (const relBill of related) {
+          if (relBill.moveType) {
+            moveTypeByBillId[relBill.id] = relBill.moveType
+          }
+        }
+
+        for (const orderLine of record.lines ?? []) {
+          if (orderLine.productId != null) {
+            orderedByProduct[orderLine.productId] =
+              (orderedByProduct[orderLine.productId] ?? 0) + (Number(orderLine.quantity) || 0)
+          }
+        }
+
+        const billQueue = related.map(bill => bill.id)
+        const pendingOrders: number[] = []
+        const seenBills = new Set<number>()
+        const seenOrders = new Set<number>(record.id != null ? [record.id] : [])
+
+        while (billQueue.length > 0 || pendingOrders.length > 0) {
+          while (billQueue.length > 0) {
+            const billId = billQueue.shift() as number
+
+            if (seenBills.has(billId)) continue
+            seenBills.add(billId)
+
+            const res = await fetch(`${erpUrl}/acc/journal-entries/${billId}`, { method: 'GET' })
+            const json = await res.json().catch(() => null)
+
+            if (cancelled) return
+            if (!res.ok || json?.success === false) continue
+
+            // VI: Chỉ cộng dòng hàng hoá thật (displayType 'product') — dòng thuế/định giá trên cùng hoá đơn
+            //     mua cũng có thể mang productId + số lượng nhưng không phải lượng hàng. Cộng CÓ DẤU theo loại
+            //     chứng từ (2026-12-25): BILL cộng lượng như lưu, RBILL phủ định lượng ĐÃ LƯU (dòng âm sẵn
+            //     trong chứng từ hoàn ròng hỗn hợp lật thành dương đúng chiều cân bằng — đính chính dấu
+            //     2026-12-25 mirror ca S00001); đã huỷ không tính.
+            // EN: Count only true product lines (displayType 'product') — tax/valuation lines on the same bill
+            //     may also carry productId + quantity but are not goods quantities. Sum SIGNED by document type
+            //     (2026-12-25): BILL adds quantities as stored, RBILL negates the STORED quantity (already-signed
+            //     lines of a mixed net refund flip to the balancing direction — sign correction 2026-12-25 mirrors S00001); cancelled excluded.
+            const docMoveType = String(json?.data?.moveType ?? moveTypeByBillId[billId] ?? '').toLowerCase()
+            const docIsRefund = docMoveType.includes('refund')
+            const docIsCancelled = String(json?.data?.state ?? '').toLowerCase() === 'cancel'
+
+            if (!docIsCancelled) {
+              // VI: Contribution của CHỨNG TỪ NÀY theo từng sản phẩm (cộng có dấu các dòng hàng hoá của
+              //     chính bill: BILL cộng lượng như lưu kể cả dòng âm trong bill hỗn hợp, RBILL phủ định
+              //     lượng đã lưu từng dòng — dòng −1 đã lưu đóng góp (+1)) — breakdown cuối lưu danh sách
+              //     contribution theo bill để ô hiện phép cộng chi tiết và net z = tổng các contribution.
+              // EN: THIS document's contribution per product (signed sum of its own product lines: BILL adds
+              //     quantities as stored incl. negative lines of mixed bills, RBILL negates each stored
+              //     line quantity — a stored −1 contributes (+1)) — the final breakdown keeps per-document
+              //     contributions so the cell shows the detailed addition and net z = sum of contributions.
+              const contributionByProduct: Record<number, number> = {}
+
+              for (const billLine of (json?.data?.lines ?? []) as Array<{
+                displayType?: string | null
+                productId?: number | null
+                quantity?: number | string | null
+              }>) {
+                if (billLine.productId != null && (billLine.displayType ?? '').toLowerCase() === 'product') {
+                  const signedQty = docIsRefund
+                    ? -(Number(billLine.quantity) || 0)
+                    : Number(billLine.quantity) || 0
+
+                  contributionByProduct[billLine.productId] =
+                    (contributionByProduct[billLine.productId] ?? 0) + signedQty
+                }
+              }
+
+              for (const [productIdKey, quantity] of Object.entries(contributionByProduct)) {
+                if (Math.abs(quantity) <= 0.000001) continue
+                const productId = Number(productIdKey)
+                const contributions = breakdownByProduct[productId] ?? []
+
+                contributions.push({ invoiceId: billId, quantity })
+                breakdownByProduct[productId] = contributions
+              }
+            }
+
+            // VI: RBILL tường minh qua relatedRefunds của bill gốc + bill gốc của chính refund — enqueue để
+            //     lưới có dấu đủ cả hai phía kể cả trước khi BE liệt kê refund trong vendorBills.
+            // EN: Explicit RBILLs via the original bill's relatedRefunds and a refund's own reversedEntry —
+            //     enqueued so the signed net covers both sides even before the BE lists refunds in vendorBills.
+            for (const relRefund of (json?.data?.relatedRefunds ?? []) as Array<{ id?: number | null }>) {
+              if (relRefund.id != null && !seenBills.has(relRefund.id)) {
+                billQueue.push(relRefund.id)
+              }
+            }
+
+            const reversedEntryId = Number((json?.data?.reversedEntry as { id?: number | null } | null)?.id)
+
+            if (Number.isFinite(reversedEntryId) && reversedEntryId > 0 && !seenBills.has(reversedEntryId)) {
+              billQueue.push(reversedEntryId)
+            }
+
+            for (const rel of (json?.data?.relatedPurchaseOrders ?? []) as Array<{
+              orderId?: number | string | null
+            }>) {
+              const oid = rel.orderId != null ? Number(rel.orderId) : NaN
+
+              if (!Number.isNaN(oid) && !seenOrders.has(oid)) {
+                seenOrders.add(oid)
+                pendingOrders.push(oid)
+              }
+            }
+          }
+
+          while (pendingOrders.length > 0) {
+            const oid = pendingOrders.shift() as number
+            const res = await fetch(`${erpUrl}/acc/purchase-orders/${oid}`, { method: 'GET' })
+            const json = await res.json().catch(() => null)
+
+            if (cancelled) return
+            if (!res.ok || json?.success === false) continue
+
+            for (const orderLine of (json?.data?.lines ?? []) as Array<{
+              productId?: number | null
+              quantity?: number | string | null
+            }>) {
+              if (orderLine.productId != null) {
+                orderedByProduct[orderLine.productId] =
+                  (orderedByProduct[orderLine.productId] ?? 0) + (Number(orderLine.quantity) || 0)
+              }
+            }
+
+            for (const bill of (json?.data?.vendorBills ?? []) as Array<{
+              id?: number | null
+              moveType?: string | null
+            }>) {
+              if (bill.id != null) {
+                if (bill.moveType) {
+                  moveTypeByBillId[bill.id] = bill.moveType
+                }
+
+                if (!seenBills.has(bill.id)) {
+                  billQueue.push(bill.id)
+                }
+              }
+            }
+          }
+        }
+
+        if (!cancelled && seenBills.size > 0) {
+          setFamilyInvoiceBreakdownByProduct(breakdownByProduct)
+          setFamilyOrderedQtyByProduct(orderedByProduct)
+          setFamilyLoaded(true)
+        }
+      } catch {
+        // VI: Lỗi tải gia đình — giữ map trống để ô “Đã lập hoá đơn” dùng số liệu riêng của dòng như cũ.
+        // EN: Family load failure — keep the maps empty so the Invoiced cell uses the line's own figures.
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [erpUrl, record?.id, relatedBillIdsKey, recordLinesKey])
+
+  // VI: Trạng thái ô “Đã lập hoá đơn” của một dòng đang sửa: ưu tiên tổng gia đình (tổng đã lập hoá đơn
+  //     mua hiện tại của hoá đơn mua gắn kèm theo sản phẩm — hiện như nhau trên đơn gốc lẫn đơn bổ sung; tô
+  //     cam khi tổng đó LỆCH tổng số đặt của gia đình ở CẢ hai chiều — hoá đơn mua vượt đặt hoặc đặt lớn
+  //     hơn hoá đơn đều cam, khớp nhau thì màu thường; sửa 2026-12-25 theo góp ý người dùng, trước đây chỉ
+  //     cam chiều vượt đặt). Chưa tải được gia đình thì rơi về số liệu riêng của dòng (cam khi lượng đã lập
+  //     hoá đơn của dòng lệch số lượng đặt của dòng).
+  // EN: Invoiced-cell state for an editable line: prefer the family totals (current invoiced total of the
+  //     attached bills per product — shown identically on origin and supplementary orders; warning colour
+  //     whenever it DIFFERS from the family ordered total in EITHER direction — bill beyond ordered or
+  //     ordered beyond bill both render orange, matching totals render plain; corrected 2026-12-25 per
+  //     user request, previously only the beyond-ordered direction warned). Without loaded family data,
+  //     fall back to the line's own figures (warning colour when invoiced differs from ordered).
+  const invoicedCellState = (line: EditableLineType) => {
+    const productId = Number(line.productId)
+
+    if (familyLoaded && Number.isFinite(productId) && productId > 0) {
+      // VI: Contribution theo từng bill sắp theo mã bill tăng dần (thứ tự phát sinh chứng từ); z là tổng
+      //     các contribution — cùng một z này quyết định màu cam ở đây và cổng nút Tạo hoá đơn mua.
+      // EN: Per-document contributions sorted by bill id ascending (document creation order); z is their
+      //     sum — this same z drives both the warning colour here and the Create-Bill button gate.
+      const contributions = [...(familyInvoiceBreakdownByProduct[productId] ?? [])].sort(
+        (a, b) => a.invoiceId - b.invoiceId
+      )
+
+      const net = contributions.reduce((sum, contribution) => sum + contribution.quantity, 0)
+      const familyOrdered = familyOrderedQtyByProduct[productId] ?? 0
+
+      const formatContribution = (quantity: number) =>
+        quantity < -0.000001 ? `(${formatMoney(quantity)})` : formatMoney(quantity)
+
+      // VI: Hiện phép cộng chi tiết theo từng bill “25 + 1 = 26” / “47 + (-1) = 46” (2026-12-25 theo góp ý
+      //     người dùng, mirror phía bán) — contribution âm đóng ngoặc; chỉ một bill thì hiện thẳng lượng
+      //     của bill đó, không có bill nào thì hiện 0.
+      // EN: Rendered as the per-document addition “25 + 1 = 26” / “47 + (-1) = 46” (2026-12-25 per user
+      //     request, sales mirror) — negative contributions parenthesised; a single bill shows its own
+      //     quantity plainly, and no bills show 0.
+      const display =
+        contributions.length > 1
+          ? `${contributions.map(contribution => formatContribution(contribution.quantity)).join(' + ')} = ${formatMoney(net)}`
+          : formatMoney(net)
+
+      return {
+        qty: net,
+        display,
+        warning: Math.abs(net - familyOrdered) > 0.000001,
+        title:
+          'Đã lập hoá đơn mua (cộng theo từng bill liên quan) lệch tổng số đặt trên các đơn gắn kèm — kiểm tra hoá đơn mua liên quan'
+      }
+    }
+
+    const qty = Number(line.qtyInvoiced)
+
+    return {
+      qty,
+      display: formatMoney(qty),
+      warning: Math.abs(qty - Number(line.quantity)) > 0.000001,
+      title: 'Số lượng đã lập hoá đơn mua lệch số lượng đặt của dòng — kiểm tra hoá đơn mua liên quan'
+    }
+  }
 
   const [partnerId, setPartnerId] = useState<string>('')
   const [dateOrder, setDateOrder] = useState<string>(todayInputValue())
@@ -524,6 +835,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     setLines(
       (data.lines ?? []).map(line => ({
         key: nextEditableLineKey(),
+        id: line.id ?? null,
         productId: line.productId != null ? String(line.productId) : '',
         productName: line.productName ?? '',
         name: line.name ?? '',
@@ -581,7 +893,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         applyRecord(json.data as PurchaseOrderDetailType)
       } catch (exception) {
         if (!cancelled) {
-          setSaveError(exception instanceof Error ? exception.message : 'Không tải được yêu cầu báo giá')
+          setSaveError(exception instanceof Error ? exception.message: t.rfqLoadFailed)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -606,7 +918,87 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     setLines(prev => [...prev, makeEmptyLine()])
   }
 
+  // VI: Mirror phía bán (2026-12-26): dòng còn lịch sử THẬT hay không — hoá đơn theo lưới gia đình đã
+  //     tải, nhập theo việc đơn còn phiếu DONE nào không; số lưu cũ không còn chặn xoá dòng đã sạch
+  //     hoá đơn/phiếu liên kết.
+  // EN: Sales mirror (2026-12-26): whether a line still has ACTUAL history — invoices via the loaded
+  //     family net, receipts via whether any DONE picking remains; stale stored counters no longer
+  //     block removing a line whose documents are all gone.
+  // VI: Mirror phía bán (2026-12-27): dòng còn phiếu mở mang lượng thực nhập chưa xác nhận
+  //     (doneQty > 0) không xoá hẳn được — nút xoá đặt lượng về 0 như dòng có lịch sử, BE cũng chặn
+  //     ở update. Phiếu mở chỉ giữ chỗ (doneQty = 0) không chặn: BE huỷ luôn move khi xoá dòng.
+  // EN: Sales mirror (2026-12-27): a line whose open picking carries actual entered quantities
+  //     (doneQty > 0) cannot be removed outright — the delete action zeroes it like a history line,
+  //     and the BE rejects it in update too. Reservation-only open pickings do not block.
+  const lineHasDirtyOpenPicking = (line: EditableLineType) => {
+    if (line.id == null || !record?.receipts) {
+      return false
+    }
+
+    return record.receipts.some(picking => {
+      const pickingState = String(picking.state ?? '').toUpperCase()
+
+      if (pickingState === 'DONE' || pickingState === 'CANCEL') {
+        return false
+      }
+
+      return (picking.moves ?? []).some(
+        move => Number(move.purchaseLineId) === Number(line.id) && Number(move.doneQty) > 0
+      )
+    })
+  }
+
+  const lineHasActualHistory = (line: EditableLineType) => {
+    if (line.id == null) {
+      return false
+    }
+
+    if (lineHasDirtyOpenPicking(line)) {
+      return true
+    }
+
+    const anyDonePicking =
+      record?.receipts == null
+        ? null
+        : record.receipts.some(picking => String(picking.state ?? '').toUpperCase() === 'DONE')
+
+    if (Number(line.qtyReceived) > 0 && anyDonePicking !== false) {
+      return true
+    }
+
+    const productId = Number(line.productId)
+
+    if (familyLoaded && Number.isFinite(productId) && productId > 0) {
+      const net = (familyInvoiceBreakdownByProduct[productId] ?? []).reduce(
+        (sum, contribution) => sum + contribution.quantity,
+        0
+      )
+
+      return Math.abs(net) > 0.000001
+    }
+
+    if (record && Array.isArray(record.vendorBills) && record.vendorBills.length === 0) {
+      return false
+    }
+
+    return Number(line.qtyInvoiced) > 0
+  }
+
   const removeLine = (key: string) => {
+    const target = lines.find(line => line.key === key)
+
+    // VI: Dòng đã lưu có lịch sử nhập/hoá đơn không xoá hẳn được (BE giữ thực thể dòng để phiếu kho/hoá đơn
+    //     liên kết còn nguyên và chứng từ ròng cân bằng được phần đã lập hoá đơn) — bấm xoá ở đây đặt lượng
+    //     về 0 thay vì để lần Lưu mới báo lỗi (mirror phía bán BaoGiaDetail).
+    // EN: A saved line with receipt/invoice history cannot be deleted outright (the BE keeps the line entity
+    //     so picking/invoice links survive and the net document can balance the invoiced part) — the delete
+    //     action here zeroes its quantity instead of failing at save time (sales mirror in BaoGiaDetail).
+    if (target && lineHasActualHistory(target)) {
+      updateLine(key, { quantity: '0' })
+
+      return
+    }
+
     setLines(prev => prev.filter(line => line.key !== key))
   }
 
@@ -634,6 +1026,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     lines: lines
       .filter(line => line.productId !== '')
       .map(line => ({
+        id: line.id,
         productId: Number(line.productId),
         quantity: Number(line.quantity),
         priceUnit: line.priceUnit.trim() ? Number(line.priceUnit) : null,
@@ -653,20 +1046,29 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     for (const line of productLines) {
       const qty = Number(line.quantity)
 
-      if (!Number.isFinite(qty) || qty <= 0) return 'Số lượng trên mỗi dòng sản phẩm phải lớn hơn 0.'
+      // VI: Dòng đã lưu (id != null) được phép đặt lượng về 0 để bỏ hẳn dòng có lịch sử; dòng mới vẫn phải > 0.
+      // EN: Saved lines (id != null) may be zeroed to remove a history line entirely; new lines still require > 0.
+      if (!Number.isFinite(qty) || qty < 0 || (qty === 0 && line.id == null))
+        return 'Số lượng trên mỗi dòng sản phẩm phải lớn hơn 0.'
     }
 
     return null
   }
 
-  const handleSave = async () => {
+  // VI: Lưu form hiện tại lên BE (dùng chung cho nút Lưu và bước tự-lưu-trước-Xác nhận bên dưới); trả về
+  //     false khi validate/lưu lỗi (lỗi đã hiện ở dòng lỗi dưới header) để thao tác gọi kèm dừng lại thay
+  //     vì chuyển trạng thái trên dữ liệu cũ.
+  // EN: Persists the current form to the BE (shared by the Save button and the save-before-confirm step
+  //     below); returns false on validation/save failure (already shown under the header) so the calling
+  //     action stops instead of transitioning on stale data.
+  const persistCurrentForm = async (): Promise<boolean> => {
     const validationError = validateForSave()
 
     if (validationError) {
       setSaveError(validationError)
       setSuccess('')
 
-      return
+      return false
     }
 
     setSaving(true)
@@ -696,19 +1098,36 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         router.replace(`${pathname.replace(/\/create$/, '')}/${data.id}`)
       } else if (data) {
         applyRecord(data)
-        setSuccess('Đã lưu yêu cầu báo giá.')
       }
+
+      return true
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Lưu yêu cầu báo giá thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.saveRFQFailed)
+
+      return false
     } finally {
       setSaving(false)
     }
   }
 
+  const handleSave = async () => {
+    if ((await persistCurrentForm()) && !isCreate) {
+      setSuccess('Đã lưu yêu cầu báo giá.')
+    }
+  }
+
   // VI: Chạy một nút trạng thái (gửi/xác nhận/phê duyệt/yêu cầu phê duyệt/đặt lại nháp) rồi tải lại bản ghi.
+  //     Với `saveFirst`, form đang sửa được lưu trước (mirror hành vi form Odoo: bấm nút trạng thái là lưu
+  //     thay đổi đang nhập trước khi chuyển trạng thái) — sửa lượng trên yêu cầu báo giá rồi bấm Xác nhận
+  //     không cần bấm Lưu riêng; lưu lỗi thì dừng, không xác nhận trên số lượng cũ.
   // EN: Run a state button (send/confirm/approve/request approval/back to draft) then reload the record.
-  const runAction = async (action: string, successMessage: string) => {
+  //     With `saveFirst`, the form being edited is saved first (mirroring the Odoo form: a status button
+  //     saves pending edits before transitioning) — editing quantities then confirming needs no separate
+  //     Save click; a save failure stops the action instead of confirming on stale quantities.
+  const runAction = async (action: string, successMessage: string, saveFirst: boolean = false) => {
     if (orderNumericId == null) return
+
+    if (saveFirst && editable && !isCreate && !(await persistCurrentForm())) return
 
     setActing(true)
     setSaveError('')
@@ -729,14 +1148,18 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       await loadDetail(orderNumericId)
       setSuccess(successMessage)
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Thực hiện thao tác thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.operationExecFailed)
     } finally {
       setActing(false)
     }
   }
 
-  // VI: Tạo hoá đơn mua (vendor bill) từ đơn đã xác nhận rồi mở thẳng bút toán đó ở trang Bút toán.
-  // EN: Creates the vendor bill from the confirmed order and opens that entry right on the Journal page.
+  // VI: Tạo chứng từ mua từ đơn đã xác nhận theo số dư đơn↔bill rồi mở thẳng chứng từ đó ở trang
+  //     Bút toán: đúng MỘT chứng từ như Odoo 20.1 live (tổng số dư dương → BILL, tổng âm → chứng
+  //     từ hoàn mua) — không sinh BILL+RBILL cùng lúc (đo live txu3 2026-12-25).
+  // EN: Creates the purchase document from the confirmed order by the order↔bill balance and opens
+  //     it right on the Journal page: exactly ONE document like Odoo 20.1 live (positive total →
+  //     BILL, negative total → vendor refund) — never BILL+RBILL together (txu3, 2026-12-25).
   const handleCreateBill = async () => {
     if (orderNumericId == null) return
 
@@ -763,10 +1186,10 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         router.push(`${localePrefix}/accounting/entries/${billId}`)
       } else {
         await loadDetail(orderNumericId)
-        setSuccess('Đã tạo hoá đơn mua từ yêu cầu báo giá này.')
+        setSuccess('Đã tạo chứng từ từ yêu cầu báo giá này (hoá đơn mua hoặc chứng từ hoàn theo chênh lệch đơn–hoá đơn).')
       }
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Tạo hoá đơn mua thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.createVendorInvoiceFailed)
     } finally {
       setActing(false)
     }
@@ -796,7 +1219,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       setDialogAction(null)
       goBackToList()
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Xóa yêu cầu báo giá thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.deleteRFQFailed)
       setDialogAction(null)
     } finally {
       setActing(false)
@@ -836,11 +1259,11 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
 
   const totalsRows = [
     {
-      label: 'Số tiền trước thuế:',
+      label: t.untaxedAmountLabel,
       value: editable ? formatMoney(previewUntaxedTotal) : formatMoney(record?.amountUntaxed)
     },
     { label: 'Thuế:', value: editable ? '—' : formatMoney(record?.amountTax) },
-    { label: 'Tổng cộng', value: editable ? '—' : formatMoney(record?.amountTotal), bold: true }
+    { label: t.total, value: editable ? '—' : formatMoney(record?.amountTotal), bold: true }
   ]
 
   // VI: Tổng số cột đang hiện của bảng dòng sản phẩm (Sản phẩm luôn tính 1 + các cột đang hiện + cột xóa dòng
@@ -866,15 +1289,15 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       <Grid container spacing={4}>
         <Grid item xs={12} sm={6} md={4}>
           <FormControl fullWidth size='small'>
-            <InputLabel>Nhà cung cấp *</InputLabel>
+            <InputLabel>{t.vendorRequired}</InputLabel>
             <Select
-              label='Nhà cung cấp *'
+              label={t.vendorRequired}
               value={partnerId}
               disabled={!editable || busy}
               onChange={event => setPartnerId(event.target.value)}
             >
               <MenuItem value=''>
-                <em>— Chưa chọn —</em>
+                <em>{t.notChosenOption}</em>
               </MenuItem>
               {partnerOptions.map(partner => (
                 <MenuItem key={partner.id} value={String(partner.id)}>
@@ -889,7 +1312,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             fullWidth
             size='small'
             type='date'
-            label='Ngày đặt hàng'
+            label={t.orderDate}
             value={dateOrder}
             disabled={!editable || busy}
             InputLabelProps={{ shrink: true }}
@@ -897,7 +1320,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label='Tiền tệ' value={record?.currencyName ?? '—'} />
+          <ReadOnlyField label={t.currency} value={record?.currencyName ?? '—'} />
         </Grid>
       </Grid>
 
@@ -905,39 +1328,39 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         <Table size='small' sx={linesTableSx}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ minWidth: 220 }}>Sản phẩm</TableCell>
-              {productLinesCols.isColumnVisible('datePlanned') && <TableCell>Ngày giao dự kiến</TableCell>}
+              <TableCell sx={{ minWidth: 220 }}>{t.product}</TableCell>
+              {productLinesCols.isColumnVisible('datePlanned') && <TableCell>{t.plannedDeliveryDate}</TableCell>}
               {productLinesCols.isColumnVisible('quantity') && (
-                <TableCell align='right'>Số lượng</TableCell>
+                <TableCell align='right'>{t.quantity}</TableCell>
               )}
-              {productLinesCols.isColumnVisible('uomName') && <TableCell>Đơn vị</TableCell>}
+              {productLinesCols.isColumnVisible('uomName') && <TableCell>{t.unit}</TableCell>}
               {productLinesCols.isColumnVisible('qtyReceived') && (
-                <TableCell align='right'>Đã nhận</TableCell>
+                <TableCell align='right'>{t.received}</TableCell>
               )}
               {productLinesCols.isColumnVisible('qtyInvoiced') && (
-                <TableCell align='right'>Đã lập hoá đơn</TableCell>
+                <TableCell align='right'>{t.invoiced}</TableCell>
               )}
               {productLinesCols.isColumnVisible('priceUnit') && (
-                <TableCell align='right'>Đơn giá</TableCell>
+                <TableCell align='right'>{t.unitPrice}</TableCell>
               )}
               {productLinesCols.isColumnVisible('taxNames') && (
-                <TableCell sx={{ minWidth: 170 }}>Thuế</TableCell>
+                <TableCell sx={{ minWidth: 170 }}>{t.tax}</TableCell>
               )}
               {productLinesCols.isColumnVisible('priceSubtotal') && (
-                <TableCell align='right'>Thành tiền</TableCell>
+                <TableCell align='right'>{t.lineTotal}</TableCell>
               )}
               {editable && <TableCell align='center' sx={{ width: 48 }} />}
               <ColumnVisibilityPickerCell
-                lockedOptions={[{ key: 'productName', label: 'Sản phẩm' }]}
+                lockedOptions={[{ key: 'productName', label: t.product }]}
                 options={[
-                  { key: 'datePlanned', label: 'Ngày giao dự kiến' },
-                  { key: 'quantity', label: 'Số lượng' },
-                  { key: 'uomName', label: 'Đơn vị' },
-                  { key: 'qtyReceived', label: 'Đã nhận' },
-                  { key: 'qtyInvoiced', label: 'Đã lập hoá đơn' },
-                  { key: 'priceUnit', label: 'Đơn giá' },
-                  { key: 'taxNames', label: 'Thuế' },
-                  { key: 'priceSubtotal', label: 'Thành tiền' }
+                  { key: 'datePlanned', label: t.plannedDeliveryDate },
+                  { key: 'quantity', label: t.quantity },
+                  { key: 'uomName', label: t.unit },
+                  { key: 'qtyReceived', label: t.received },
+                  { key: 'qtyInvoiced', label: t.invoiced },
+                  { key: 'priceUnit', label: t.unitPrice },
+                  { key: 'taxNames', label: t.tax },
+                  { key: 'priceSubtotal', label: t.lineTotal }
                 ]}
                 isColumnVisible={productLinesCols.isColumnVisible}
                 onToggleColumnVisible={productLinesCols.toggleColumnVisible}
@@ -949,11 +1372,14 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               <TableRow key={line.key}>
                 <TableCell>
                   {editable ? (
+
+                    // VI: Dòng đã nhập/đã lập hoá đơn không đổi được sản phẩm (BE chặn) nên khoá ô chọn.
+                    // EN: A received/invoiced line cannot change product (the BE rejects it) so the picker is locked.
                     <Select
                       fullWidth
                       size='small'
                       value={line.productId}
-                      disabled={busy}
+                      disabled={busy || lineHasActualHistory(line)}
                       displayEmpty
                       onChange={event => {
                         const selected = productOptions.find(p => String(p.id) === event.target.value)
@@ -965,7 +1391,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                       }}
                     >
                       <MenuItem value=''>
-                        <em>— Chọn sản phẩm —</em>
+                        <em>{t.selectProductOption}</em>
                       </MenuItem>
                       {productOptions.map(product => (
                         <MenuItem key={product.id} value={String(product.id)}>
@@ -1016,21 +1442,28 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                 )}
                 {productLinesCols.isColumnVisible('qtyInvoiced') && (
 
-                  // VI: Tô cam ô đã lập hoá đơn khi vượt đã nhận (cảnh báo bổ sung 2026-12-23, Odoo chỉ hiện
-                  // số không tô) — hoá đơn mua không tăng tồn kho nên cần nhập thêm qua phiếu nhập kho.
-                  // EN: Highlight invoiced beyond received in warning colour (added 2026-12-23; Odoo shows
-                  // plain figures) — vendor bills never move stock, so receive more via a receipt picking.
+                  // VI: Ô “Đã lập hoá đơn” hiện TỔNG lượng hoá đơn mua hiện tại của gia đình đơn gắn kèm hoá
+                  //     đơn mua theo sản phẩm (đơn gốc và đơn bổ sung cùng hiện một tổng) và tô cam chỉ khi tổng
+                  //     đó vượt TỔNG số đặt của gia đình; tổng đã khớp (đã có đủ đơn đối ứng) thì không tô cam
+                  //     dù số của từng đơn khác tổng. Chưa tải được gia đình thì rơi về số liệu riêng của dòng
+                  //     như cũ. Trang đơn chỉ dừng ở ô này: không banner, không nút tạo đơn bổ sung phía đơn.
+                  // EN: The Invoiced cell shows the family total of current bill quantity per product over all
+                  //     orders attached to the bill (origin and supplementary show the same total) and is
+                  //     warning-coloured only when that total exceeds the family ordered total; once totals
+                  //     match (enough corresponding orders) there is no colour even though each order's own
+                  //     figure differs. Without loaded family data it falls back to the line's own figures.
+                  //     The order page stops at this cell: no banner, no create-supplementary-order button.
                   <TableCell align='right'>
-                    {Number(line.qtyInvoiced) > Number(line.qtyReceived) ? (
+                    {invoicedCellState(line).warning ? (
                       <Typography
                         component='span'
-                        title='Đã lập hoá đơn vượt đã nhận — kiểm tra phiếu nhập kho'
+                        title={invoicedCellState(line).title}
                         sx={{ color: 'warning.main', fontWeight: 600 }}
                       >
-                        {formatMoney(line.qtyInvoiced)}
+                        {invoicedCellState(line).display}
                       </Typography>
                     ) : (
-                      formatMoney(line.qtyInvoiced)
+                      invoicedCellState(line).display
                     )}
                   </TableCell>
                 )}
@@ -1097,12 +1530,22 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                 )}
                 {editable && (
                   <TableCell align='center'>
-                    <Tooltip title='Xóa dòng'>
+                    <Tooltip
+                      title={
+                        lineHasActualHistory(line)
+                          ? 'Đặt số lượng về 0 (dòng đã nhập/đã lập hoá đơn không xoá hẳn được)'
+                          : t.deleteLine
+                      }
+                    >
                       <span>
                         <IconButton
                           size='small'
                           color='error'
-                          aria-label='Xóa dòng'
+                          aria-label={
+                            lineHasActualHistory(line)
+                              ? 'Đặt số lượng về 0'
+                              : t.deleteLine
+                          }
                           disabled={busy}
                           onClick={() => removeLine(line.key)}
                         >
@@ -1137,9 +1580,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           disabled={busy}
           onClick={addLine}
           sx={{ mt: 2 }}
-        >
-          Thêm dòng sản phẩm
-        </Button>
+        >{t.addProductLine}</Button>
       )}
 
       {/* VI: Khối tổng cộng như góc phải dưới form đơn Odoo. Ở chế độ sửa, trước thuế là số dự kiến
@@ -1162,9 +1603,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             </Box>
           ))}
           {editable && (
-            <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>
-              Số tiền trước thuế là dự kiến theo số lượng × đơn giá; BE tính thuế và tổng cộng khi lưu.
-            </Typography>
+            <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>{t.untaxedExpectedNotice}</Typography>
           )}
         </Box>
       </Box>
@@ -1177,7 +1616,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         <ReadOnlyField label='Ngày phê duyệt' value={formatDate(record?.dateApprove)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái hoá đơn' value={purchaseInvoiceStatusLabel(record?.invoiceStatus)} />
+        <ReadOnlyField label={t.invoiceStatus} value={purchaseInvoiceStatusLabel(record?.invoiceStatus)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <ReadOnlyField label='Trạng thái nhận hàng' value={purchaseReceiptStatusLabel(record?.receiptStatus)} />
@@ -1194,19 +1633,31 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   }
 
   // VI: Mở một phiếu kho liên quan ở trang chi tiết đúng loại phiếu của nó (nhập hàng → Phiếu nhập kho,
-  //     giao/trả → Giao hàng); chuyển nội bộ chưa có trang nên không bấm được.
+  //     giao/trả → Giao hàng, chuyển nội bộ → Chuyển kho nội bộ).
   // EN: Opens a related picking on the detail page of its own type (receipt → Receipts, delivery/return →
-  //     Deliveries); internal transfers have no page yet, so they stay unclickable.
+  //     Deliveries, internal → Internal transfers).
   const openPicking = (picking: PurchaseRelatedPickingType) => {
     const type = (picking.pickingType ?? '').toLowerCase()
-    const slug = type === 'incoming' ? 'receipts' : type === 'outgoing' ? 'deliveries' : null
+
+    const slug =
+      type === 'incoming' ? 'receipts' : type === 'outgoing' ? 'deliveries' : type === 'internal' ? 'internal-transfers' : null
 
     if (!slug) return
 
     router.push(pathname.replace(/\/yeucaubaogia\/[^/]+$/, `/${slug}/${picking.id}`))
   }
 
+  // VI: Bảng hoá đơn mua hiện cả RBILL liên quan đơn (đính chính 2026-12-25 theo góp ý người dùng, mirror
+  //     phía bán): chứng từ hoàn sinh từ chính đơn này qua nút Tạo hoá đơn để cộng lưới với BILL nhằm cân
+  //     bằng số lượng với đơn phải nằm trong mục hoá đơn của tab Chứng từ liên quan như các bill khác
+  //     (phân biệt bằng số RBILL/…); trước đây bảng lọc bỏ refund nên RBILL cân bằng bị ẩn khỏi tab này.
+  // EN: The vendor-bills table also lists related RBILLs (corrected 2026-12-25 per user request, sales mirror):
+  //     a refund created from this very order via Create Bill to net against the BILL and balance the order
+  //     quantity belongs in the invoices section of the Related Documents tab like any other bill
+  //     (distinguished by its RBILL/… number); the table previously filtered refunds out, hiding the
+  //     balancing RBILL from this tab.
   const relatedBills = record?.vendorBills ?? []
+
   const relatedReceipts = record?.receipts ?? []
 
   // VI: DTO thiếu hẳn vendorBills/receipts = BE đang chạy bản cũ (chưa restart) — hiện gợi ý restart thay vì
@@ -1228,32 +1679,28 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   //     page) and receipts table (row click opens the picking detail of its own type).
   const relatedTabContent = (
     <Box>
-      <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 0, mb: 1 }}>
-        Hoá đơn mua hàng
-      </Typography>
+      <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 0, mb: 1 }}>{t.vendorInvoice}</Typography>
       {relatedMissing ? (
-        <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Không tải được chứng từ liên quan từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'text.secondary' }}>{t.relatedDocsLoadFailed}</Typography>
       ) : relatedBills.length > 0 ? (
         <TableContainer sx={{ overflowX: 'auto' }}>
           <Table size='small' sx={linesTableSx}>
             <TableHead>
               <TableRow>
-                <TableCell>Số hoá đơn</TableCell>
-                {relatedBillsCols.isColumnVisible('invoiceDate') && <TableCell>Ngày hoá đơn</TableCell>}
-                {relatedBillsCols.isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
-                {relatedBillsCols.isColumnVisible('paymentState') && <TableCell>Thanh toán</TableCell>}
+                <TableCell>{t.invoiceNumber}</TableCell>
+                {relatedBillsCols.isColumnVisible('invoiceDate') && <TableCell>{t.invoiceDate}</TableCell>}
+                {relatedBillsCols.isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
+                {relatedBillsCols.isColumnVisible('paymentState') && <TableCell>{t.payment}</TableCell>}
                 {relatedBillsCols.isColumnVisible('amountTotal') && (
-                  <TableCell align='right'>Tổng tiền</TableCell>
+                  <TableCell align='right'>{t.totalAmount}</TableCell>
                 )}
                 <ColumnVisibilityPickerCell
-                  lockedOptions={[{ key: 'billName', label: 'Số hoá đơn' }]}
+                  lockedOptions={[{ key: 'billName', label: t.invoiceNumber }]}
                   options={[
-                    { key: 'invoiceDate', label: 'Ngày hoá đơn' },
-                    { key: 'state', label: 'Trạng thái' },
-                    { key: 'paymentState', label: 'Thanh toán' },
-                    { key: 'amountTotal', label: 'Tổng tiền' }
+                    { key: 'invoiceDate', label: t.invoiceDate },
+                    { key: 'state', label: t.status },
+                    { key: 'paymentState', label: t.payment },
+                    { key: 'amountTotal', label: t.totalAmount }
                   ]}
                   isColumnVisible={relatedBillsCols.isColumnVisible}
                   onToggleColumnVisible={relatedBillsCols.toggleColumnVisible}
@@ -1265,7 +1712,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                 <TableRow
                   key={bill.id}
                   hover
-                  title='Mở chi tiết bút toán của hoá đơn mua này'
+                  title={t.openVendorInvoiceEntry}
                   onClick={() => openJournalEntry(bill.id)}
                   sx={{ cursor: 'pointer' }}
                 >
@@ -1290,33 +1737,27 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           </Table>
         </TableContainer>
       ) : (
-        <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Chưa có hoá đơn mua hàng nào.
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'text.secondary' }}>{t.noVendorInvoices}</Typography>
       )}
 
-      <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 4, mb: 1 }}>
-        Phiếu nhập kho
-      </Typography>
+      <Typography variant='subtitle2' sx={{ ...sectionHeadingSx, mt: 4, mb: 1 }}>{t.stockReceipt}</Typography>
       {relatedMissing ? (
-        <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Không tải được chứng từ liên quan từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'text.secondary' }}>{t.relatedDocsLoadFailed}</Typography>
       ) : relatedReceipts.length > 0 ? (
         <TableContainer sx={{ overflowX: 'auto' }}>
           <Table size='small' sx={linesTableSx}>
             <TableHead>
               <TableRow>
-                <TableCell>Số phiếu</TableCell>
-                {relatedReceiptsCols.isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
-                {relatedReceiptsCols.isColumnVisible('scheduledDate') && <TableCell>Ngày dự kiến</TableCell>}
-                {relatedReceiptsCols.isColumnVisible('doneDate') && <TableCell>Ngày nhập thực tế</TableCell>}
+                <TableCell>{t.documentNo}</TableCell>
+                {relatedReceiptsCols.isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
+                {relatedReceiptsCols.isColumnVisible('scheduledDate') && <TableCell>{t.scheduledDate}</TableCell>}
+                {relatedReceiptsCols.isColumnVisible('doneDate') && <TableCell>{t.actualReceiptDate}</TableCell>}
                 <ColumnVisibilityPickerCell
-                  lockedOptions={[{ key: 'pickingName', label: 'Số phiếu' }]}
+                  lockedOptions={[{ key: 'pickingName', label: t.documentNo }]}
                   options={[
-                    { key: 'state', label: 'Trạng thái' },
-                    { key: 'scheduledDate', label: 'Ngày dự kiến' },
-                    { key: 'doneDate', label: 'Ngày nhập thực tế' }
+                    { key: 'state', label: t.status },
+                    { key: 'scheduledDate', label: t.scheduledDate },
+                    { key: 'doneDate', label: t.actualReceiptDate }
                   ]}
                   isColumnVisible={relatedReceiptsCols.isColumnVisible}
                   onToggleColumnVisible={relatedReceiptsCols.toggleColumnVisible}
@@ -1326,7 +1767,15 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             <TableBody>
               {relatedReceipts.map(picking => {
                 const pickingType = (picking.pickingType ?? '').toLowerCase()
-                const pickingSlug = pickingType === 'incoming' ? 'receipts' : pickingType === 'outgoing' ? 'deliveries' : null
+
+                const pickingSlug =
+                  pickingType === 'incoming'
+                    ? 'receipts'
+                    : pickingType === 'outgoing'
+                      ? 'deliveries'
+                      : pickingType === 'internal'
+                        ? 'internal-transfers'
+                        : null
 
                 return (
                   <TableRow
@@ -1355,24 +1804,92 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           </Table>
         </TableContainer>
       ) : (
-        <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Chưa có phiếu nhập kho nào.
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'text.secondary' }}>{t.noReceiptNotes}</Typography>
       )}
     </Box>
   )
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới yêu cầu báo giá' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createRFQ : 'Lưu thay đổi'
 
   const showSend = !isCreate && normalizedState === 'draft'
   const showConfirm = !isCreate && (normalizedState === 'draft' || normalizedState === 'sent')
   const showRequestApproval = !isCreate && (normalizedState === 'draft' || normalizedState === 'sent')
   const showApprove = !isCreate && normalizedState === 'to approve'
 
+  // VI: Nút Tạo hoá đơn mua hiện khi còn chênh lệch đơn↔bill ở bất kỳ chiều nào: trạng thái hoá đơn
+  //     hiệu lực từ BE là 'to invoice' HOẶC tự tính ngay tại FE từ số lượng trên dòng đã lưu của
+  //     đơn (số đặt ≠ đã lập hoá đơn trên chính dòng này) — tự tính tại FE giúp nút hiện ngay cả khi
+  //     BE 8080 chưa nạp bản mới (BE vẫn là chủ chốt khi bấm: số dư theo purchase_method của sản
+  //     phẩm — 'receive' chờ đã nhận giảm theo phiếu trả đã xác thực — và có thể từ chối không có
+  //     số dư theo mốc đó). Khớp nhau thì ẩn.
+  // EN: The Create-Bill button shows on any order↔bill difference: the BE effective invoice status
+  //     is 'to invoice' OR computed right here from the order's saved lines (ordered ≠ invoiced on
+  //     the line itself) — the FE-side computation surfaces the button even before the 8080 BE
+  //     loads the new build (the BE stays authoritative on click: balances by the product's
+  //     purchase_method — 'receive' waits for received to drop via a validated return — and may
+  //     refuse when that base has no balance). Hidden when matched.
+  const hasOrderInvoiceMismatch = (record?.lines ?? []).some(
+    line =>
+      line.productId != null &&
+      Math.abs((Number(line.quantity) || 0) - (Number(line.qtyInvoiced) || 0)) > 0.000001
+  )
+
+  // VI: Lệch theo TỔNG HỢP CÓ DẤU của mọi hoá đơn mua liên quan đơn (đúng lưới z ở ô Đã lập hoá đơn): tổng
+  //     ròng z (BILL cộng, RBILL trừ) khác tổng số đặt gia đình theo sản phẩm của dòng này thì hiện nút để
+  //     tạo chứng từ cân bằng (BILL khi thiếu, RBILL khi vượt). Cổng này bắt ca số lưu đã khớp giả
+  //     (qty_invoiced phía PO không cập nhật theo sửa tay bill/hoàn bị huỷ-xoá) mà hai cổng theo số lưu
+  //     ở trên đều im lặng; BE khi bấm sẽ sửa lại số lưu từ chứng từ thật rồi tính số dư.
+  // EN: Mismatch by the SIGNED NET of every bill related to the order (the same z shown in the Invoiced
+  //     cell): net z (BILL adds, RBILL subtracts) differing from the family ordered total for this line's
+  //     product shows the button to create the balancing document (BILL when short, RBILL when beyond).
+  //     This catches the falsely-matched stored figure (PO invoiced qty not updated by manual bill edits
+  //     or cancelled/deleted refunds) that both stored-based gates above miss; on click the BE repairs
+  //     the stored figures from the real documents before balancing.
+  const hasFamilyInvoiceMismatch =
+    familyLoaded &&
+    (record?.lines ?? []).some(line => {
+      if (line.productId == null) return false
+      const contributions = familyInvoiceBreakdownByProduct[Number(line.productId)] ?? []
+      const net = contributions.reduce((sum, contribution) => sum + contribution.quantity, 0)
+
+      return (
+        Math.abs(net - (familyOrderedQtyByProduct[Number(line.productId)] ?? 0)) > 0.000001
+      )
+    })
+
+  // VI: Khi lưới gia đình đã tải, CHÍNH lưới theo từng bill quyết định nút Tạo hoá đơn mua (khớp màu cam
+  //     của ô “Đã lập hoá đơn”: z lệch tổng đặt gia đình mới hiện nút) — các cổng theo số lưu/trạng thái
+  //     hiệu lực của đơn này chỉ dùng trước khi lưới tải xong (hoặc đơn chưa có bill liên quan nào), để nút
+  //     không hiện/mất ngược với màu ô khi số lưu của riêng đơn lệch phần đã phân bổ trong gia đình.
+  // EN: Once the family grid is loaded, the per-document grid itself drives the Create-Bill button (matching
+  //     the Invoiced cell's warning colour: the button shows exactly when net z differs from the family
+  //     ordered total) — stored-figure/effective-status gates for this order alone apply only before the
+  //     grid finishes loading (or when the order has no related bill yet), so the button can no longer
+  //     disagree with the cell colour when this order's own stored portion drifts within the family.
   const showCreateBill =
     !isCreate &&
     (normalizedState === 'purchase' || normalizedState === 'done') &&
-    (record?.invoiceStatus ?? '').toLowerCase() === 'to invoice'
+    (familyLoaded
+      ? hasFamilyInvoiceMismatch
+      : (record?.invoiceStatus ?? '').toLowerCase() === 'to invoice' || hasOrderInvoiceMismatch)
+
+  // VI: Số dư xem trước theo phương thức của sản phẩm (BE trả qtyToInvoice trên dòng đã lưu): nút
+  //     theo lưới gia đình có thể hiện chỉ vì lệch tổng đặt, nhưng khi bấm BE tính theo mốc
+  //     (sản phẩm 'receive' theo đã nhận) và báo hết lượng — khóa nút kèm lý do ở tooltip thay vì
+  //     để người dùng bấm vào lỗi. BE cũ chưa trả trường thì giữ nguyên hành vi cũ (không khóa).
+  // EN: Policy-base balance preview (the BE sends qtyToInvoice per saved line): the family-grid
+  //     gate can show the button over an ordered-total gap alone, yet on click the BE balances by
+  //     purchase method ('receive' products by received) and refuses — disable the button with the
+  //     reason in its tooltip instead of letting users click into the error. Older BEs without the
+  //     field keep the previous behaviour (never disabled).
+  const policyBalances = (record?.lines ?? [])
+    .map(line => line.qtyToInvoice)
+    .filter((value): value is number | string => value != null && value !== '')
+
+  const createBillBlockedByPolicy =
+    showCreateBill &&
+    policyBalances.length > 0 &&
+    !policyBalances.some(value => Math.abs(Number(value) || 0) > 0.000001)
 
   const showCancel =
     !isCreate &&
@@ -1382,6 +1899,18 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       normalizedState === 'purchase')
 
   const showBackToDraft = !isCreate && normalizedState === 'cancel'
+
+  // VI: Đơn mua đã xác nhận (purchase) đưa được về yêu cầu báo giá để sửa lượng theo bill rồi xác nhận
+  //     lại (2026-12-24 lượt mới, mirror phía bán — thay đường tạo đơn mua bổ sung mới): BE giữ lượng đã
+  //     nhập/đã lập hoá đơn trên dòng; lượng tăng → xác nhận lại sinh phiếu nhập BỔ SUNG phần tăng; lượng
+  //     giảm xuống dưới đã nhập → sinh phiếu GIAO TRẢ (nháp) phần vượt để kho xác nhận trả hàng. Đơn DONE
+  //     (đã khoá) không hiện nút.
+  // EN: A confirmed purchase order (purchase) can be reset to RFQ to follow the bill quantity, then
+  //     re-confirmed (2026-12-24, sales mirror — replacing the create-a-supplementary-order path): the BE
+  //     keeps received/invoiced quantities on the lines; an increase generates a SUPPLEMENTARY receipt on
+  //     re-confirmation, a decrease below received generates a DRAFT return delivery for the excess for
+  //     the warehouse to validate. Locked DONE orders get no button.
+  const showResetToDraft = !isCreate && normalizedState === 'purchase'
   const showDelete = !isCreate && normalizedState === 'cancel'
 
   const actionButton = (tooltip: string, icon: ReactNode, onClick: () => void, disabled: boolean = busy) => (
@@ -1443,18 +1972,18 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới yêu cầu báo giá' : record?.name ?? `Yêu cầu báo giá #${purchaseOrderId ?? ''}`}
+            {isCreate ? t.createRFQ : record?.name ?? `Yêu cầu báo giá #${purchaseOrderId ?? ''}`}
           </Typography>
         </Box>
 
@@ -1480,11 +2009,11 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               )}
             {showSend &&
               actionButton('Gửi RFQ', <i className='tabler-send' />, () =>
-                void runAction('send', 'Đã gửi RFQ cho nhà cung cấp.')
+                void runAction('send', 'Đã gửi RFQ cho nhà cung cấp.', true)
               )}
             {showRequestApproval &&
               actionButton('Yêu cầu phê duyệt', <i className='tabler-clock' />, () =>
-                void runAction('request-approval', 'Đã gửi yêu cầu phê duyệt đơn mua.')
+                void runAction('request-approval', 'Đã gửi yêu cầu phê duyệt đơn mua.', true)
               )}
             {showApprove &&
               actionButton('Phê duyệt đơn hàng', <i className='tabler-user-check' />, () =>
@@ -1492,12 +2021,29 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               )}
             {showConfirm &&
               actionButton('Xác nhận đơn hàng', <i className='tabler-check' />, () =>
-                void runAction('confirm', 'Đã xác nhận đơn mua hàng.')
+                void runAction('confirm', 'Đã xác nhận đơn mua hàng.', true)
               )}
             {showCreateBill &&
-              actionButton('Tạo hoá đơn mua', <i className='tabler-file-invoice' />, () => void handleCreateBill())}
+              actionButton(
+                createBillBlockedByPolicy
+                  ? 'Chưa lập được hoá đơn mua: mọi dòng đã khớp số dư theo phương thức hoá đơn của sản phẩm (theo số đặt hoặc đã nhận) — phần lệch còn lại chỉ so với tổng số đặt'
+                  : 'Tạo hoá đơn mua / chứng từ hoàn theo chênh lệch đơn–hoá đơn',
+                <i className='tabler-file-invoice' />,
+                () => void handleCreateBill(),
+                busy || createBillBlockedByPolicy
+              )}
             {showCancel &&
               actionButton('Hủy yêu cầu báo giá', <i className='tabler-ban' />, () => setDialogAction('cancel'))}
+            {showResetToDraft &&
+              actionButton(
+                'Đưa về yêu cầu báo giá: sửa lượng theo hoá đơn mua rồi xác nhận lại (tăng: sinh phiếu nhập bổ sung phần tăng; giảm dưới đã nhập: sinh phiếu giao trả phần vượt)',
+                <i className='tabler-arrow-back-up' />,
+                () =>
+                  void runAction(
+                    'draft',
+                    'Đã đưa đơn về yêu cầu báo giá — sửa lượng dòng (tăng/giảm đều được) rồi bấm Xác nhận để sinh phiếu nhập bổ sung phần tăng hoặc phiếu giao trả phần vượt đã nhập.'
+                  )
+              )}
             {showBackToDraft &&
               actionButton('Đặt lại nháp', <i className='tabler-arrow-back-up' />, () =>
                 void runAction('draft', 'Đã đặt lại yêu cầu báo giá thành nháp.')
@@ -1522,8 +2068,8 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
 
       {/* VI: Vùng cuộn nội bộ như sườn trang báo cáo (header cố định ở trên, phần tab cuộn bên trong khung cố định).
           EN: Internal scroll area like the report-page skeleton (fixed header above, tabs scroll inside the fixed frame). */}
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           {/* VI: Hàng tab dùng trọn bộ định dạng như trang chi tiết sản phẩm: các nút cách nhau 2px, thang nền
               primary đậm dần tới tab active đậm nhất, bo góc trên ngoài của tab đầu/cuối 2px, chiều cao 38px. */}
           {/* EN: Tab bar uses the full product-detail formatting: 2px gap between buttons, primary background
@@ -1535,8 +2081,8 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             tabHeight={38}
             defaultValue='products'
             tabs={[
-              { value: 'products', label: 'Sản phẩm', icon: 'tabler-package', content: productsTabContent },
-              { value: 'other', label: 'Thông tin khác', icon: 'tabler-info-circle', content: otherTabContent },
+              { value: 'products', label: t.product, icon: 'tabler-package', content: productsTabContent },
+              { value: 'other', label: t.otherInfo, icon: 'tabler-info-circle', content: otherTabContent },
 
               // VI: Tab Chứng từ liên quan chỉ hiện với đơn đã lưu (bản nháp mới tạo chưa có chứng từ liên quan).
               // EN: The Related Documents tab only shows for saved orders (a fresh draft has none yet).
@@ -1556,7 +2102,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       </Box>
 
       <Dialog open={dialogAction !== null} onClose={() => !busy && setDialogAction(null)}>
-        <DialogTitle>{dialogAction === 'delete' ? 'Xóa yêu cầu báo giá' : 'Hủy yêu cầu báo giá'}</DialogTitle>
+        <DialogTitle>{dialogAction === 'delete' ? t.deleteRFQTitle : 'Hủy yêu cầu báo giá'}</DialogTitle>
         <DialogContent>
           <Typography>
             {dialogAction === 'delete'
@@ -1565,9 +2111,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={busy}>
-            Không
-          </Button>
+          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={busy}>{t.no}</Button>
           <Button
             variant='contained'
             color='error'
@@ -1581,7 +2125,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               }
             }}
           >
-            {busy ? 'Đang xử lý…' : dialogAction === 'delete' ? 'Xóa' : 'Hủy đơn'}
+            {busy ? 'Đang xử lý…' : dialogAction === 'delete' ? t.delete : 'Hủy đơn'}
           </Button>
         </DialogActions>
       </Dialog>

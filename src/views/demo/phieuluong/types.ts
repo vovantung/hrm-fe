@@ -1,6 +1,8 @@
 // VI: Kiểu dữ liệu phiếu lương từ ERP Java (GET /hrm/hr/payslips/search và GET /hrm/hr/payslips/{id}).
 // EN: Payslip data types from the Java ERP (GET /hrm/hr/payslips/search and GET /hrm/hr/payslips/{id}).
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type PayslipSummaryType = {
   id: number
   name?: string | null
@@ -99,31 +101,29 @@ export type PayslipDetailType = {
 // EN: Payslip payment-status labels from the BE's paymentStatus (not_paid/partial/paid — the same vocabulary
 //     as an invoice's payment_state, but shown on the payslip itself). Unknown values render verbatim;
 //     a missing field (older BE) renders "—".
-export function payslipPaymentStatusLabel(status?: string | null): string {
-  switch ((status ?? '').toLowerCase()) {
-    case 'not_paid':
-      return 'Chưa trả'
-    case 'partial':
-      return 'Trả một phần'
-    case 'paid':
-      return 'Đã trả'
-    default:
-      return status ?? '—'
-  }
+const PAYSLIP_PAYMENT_STATUS_LABELS: Record<UiLocale, Record<string, string>> = {
+  vi: { not_paid: 'Chưa trả', partial: 'Trả một phần', paid: 'Đã trả' },
+  en: { not_paid: 'Not paid', partial: 'Partially paid', paid: 'Paid' },
+  fr: { not_paid: 'Non payé', partial: 'Partiellement payé', paid: 'Payé' },
+  ar: { not_paid: 'غير مدفوع', partial: 'مدفوع جزئيًا', paid: 'مدفوع' }
+}
+
+export function payslipPaymentStatusLabel(locale: UiLocale, status?: string | null): string {
+  return PAYSLIP_PAYMENT_STATUS_LABELS[locale][(status ?? '').toLowerCase()] ?? status ?? '—'
 }
 
 // VI: Định dạng tiền VND không số lẻ như các cột monetary trên list view Odoo.
 // EN: VND money formatting without decimals, like the monetary columns on the Odoo list view.
-export function formatMoney(value?: number | string | null): string {
+export function formatMoney(locale: UiLocale, value?: number | string | null): string {
   if (value == null) return '—'
 
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Number(value))
+  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 0 }).format(Number(value))
 }
 
-export function formatNumber(value?: number | null): string {
+export function formatNumber(locale: UiLocale, value?: number | null): string {
   if (value == null) return '—'
 
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 2 }).format(value)
 }
 
 // VI: Ngày ISO (yyyy-MM-dd...) hiển thị dd/MM/yyyy.

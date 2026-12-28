@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -90,6 +91,7 @@ const rowDeleteButtonSx = {
 // EN: Job list from the Java ERP on the shared server-driven pagination skeleton, mirroring Odoo
 //     action-567 list (sequence handle, name, employee count) plus form fields (department, type, target).
 const ViTriList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -310,7 +312,7 @@ const ViTriList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" vị trí = archive qua POST /api/config/jobs/{id}/archive.
+  // VI: t.delete vị trí = archive qua POST /api/config/jobs/{id}/archive.
   // EN: "Deleting" a job = archive via POST /api/config/jobs/{id}/archive.
   async function handleDelete() {
     if (!jobToDelete) return
@@ -337,7 +339,7 @@ const ViTriList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) vị trí công việc ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa vị trí công việc thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteJobFailed)
       setJobToDelete(null)
     } finally {
       setDeleting(false)
@@ -364,33 +366,31 @@ const ViTriList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Vị trí công việc
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.jobPositionLabel2}</Typography>
         </Box>
         <UserHistoryToggleButton />
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới vị trí công việc' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createJobPosition} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới vị trí công việc'
+              aria-label={t.createJobPosition}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -400,7 +400,7 @@ const ViTriList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên vị trí công việc'
+          label={t.searchByJobPh}
           placeholder='VD: Consultant…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -409,7 +409,7 @@ const ViTriList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị vị trí đã lưu trữ'
+          label={t.showArchivedJob}
         />
       </Box>
 
@@ -467,24 +467,24 @@ const ViTriList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên vị trí công việc</TableCell>}
-                  {isColumnVisible('department') && <TableCell>Phòng ban</TableCell>}
-                  {isColumnVisible('employeeType') && <TableCell>Kiểu nhân viên</TableCell>}
-                  {isColumnVisible('currentEmployees') && <TableCell>Số nhân viên hiện tại</TableCell>}
-                  {isColumnVisible('recruitmentTarget') && <TableCell>Mục tiêu tuyển</TableCell>}
-                  {isColumnVisible('expectedTotal') && <TableCell>Tổng dự kiến</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.jobPositionName}</TableCell>}
+                  {isColumnVisible('department') && <TableCell>{t.department}</TableCell>}
+                  {isColumnVisible('employeeType') && <TableCell>{t.employeeClass}</TableCell>}
+                  {isColumnVisible('currentEmployees') && <TableCell>{t.currentHeadcount}</TableCell>}
+                  {isColumnVisible('recruitmentTarget') && <TableCell>{t.recruitmentTarget}</TableCell>}
+                  {isColumnVisible('expectedTotal') && <TableCell>{t.expectedTotal}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên vị trí công việc' },
-                      { key: 'department', label: 'Phòng ban' },
-                      { key: 'employeeType', label: 'Kiểu nhân viên' },
-                      { key: 'currentEmployees', label: 'Số nhân viên hiện tại' },
-                      { key: 'recruitmentTarget', label: 'Mục tiêu tuyển' },
-                      { key: 'expectedTotal', label: 'Tổng dự kiến' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'name', label: t.jobPositionName },
+                      { key: 'department', label: t.department },
+                      { key: 'employeeType', label: t.employeeClass },
+                      { key: 'currentEmployees', label: t.currentHeadcount },
+                      { key: 'recruitmentTarget', label: t.recruitmentTarget },
+                      { key: 'expectedTotal', label: t.expectedTotal },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -532,7 +532,7 @@ const ViTriList = () => {
                         </TableCell>
                       )}
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
-                        <Tooltip title='Xóa (lưu trữ) vị trí công việc' slotProps={listTooltipSlotProps}>
+                        <Tooltip title={t.archiveDeleteJobTitle} slotProps={listTooltipSlotProps}>
                           <IconButton
                             color='error'
                             size='small'
@@ -551,7 +551,7 @@ const ViTriList = () => {
                 {jobs.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có vị trí công việc nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có vị trí công việc nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -574,7 +574,7 @@ const ViTriList = () => {
       )}
 
       <Dialog open={jobToDelete !== null} onClose={() => !deleting && setJobToDelete(null)} sx={listDialogSx}>
-        <DialogTitle>Xóa vị trí công việc</DialogTitle>
+        <DialogTitle>{t.deleteJobTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa vị trí công việc{' '}
@@ -586,11 +586,9 @@ const ViTriList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setJobToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setJobToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa vị trí công việc'}
+            {deleting ? 'Đang xóa…' : t.deleteJobTitle}
           </Button>
         </DialogActions>
       </Dialog>

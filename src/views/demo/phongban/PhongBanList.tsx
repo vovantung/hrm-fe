@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -109,6 +110,7 @@ const DEPARTMENT_COLOR_SWATCHES = [
 // EN: Department list from the Java ERP on the shared server-driven pagination skeleton, mirroring Odoo
 //     action-579 list (name, company, manager, total employees, parent, color) plus complete_name.
 const PhongBanList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -330,7 +332,7 @@ const PhongBanList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" phòng ban = archive qua POST /api/config/departments/{id}/archive.
+  // VI: t.delete phòng ban = archive qua POST /api/config/departments/{id}/archive.
   // EN: "Deleting" a department = archive via POST /api/config/departments/{id}/archive.
   async function handleDelete() {
     if (!departmentToDelete) return
@@ -357,7 +359,7 @@ const PhongBanList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) phòng ban ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa phòng ban thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteDepartmentFailed)
       setDepartmentToDelete(null)
     } finally {
       setDeleting(false)
@@ -384,33 +386,31 @@ const PhongBanList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Phòng ban
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.department}</Typography>
         </Box>
         <UserHistoryToggleButton />
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới phòng ban' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createDepartment} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới phòng ban'
+              aria-label={t.createDepartment}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -420,7 +420,7 @@ const PhongBanList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên phòng ban'
+          label={t.searchByDepartmentPh}
           placeholder='VD: Quản trị…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -429,7 +429,7 @@ const PhongBanList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị phòng ban đã lưu trữ'
+          label={t.showArchivedDepartment}
         />
       </Box>
 
@@ -487,26 +487,26 @@ const PhongBanList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên phòng ban</TableCell>}
-                  {isColumnVisible('completeName') && <TableCell>Tên đầy đủ</TableCell>}
-                  {isColumnVisible('parentDepartment') && <TableCell>Phòng ban cấp trên</TableCell>}
-                  {isColumnVisible('manager') && <TableCell>Quản lý</TableCell>}
-                  {isColumnVisible('company') && <TableCell>Công ty</TableCell>}
-                  {isColumnVisible('employees') && <TableCell>Nhân viên</TableCell>}
-                  {isColumnVisible('color') && <TableCell>Màu</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.departmentName}</TableCell>}
+                  {isColumnVisible('completeName') && <TableCell>{t.fullName}</TableCell>}
+                  {isColumnVisible('parentDepartment') && <TableCell>{t.parentDepartment}</TableCell>}
+                  {isColumnVisible('manager') && <TableCell>{t.manager}</TableCell>}
+                  {isColumnVisible('company') && <TableCell>{t.company}</TableCell>}
+                  {isColumnVisible('employees') && <TableCell>{t.employee}</TableCell>}
+                  {isColumnVisible('color') && <TableCell>{t.color}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên phòng ban' },
-                      { key: 'completeName', label: 'Tên đầy đủ' },
-                      { key: 'parentDepartment', label: 'Phòng ban cấp trên' },
-                      { key: 'manager', label: 'Quản lý' },
-                      { key: 'company', label: 'Công ty' },
-                      { key: 'employees', label: 'Nhân viên' },
-                      { key: 'color', label: 'Màu' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'name', label: t.departmentName },
+                      { key: 'completeName', label: t.fullName },
+                      { key: 'parentDepartment', label: t.parentDepartment },
+                      { key: 'manager', label: t.manager },
+                      { key: 'company', label: t.company },
+                      { key: 'employees', label: t.employee },
+                      { key: 'color', label: t.color },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -579,7 +579,7 @@ const PhongBanList = () => {
                         </TableCell>
                       )}
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
-                        <Tooltip title='Xóa (lưu trữ) phòng ban' slotProps={listTooltipSlotProps}>
+                        <Tooltip title={t.archiveDeleteDepartmentTitle} slotProps={listTooltipSlotProps}>
                           <IconButton
                             color='error'
                             size='small'
@@ -598,7 +598,7 @@ const PhongBanList = () => {
                 {departments.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có phòng ban nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có phòng ban nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -621,7 +621,7 @@ const PhongBanList = () => {
       )}
 
       <Dialog open={departmentToDelete !== null} onClose={() => !deleting && setDepartmentToDelete(null)} sx={listDialogSx}>
-        <DialogTitle>Xóa phòng ban</DialogTitle>
+        <DialogTitle>{t.deleteDepartmentTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa phòng ban{' '}
@@ -633,11 +633,9 @@ const PhongBanList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDepartmentToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setDepartmentToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa phòng ban'}
+            {deleting ? 'Đang xóa…' : t.deleteDepartmentTitle}
           </Button>
         </DialogActions>
       </Dialog>

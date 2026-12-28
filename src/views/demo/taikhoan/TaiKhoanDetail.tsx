@@ -31,6 +31,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { ACCOUNT_TYPE_OPTIONS } from './accountTypes'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // VI: Bản ghi chi tiết tài khoản (GET /api/config/accounts/{id}) trả các cột bảng account_account theo snake_case.
 // EN: Account detail records (GET /api/config/accounts/{id}) return account_account columns in snake_case.
@@ -56,6 +57,8 @@ type AccountRecordType = {
 //     ⚠️ The BE saveAccount() checks duplicate codes and the valid type list; fields not on this form
 //     (company_id, is_deferred) are echoed from the original record so they are not overwritten with null/false.
 const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -192,7 +195,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
         setSuccess('Đã lưu tài khoản.')
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu tài khoản thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveAccountFailed)
     } finally {
       setSaving(false)
     }
@@ -202,16 +205,16 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới tài khoản' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createAccount : 'Lưu thay đổi'
 
   // VI: Loại của bản ghi cũ có thể nằm ngoài danh sách Odoo 20 hiện hành (giá trị legacy) — bổ sung chính giá
   //     trị đó vào select để form không làm mất loại khi lưu, giữ nguyên nhãn mã thô nếu lạ.
   // EN: A legacy record's type may fall outside the current Odoo 20 list — add that very value to the select
   //     so saving never loses the type, keeping the raw code as its label when unknown.
   const accountTypeOptions =
-    accountType && !ACCOUNT_TYPE_OPTIONS.some(option => option.value === accountType)
-      ? [...ACCOUNT_TYPE_OPTIONS, { value: accountType, label: accountType }]
-      : ACCOUNT_TYPE_OPTIONS
+    accountType && !ACCOUNT_TYPE_OPTIONS(locale).some(option => option.value === accountType)
+      ? [...ACCOUNT_TYPE_OPTIONS(locale), { value: accountType, label: accountType }]
+      : ACCOUNT_TYPE_OPTIONS(locale)
 
   if (loading) {
     return (
@@ -262,18 +265,18 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại thu nhỏ xuống hộp 32x32 (size small, icon 20px) như trang chi tiết sản phẩm.
               EN: Back button shrunk to a 32x32 box (size small, 20px icon) like the product detail page. */}
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới tài khoản' : `Chi tiết tài khoản${record?.code ? ` ${record.code}` : ''}`}
+            {isCreate ? t.createAccount : `Chi tiết tài khoản${record?.code ? ` ${record.code}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -336,7 +339,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Mã tài khoản'
+                label={t.accountCode}
                 value={code}
                 onChange={event => setCode(event.target.value)}
                 disabled={saving}
@@ -347,7 +350,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Tên tài khoản'
+                label={t.accountName}
                 value={name}
                 onChange={event => setName(event.target.value)}
                 disabled={saving}
@@ -356,9 +359,9 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Loại tài khoản</InputLabel>
+                <InputLabel>{t.accountType}</InputLabel>
                 <Select
-                  label='Loại tài khoản'
+                  label={t.accountType}
                   value={accountType}
                   onChange={event => setAccountType(event.target.value)}
                   disabled={saving}
@@ -380,7 +383,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
             <Grid item xs={12} sm={6}>
               <FormControlLabel
                 control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} />}
-                label='Đang sử dụng'
+                label={t.active}
               />
             </Grid>
             <Grid item xs={12} sm={6}>

@@ -33,6 +33,7 @@ import {
   PYTHON_VARS_HELP
 } from './quyTacLuongTypes'
 import type { OptionRowType, SalaryRuleFormState, SalaryRuleRecordType } from './quyTacLuongTypes'
+import { useUiText } from '@/hooks/useUiText'
 
 const TEXT_FONT_FAMILY =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
@@ -83,6 +84,7 @@ const QuyTacLuongDialog = ({
   onClose,
   onApply
 }: QuyTacLuongDialogProps) => {
+  const t = useUiText()
   const [form, setForm] = useState<SalaryRuleFormState>(initialForm)
   const [error, setError] = useState<string>('')
   const [localRelationsLoaded, setLocalRelationsLoaded] = useState<boolean>(relationsLoaded)
@@ -324,9 +326,7 @@ const QuyTacLuongDialog = ({
 
   const generalTabContent = (
     <Box>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Điều kiện
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.condition}</Typography>
       <Grid container spacing={4} sx={{ mb: 3 }}>
         {renderSelectField(
           'Dựa trên (điều kiện)',
@@ -340,8 +340,8 @@ const QuyTacLuongDialog = ({
             <TextField
               fullWidth
               size='small'
-              label='Miền áp dụng (domain)'
-              placeholder="VD: [('country_id', '=', 241)] — áp dụng trên phiếu lương (hr.payslip)"
+              label={t.domainLabel}
+              placeholder={t.domainExample}
               value={form.conditionDomain}
               onChange={event => patch({ conditionDomain: event.target.value })}
             />
@@ -354,7 +354,7 @@ const QuyTacLuongDialog = ({
               size='small'
               multiline
               rows={5}
-              label='Điều kiện Python'
+              label={t.pythonCondition}
               value={form.conditionPython}
               onChange={event => patch({ conditionPython: event.target.value })}
             />
@@ -364,9 +364,7 @@ const QuyTacLuongDialog = ({
           </Grid>
         )}
       </Grid>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Tính toán
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.computationTab}</Typography>
       <Grid container spacing={4}>
         {renderSelectField('Cách tính', form.amountSelect, value => patch({ amountSelect: value }), AMOUNT_SELECT_OPTIONS)}
         {form.amountSelect === 'percentage' && (
@@ -375,7 +373,7 @@ const QuyTacLuongDialog = ({
               <TextField
                 fullWidth
                 size='small'
-                label='Cơ sở tính phần trăm'
+                label={t.percentageBase}
                 placeholder='VD: BASIC'
                 value={form.amountPercentageBase}
                 onChange={event => patch({ amountPercentageBase: event.target.value })}
@@ -387,7 +385,7 @@ const QuyTacLuongDialog = ({
                 fullWidth
                 size='small'
                 type='number'
-                label='Phần trăm (%)'
+                label={t.percentage}
                 value={form.amountPercentage}
                 onChange={event => patch({ amountPercentage: event.target.value })}
                 inputProps={{ step: 'any' }}
@@ -401,7 +399,7 @@ const QuyTacLuongDialog = ({
               fullWidth
               size='small'
               type='number'
-              label='Giá trị cố định'
+              label={t.fixedAmount}
               value={form.amountFix}
               onChange={event => patch({ amountFix: event.target.value })}
               inputProps={{ step: 'any' }}
@@ -413,7 +411,7 @@ const QuyTacLuongDialog = ({
             <TextField
               fullWidth
               size='small'
-              label='Số lượng (quantity)'
+              label={t.quantity}
               placeholder='VD: 1.0'
               value={form.quantity}
               onChange={event => patch({ quantity: event.target.value })}
@@ -428,7 +426,7 @@ const QuyTacLuongDialog = ({
               size='small'
               multiline
               rows={6}
-              label='Mã Python tính lương'
+              label={t.pythonCodeLabel}
               value={form.amountPythonCompute}
               onChange={event => patch({ amountPythonCompute: event.target.value })}
             />
@@ -448,7 +446,7 @@ const QuyTacLuongDialog = ({
         <TextField
           fullWidth
           size='small'
-          label='Tên đầu vào'
+          label={t.inputName}
           placeholder='VD: Basic Salary'
           value={form.inputName}
           onChange={event => patch({ inputName: event.target.value })}
@@ -469,7 +467,7 @@ const QuyTacLuongDialog = ({
           fullWidth
           size='small'
           type='number'
-          label='Giá trị mặc định'
+          label={t.defaultValue}
           value={form.inputDefaultValue}
           onChange={event => patch({ inputDefaultValue: event.target.value })}
           disabled={!form.inputSelectedByDefault}
@@ -480,7 +478,7 @@ const QuyTacLuongDialog = ({
         <TextField
           fullWidth
           size='small'
-          label='Hậu tố đầu vào'
+          label={t.inputSuffix}
           placeholder='VD: monthly…'
           value={form.inputSuffix}
           onChange={event => patch({ inputSuffix: event.target.value })}
@@ -492,7 +490,7 @@ const QuyTacLuongDialog = ({
           size='small'
           multiline
           rows={3}
-          label='Hướng dẫn người dùng nhập'
+          label={t.inputInstructions}
           value={form.userInstructions}
           onChange={event => patch({ userInstructions: event.target.value })}
         />
@@ -501,8 +499,8 @@ const QuyTacLuongDialog = ({
         <TextField
           fullWidth
           size='small'
-          label='Đang dùng trong định nghĩa?'
-          value={inputUsedInDefinition ? 'Có' : 'Không'}
+          label={t.usedInDefinition}
+          value={inputUsedInDefinition ? t.credit : t.no}
           helperText='Trường hệ thống tính (input_used_in_definition) — chỉ đọc'
           disabled
         />
@@ -521,13 +519,13 @@ const QuyTacLuongDialog = ({
             fullWidth
             size='small'
             type='color'
-            label='Màu sắc'
+            label={t.color}
             value={form.color}
             onChange={event => patch({ color: event.target.value })}
             InputLabelProps={{ shrink: true }}
           />
         ) : (
-          <TextField fullWidth size='small' label='Màu sắc' value={form.color} onChange={event => patch({ color: event.target.value })} />
+          <TextField fullWidth size='small' label={t.color} value={form.color} onChange={event => patch({ color: event.target.value })} />
         )}
       </Grid>
       {renderSwitchField('In đậm', form.bold, value => patch({ bold: value }))}
@@ -540,8 +538,8 @@ const QuyTacLuongDialog = ({
         <TextField
           fullWidth
           size='small'
-          label='Tên hiển thị bổ sung (note)'
-          placeholder='Thông tin thêm in dưới dòng quy tắc này'
+          label={t.additionalDisplayName}
+          placeholder={t.additionalInfoPrintedBelow}
           value={form.note}
           onChange={event => patch({ note: event.target.value })}
         />
@@ -552,7 +550,7 @@ const QuyTacLuongDialog = ({
           size='small'
           multiline
           rows={3}
-          label='Mẫu giải thích (Explanation Template)'
+          label={t.explanationTemplate}
           value={form.explanationTemplate}
           onChange={event => patch({ explanationTemplate: event.target.value })}
         />
@@ -579,7 +577,7 @@ const QuyTacLuongDialog = ({
           fullWidth
           size='small'
           type='number'
-          label='Vòng tính (Round of Computation)'
+          label={t.computationRound}
           value={form.roundOfComputation}
           onChange={event => patch({ roundOfComputation: event.target.value })}
           inputProps={{ step: 1 }}
@@ -591,7 +589,7 @@ const QuyTacLuongDialog = ({
           size='small'
           multiline
           rows={2}
-          label='Phân bổ phân tích (analytic_distribution)'
+          label={t.analyticDistribution}
           helperText='Hệ thống quản lý theo cấu hình phân bổ phân tích — hộp thoại chỉ hiển thị để đối chiếu, giữ nguyên khi lưu'
           value={original?.analytic_distribution == null ? '—' : JSON.stringify(original.analytic_distribution)}
           disabled
@@ -603,10 +601,10 @@ const QuyTacLuongDialog = ({
   const tabs: OdooTabItem[] = [
     { value: 'general', label: 'Chung', icon: 'tabler-info-circle', content: generalTabContent },
     ...(form.inputUsageEmployee || form.inputUsagePayslip
-      ? [{ value: 'input', label: 'Tuỳ chọn đầu vào', icon: 'tabler-input', content: inputTabContent } as OdooTabItem]
+      ? [{ value: 'input', label: t.inputOptionsTab, icon: 'tabler-input', content: inputTabContent } as OdooTabItem]
       : []),
-    { value: 'display', label: 'Hiển thị', icon: 'tabler-eye', content: displayTabContent },
-    { value: 'accounting', label: 'Kế toán', icon: 'tabler-calculator', content: accountingTabContent }
+    { value: 'display', label: t.displayTab, icon: 'tabler-eye', content: displayTabContent },
+    { value: 'accounting', label: t.accounting, icon: 'tabler-calculator', content: accountingTabContent }
   ]
 
   // VI: Hộp thoại dùng DraggableDialog dùng chung (kéo bằng thanh tiêu đề + kéo giãn cạnh/góc khi bật resizable);
@@ -630,26 +628,18 @@ const QuyTacLuongDialog = ({
           <Typography variant='body2' sx={{ color: 'text.secondary', flexGrow: 1 }}>
             Áp dụng thay đổi vào dòng quy tắc trong bảng — chỉ ghi xuống ERP khi bấm Lưu cấu trúc lương.
           </Typography>
-          <Button variant='outlined' size='small' onClick={onClose}>
-            Huỷ
-          </Button>
-          <Button variant='contained' size='small' onClick={handleApply} startIcon={<i className='tabler-device-floppy' />}>
-            Áp dụng thay đổi
-          </Button>
+          <Button variant='outlined' size='small' onClick={onClose}>{t.cancel}</Button>
+          <Button variant='contained' size='small' onClick={handleApply} startIcon={<i className='tabler-device-floppy' />}>{t.applyChanges}</Button>
         </>
       }
     >
       <Box sx={{ '& .MuiInputBase-root, & .MuiInputLabel-root': { fontFamily: TEXT_FONT_FAMILY, fontSize: '0.85rem' } }}>
         {relationsLoading && <LinearProgress sx={{ mb: 2 }} />}
         {original?.modified_by_user && (
-          <Alert severity='warning' sx={{ mb: 3 }}>
-            Quy tắc này đã được sửa thủ công và sẽ không còn được hệ thống tự động cập nhật.
-          </Alert>
+          <Alert severity='warning' sx={{ mb: 3 }}>{t.manualRuleEditedNotice}</Alert>
         )}
         {original?.created_by_user && (
-          <Alert severity='info' sx={{ mb: 3 }}>
-            Quy tắc này do người dùng tự tạo; hệ thống sẽ không tự động cập nhật nó.
-          </Alert>
+          <Alert severity='info' sx={{ mb: 3 }}>{t.manualRuleCreatedNotice}</Alert>
         )}
         {relationsError && (
           <Alert severity='warning' sx={{ mb: 3 }}>
@@ -673,8 +663,8 @@ const QuyTacLuongDialog = ({
             <TextField
               fullWidth
               size='small'
-              label='Tên quy tắc'
-              placeholder='VD: Lương thực nhận'
+              label={t.salaryRuleName}
+              placeholder={t.exampleNetSalary}
               value={form.name}
               onChange={event => patch({ name: event.target.value })}
               required
@@ -684,7 +674,7 @@ const QuyTacLuongDialog = ({
             <TextField
               fullWidth
               size='small'
-              label='Mã'
+              label={t.code}
               value={form.code}
               onChange={event => patch({ code: event.target.value })}
               required
@@ -693,10 +683,10 @@ const QuyTacLuongDialog = ({
           {renderMultiSelectField('Nhóm lương (Categories)', form.categoryIds, value => patch({ categoryIds: value }), categories, relationsLocked)}
           <Grid item xs={12} sm={6} md={4}>
             <FormControl fullWidth size='small'>
-              <InputLabel>Cấu trúc lương</InputLabel>
+              <InputLabel>{t.payrollStructure}</InputLabel>
               <Select
                 multiple
-                label='Cấu trúc lương'
+                label={t.payrollStructure}
                 value={displayStructureIds}
                 disabled
                 renderValue={selected =>
@@ -721,7 +711,7 @@ const QuyTacLuongDialog = ({
                   size='small'
                 />
               }
-              label='Nhận đầu vào: Nhân viên'
+              label={t.inputFromEmployee}
             />
           </Grid>
           <Grid item xs={12} sm={6} md={4}>
@@ -733,7 +723,7 @@ const QuyTacLuongDialog = ({
                   size='small'
                 />
               }
-              label='Nhận đầu vào: Phiếu lương'
+              label={t.inputFromPayslip}
             />
           </Grid>
           {renderOptionSelectField('Quốc gia', form.countryId, value => patch({ countryId: value }), countries, '(Tất cả quốc gia)')}
@@ -742,7 +732,7 @@ const QuyTacLuongDialog = ({
               fullWidth
               size='small'
               type='number'
-              label='Trình tự (sequence)'
+              label={t.sequence}
               value={form.sequence}
               onChange={event => patch({ sequence: event.target.value })}
               inputProps={{ step: 1 }}

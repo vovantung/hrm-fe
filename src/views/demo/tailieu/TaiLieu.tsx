@@ -1782,7 +1782,7 @@ const TaiLieu = () => {
                   duyệt — kéo viền dọc để chỉnh độ rộng (240–640px), đóng/mở bằng nút ở góc phải trên cùng hàng
                   tiêu đề. Nút này luôn đứng đúng một vị trí ở cả danh sách lẫn màn hình chi tiết/tạo mới khi
                   chuyển qua lại (ghim ở góc phải trên cùng, không nhảy theo cụm nút hành động). Riêng bốn trang
-                  Báo cáo kế toán không có panel này.
+                  Bốn trang Báo cáo không có panel này.
                 </Typography>
               </DocNote>
             </Box>
@@ -1809,6 +1809,19 @@ const TaiLieu = () => {
                     <BusinessDiagram nodes={workflow.diagram} />
                     {workflow.diagramNote && <Typography sx={{ ...bodySx, mt: 1.25 }}>{workflow.diagramNote}</Typography>}
                   </>
+                )}
+                {workflow.image && (
+                  <Box sx={{ mt: 2 }}>
+                    <Box
+                      component='img'
+                      src={workflow.image.src}
+                      alt={workflow.image.caption}
+                      sx={{ display: 'block', maxWidth: '100%', height: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: '2px' }}
+                    />
+                    <Typography sx={{ ...bodySx, mt: 0.75, color: 'text.secondary', fontStyle: 'italic' }}>
+                      {workflow.image.caption}
+                    </Typography>
+                  </Box>
                 )}
                 <Box component='ol' sx={{ m: 0, mt: 1.5, pl: 3.25 }}>
                   {workflow.steps.map(step => (

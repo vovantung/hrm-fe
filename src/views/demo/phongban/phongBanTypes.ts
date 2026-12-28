@@ -5,6 +5,8 @@
 //     fields_get + list/form/kanban/search/hierarchy arch + sample data; txu3 schema cross-checked via
 //     information_schema).
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type DepartmentRecordType = {
   id: number
   name?: string | null
@@ -38,7 +40,11 @@ export type EmployeeCountRowType = {
 
 // VI: Bảng màu color_picker của Odoo (chỉ số 0–11) — nhãn hiển thị dạng số màu cho dễ đối chiếu dữ liệu.
 // EN: Odoo color-picker palette indices (0–11) — display labels use the color number for data matching.
-export const DEPARTMENT_COLOR_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
-  value: String(index),
-  label: index === 0 ? '0 — Mặc định' : `Màu ${index}`
-}))
+export const DEPARTMENT_COLOR_OPTIONS = (locale: UiLocale) =>
+  Array.from({ length: 12 }, (_, index) => ({
+    value: String(index),
+    label:
+      index === 0
+        ? ({ vi: '0 — Mặc định', en: '0 — Default', fr: '0 — Par défaut', ar: '0 — افتراضي' }[locale])
+        : ({ vi: `Màu ${index}`, en: `Color ${index}`, fr: `Couleur ${index}`, ar: `اللون ${index}` }[locale])
+  }))

@@ -37,6 +37,7 @@ import { alpha } from '@mui/material/styles'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
+import { useUiText } from '@/hooks/useUiText'
 
 type ColumnCellType = {
   expressionLabel?: string | null
@@ -227,6 +228,7 @@ function shiftYear(date: string, years: number): string {
 //     dynamically resolve reportId via GET /acc/report/resolve (never hardcode — ids change per DB import),
 //     render the indicator tree via GET /acc/report?reportId=&asOfDate=, click an account line to drill down.
 const BaoCaoCanDoi = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -311,7 +313,7 @@ const BaoCaoCanDoi = () => {
 
       options.push({
         kind: 'international',
-        label: 'Nước ngoài',
+        label: t.foreign,
         reportId: international.reportId,
         name: international.name
       })
@@ -322,7 +324,7 @@ const BaoCaoCanDoi = () => {
     try {
       const vietnam = await resolveReportId('vietnam')
 
-      options.push({ kind: 'vietnam', label: 'Việt Nam', reportId: vietnam.reportId, name: vietnam.name })
+      options.push({ kind: 'vietnam', label: t.vietnam, reportId: vietnam.reportId, name: vietnam.name })
     } catch (e) {
       if (!firstError) firstError = e
     }
@@ -357,7 +359,7 @@ const BaoCaoCanDoi = () => {
       setReportOptions(prev => {
         const entry: ReportOptionType = {
           kind,
-          label: kind === 'vietnam' ? 'Việt Nam' : 'Nước ngoài',
+          label: kind === 'vietnam' ? t.vietnam : t.foreign,
           reportId: resolved.reportId,
           name: resolved.name
         }
@@ -522,7 +524,7 @@ const BaoCaoCanDoi = () => {
 
       setDrillData((json?.data && !json?.lines ? json.data : json) as DrillDownType)
     } catch (exception) {
-      setDrillError(exception instanceof Error ? exception.message : 'Không tải được chi tiết bút toán')
+      setDrillError(exception instanceof Error ? exception.message: t.entryDetailLoadFailed)
     } finally {
       setDrillLoading(false)
     }
@@ -628,7 +630,7 @@ const BaoCaoCanDoi = () => {
         <TextField
           size='small'
           type='date'
-          label='Ngày chốt sổ (As of Date)'
+          label={t.asOfDate}
           value={asOfDate}
           InputLabelProps={{ shrink: true }}
           onChange={event => {
@@ -641,23 +643,23 @@ const BaoCaoCanDoi = () => {
           sx={{ minWidth: 190 }}
         />
         <FormControl size='small' sx={{ minWidth: 190 }}>
-          <InputLabel>So sánh kỳ trước</InputLabel>
+          <InputLabel>{t.comparePreviousPeriod}</InputLabel>
           <Select
-            label='So sánh kỳ trước'
+            label={t.comparePreviousPeriod}
             value={comparison}
             onChange={event => {
               setComparison(event.target.value)
               loadReport(asOfDate, event.target.value)
             }}
           >
-            <MenuItem value='none'>Không so sánh</MenuItem>
-            <MenuItem value='previousYear'>Cùng kỳ năm trước</MenuItem>
+            <MenuItem value='none'>{t.noComparison}</MenuItem>
+            <MenuItem value='previousYear'>{t.samePeriodLastYear}</MenuItem>
           </Select>
         </FormControl>
         <FormControl size='small' sx={{ minWidth: 190 }}>
-          <InputLabel>Loại báo cáo</InputLabel>
+          <InputLabel>{t.reportType}</InputLabel>
           <Select
-            label='Loại báo cáo'
+            label={t.reportType}
             value={reportType}
             onChange={event => {
               setReportType(event.target.value)
@@ -667,8 +669,8 @@ const BaoCaoCanDoi = () => {
             {(reportOptions.length > 0
               ? reportOptions
               : [
-                  { kind: 'vietnam', label: 'Việt Nam' },
-                  { kind: 'international', label: 'Nước ngoài' }
+                  { kind: 'vietnam', label: t.vietnam },
+                  { kind: 'international', label: t.foreign }
                 ]
             ).map(option => (
               <MenuItem key={option.kind} value={option.kind}>
@@ -701,10 +703,10 @@ const BaoCaoCanDoi = () => {
               right next to the view-mode button: the full label lives in the tooltip/aria-label and the switch in the
               dropdown popover, keeping the control row compact; the button is tinted primary while the filter is on
               (like the history-panel toggle when open). */}
-          <Tooltip title='Chỉ dòng có giá trị khác không'>
+          <Tooltip title={t.nonzeroOnly}>
             <IconButton
               size='small'
-              aria-label='Chỉ dòng có giá trị khác không'
+              aria-label={t.nonzeroOnly}
               aria-haspopup='true'
               aria-expanded={hideZeroAnchorEl ? true : undefined}
               onClick={event => setHideZeroAnchorEl(event.currentTarget)}
@@ -736,7 +738,7 @@ const BaoCaoCanDoi = () => {
                     onChange={event => setHideZeroLines(event.target.checked)}
                   />
                 }
-                label='Chỉ dòng có giá trị khác không'
+                label={t.nonzeroOnly}
               />
             </Box>
           </Popover>
@@ -758,10 +760,10 @@ const BaoCaoCanDoi = () => {
               </IconButton>
             </Tooltip>
           ) : (
-            <Tooltip title='Dạng bảng'>
+            <Tooltip title={t.tableView}>
               <IconButton
                 size='small'
-                aria-label='Dạng bảng'
+                aria-label={t.tableView}
                 onClick={() => setViewMode('table')}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
@@ -773,11 +775,11 @@ const BaoCaoCanDoi = () => {
               dạng nút icon 32px viền divider (như nút đóng/mở panel lịch sử), nhãn ở tooltip/aria-label.
               EN: Print report placed right after the view-mode button (the Print layout button in table view), as a
               32px divider-bordered icon button (like the history-panel toggle), label in tooltip/aria-label. */}
-          <Tooltip title='In báo cáo'>
+          <Tooltip title={t.printReport}>
             <IconButton
               size='small'
               onClick={handlePrint}
-              aria-label='In báo cáo'
+              aria-label={t.printReport}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-printer' />
@@ -844,10 +846,8 @@ const BaoCaoCanDoi = () => {
               <TableRow>
                 {/* VI: Bỏ tên cột "Chỉ tiêu" — ô tiêu đề đầu để trống ở cả hai dạng xem. EN: The "Indicator" column title is omitted — the first header cell stays blank in both views. */}
                 <TableCell sx={{ fontWeight: 700 }} />
-                <TableCell sx={{ width: 110, fontWeight: 700 }}>Mã số</TableCell>
-                <TableCell align='right' sx={{ width: 240, fontWeight: 700 }}>
-                  Số cuối kỳ
-                </TableCell>
+                <TableCell sx={{ width: 110, fontWeight: 700 }}>{t.codeNumber}</TableCell>
+                <TableCell align='right' sx={{ width: 240, fontWeight: 700 }}>{t.closingBalance}</TableCell>
                 {comparison === 'previousYear' && (
                   <TableCell align='right' sx={{ width: 240, fontWeight: 700 }}>
                     Kỳ trước ({formatDate(compDate)})
@@ -969,7 +969,7 @@ const BaoCaoCanDoi = () => {
               {flatRows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={comparison === 'previousYear' ? 4 : 3} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                    {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Báo cáo chưa có dữ liệu tại ngày chốt sổ này.'}
+                    {error ? t.erpDataLoadFailed : t.noReportDataAtDate}
                   </TableCell>
                 </TableRow>
               )}
@@ -1064,10 +1064,8 @@ const BaoCaoCanDoi = () => {
                 <TableRow>
                   {/* VI: Bỏ tên cột "Chỉ tiêu" — ô tiêu đề đầu để trống ở cả hai dạng xem. EN: The "Indicator" column title is omitted — the first header cell stays blank in both views. */}
                   <TableCell sx={{ fontWeight: 700 }} />
-                  <TableCell sx={{ width: 90, fontWeight: 700 }}>Mã số</TableCell>
-                  <TableCell align='right' sx={{ width: 200, fontWeight: 700 }}>
-                    Số cuối kỳ
-                  </TableCell>
+                  <TableCell sx={{ width: 90, fontWeight: 700 }}>{t.codeNumber}</TableCell>
+                  <TableCell align='right' sx={{ width: 200, fontWeight: 700 }}>{t.closingBalance}</TableCell>
                   {comparison === 'previousYear' && (
                     <TableCell align='right' sx={{ width: 200, fontWeight: 700 }}>
                       Kỳ trước ({formatDate(compDate)})
@@ -1119,9 +1117,7 @@ const BaoCaoCanDoi = () => {
                 })}
                 {printRows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={comparison === 'previousYear' ? 4 : 3} align='center'>
-                      Báo cáo chưa có dữ liệu tại ngày chốt sổ này.
-                    </TableCell>
+                    <TableCell colSpan={comparison === 'previousYear' ? 4 : 3} align='center'>{t.noReportDataAtDate}</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -1161,14 +1157,14 @@ const BaoCaoCanDoi = () => {
               >
                 <TableHead>
                   <TableRow>
-                    <TableCell>Ngày</TableCell>
-                    <TableCell>Bút toán</TableCell>
-                    <TableCell>Tài khoản</TableCell>
-                    <TableCell>Đối tác</TableCell>
-                    <TableCell>Diễn giải</TableCell>
-                    <TableCell align='right'>Nợ</TableCell>
-                    <TableCell align='right'>Có</TableCell>
-                    <TableCell align='right'>Số dư</TableCell>
+                    <TableCell>{t.date}</TableCell>
+                    <TableCell>{t.journalEntry}</TableCell>
+                    <TableCell>{t.account}</TableCell>
+                    <TableCell>{t.partner}</TableCell>
+                    <TableCell>{t.narration}</TableCell>
+                    <TableCell align='right'>{t.debit}</TableCell>
+                    <TableCell align='right'>{t.credit}</TableCell>
+                    <TableCell align='right'>{t.balance}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1190,9 +1186,7 @@ const BaoCaoCanDoi = () => {
                   ))}
                   {(drillData?.lines ?? []).length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} align='center' sx={{ py: 4, color: 'text.secondary' }}>
-                        Không có bút toán nào trong kỳ.
-                      </TableCell>
+                      <TableCell colSpan={8} align='center' sx={{ py: 4, color: 'text.secondary' }}>{t.noEntriesInPeriod}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -1201,11 +1195,9 @@ const BaoCaoCanDoi = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Tooltip title='Đóng'>
+          <Tooltip title={t.close}>
             <span>
-              <Button variant='outlined' onClick={() => setDrillOpen(false)}>
-                Đóng
-              </Button>
+              <Button variant='outlined' onClick={() => setDrillOpen(false)}>{t.close}</Button>
             </span>
           </Tooltip>
         </DialogActions>

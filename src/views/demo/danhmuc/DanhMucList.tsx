@@ -30,6 +30,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -75,6 +76,7 @@ function formatDateOnly(value?: string | null): string {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const DanhMucList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -335,18 +337,14 @@ const DanhMucList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Danh mục
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.category}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Button
             variant='contained'
             startIcon={<i className='tabler-plus' />}
             onClick={() => router.push(`${pathname}/create`)}
-          >
-            Tạo mới danh mục
-          </Button>
+          >{t.createCategory}</Button>
           {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này tại góc phải trên cùng, cùng hàng tiêu đề. */}
           {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
           <UserHistoryToggleButton />
@@ -357,7 +355,7 @@ const DanhMucList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên danh mục'
+          label={t.searchByCategoryPh}
           placeholder='VD: Laptop, Hàng hóa…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -366,9 +364,7 @@ const DanhMucList = () => {
           variant='outlined'
           onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
           disabled={loading}
-        >
-          Tải lại
-        </Button>
+        >{t.reload}</Button>
       </Box>
 
       {error && (
@@ -439,17 +435,17 @@ const DanhMucList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên danh mục</TableCell>}
-                  {isColumnVisible('parentCategory') && <TableCell>Danh mục cha</TableCell>}
-                  {isColumnVisible('productCount') && <TableCell align='center'>Số sản phẩm</TableCell>}
-                  {isColumnVisible('updatedAt') && <TableCell>Cập nhật lần cuối</TableCell>}
+                  {isColumnVisible('name') && <TableCell>{t.categoryName}</TableCell>}
+                  {isColumnVisible('parentCategory') && <TableCell>{t.parentCategory}</TableCell>}
+                  {isColumnVisible('productCount') && <TableCell align='center'>{t.productCount}</TableCell>}
+                  {isColumnVisible('updatedAt') && <TableCell>{t.lastUpdated}</TableCell>}
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên danh mục' },
-                      { key: 'parentCategory', label: 'Danh mục cha' },
-                      { key: 'productCount', label: 'Số sản phẩm' },
-                      { key: 'updatedAt', label: 'Cập nhật lần cuối' }
+                      { key: 'name', label: t.categoryName },
+                      { key: 'parentCategory', label: t.parentCategory },
+                      { key: 'productCount', label: t.productCount },
+                      { key: 'updatedAt', label: t.lastUpdated }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -497,7 +493,7 @@ const DanhMucList = () => {
                 {categories.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có danh mục nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có danh mục nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}

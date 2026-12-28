@@ -37,6 +37,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // Util Imports (local)
 import {
@@ -66,6 +67,7 @@ function todayIsoLocal(): string {
 // EN: Allocation state wordmark, 30px tall like the leave wordmark: two-step types show 3 segments
 //     (Pending -> Second approval -> Approved), others 2; refused shows a single chip.
 const AllocationStateWordmark = ({ allocation }: { allocation: TimeOffAllocationRecordType }) => {
+  const t = useUiText()
   const theme = useTheme()
   const isLight = theme.palette.mode === 'light'
   const stateKey = (allocation.state ?? '').trim().toLowerCase()
@@ -89,21 +91,19 @@ const AllocationStateWordmark = ({ allocation }: { allocation: TimeOffAllocation
           whiteSpace: 'nowrap',
           userSelect: 'none'
         }}
-      >
-        Đã từ chối
-      </Box>
+      >{t.refused}</Box>
     )
   }
 
   const steps = both
     ? [
-        { key: 'confirm', label: 'Chờ duyệt' },
-        { key: 'validate1', label: 'Duyệt lần hai' },
-        { key: 'validate', label: 'Đã duyệt' }
+        { key: 'confirm', label: t.pendingApproval },
+        { key: 'validate1', label: t.approvedStep2 },
+        { key: 'validate', label: t.approved }
       ]
     : [
-        { key: 'confirm', label: 'Chờ duyệt' },
-        { key: 'validate', label: 'Đã duyệt' }
+        { key: 'confirm', label: t.pendingApproval },
+        { key: 'validate', label: t.approved }
       ]
 
   const activeIndex = Math.max(
@@ -191,6 +191,7 @@ function formatStoredDaysQty(record: TimeOffAllocationRecordType, daysValue?: nu
 //     type, quantity in the type's unit, accrual plan, reason and granted/taken/remaining balances;
 //     a single action_approve button labelled Approve/Validate by the can_* flags.
 const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -453,7 +454,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
         setSuccess('Đã lưu phân bổ ngày nghỉ.')
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu phân bổ thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveAllocationFailed)
     } finally {
       setSaving(false)
     }
@@ -492,7 +493,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
             : 'Đã duyệt phân bổ.'
       )
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Thao tác thất bại')
+      setError(exception instanceof Error ? exception.message: t.operationFailed)
     } finally {
       setActionBusy(null)
     }
@@ -515,7 +516,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
 
       router.push(pathname.replace(/\/[^/]+$/, ''))
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa phân bổ thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteAllocationFailed)
       setDeleteOpen(false)
     } finally {
       setDeleting(false)
@@ -526,7 +527,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới phân bổ' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createAllocation : 'Lưu thay đổi'
 
   const both = (record?.validationType ?? '').trim().toLowerCase() === 'both'
 
@@ -616,11 +617,11 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
           exactly the same spot as on the list page. */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
@@ -692,7 +693,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Tiêu đề'
+                label={t.titleLabel}
                 placeholder='VD: Nghỉ phép năm (từ 01/01/2026 đến 31/12/2026)'
                 value={formName}
                 onChange={event => setFormName(event.target.value)}
@@ -716,15 +717,15 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
               <FormControl fullWidth size='small'>
-                <InputLabel required>Nhân viên</InputLabel>
+                <InputLabel required>{t.employee}</InputLabel>
                 <Select
-                  label='Nhân viên'
+                  label={t.employee}
                   value={formEmployeeId === '' ? '' : String(formEmployeeId)}
                   onChange={event => handleEmployeeChange(event.target.value === '' ? '' : Number(event.target.value))}
                   disabled={formDisabled || stateKey === 'refuse' || stateKey === 'validate'}
                 >
                   <MenuItem value=''>
-                    <em>— Chọn nhân viên —</em>
+                    <em>{t.selectEmployeeOption}</em>
                   </MenuItem>
                   {employees.map(employee => (
                     <MenuItem key={employee.id} value={String(employee.id)}>
@@ -736,15 +737,15 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Phòng ban</InputLabel>
+                <InputLabel>{t.department}</InputLabel>
                 <Select
-                  label='Phòng ban'
+                  label={t.department}
                   value={formDepartmentId === '' ? '' : String(formDepartmentId)}
                   onChange={event => setFormDepartmentId(event.target.value === '' ? '' : Number(event.target.value))}
                   disabled={departmentLocked}
                 >
                   <MenuItem value=''>
-                    <em>— Không chọn —</em>
+                    <em>{t.notSelectedOption}</em>
                   </MenuItem>
                   {departments.map(department => (
                     <MenuItem key={department.id} value={String(department.id)}>
@@ -756,15 +757,15 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
               <FormControl fullWidth size='small'>
-                <InputLabel required>Loại phân bổ</InputLabel>
+                <InputLabel required>{t.allocationType}</InputLabel>
                 <Select
-                  label='Loại phân bổ'
+                  label={t.allocationType}
                   value={formWetId === '' ? '' : String(formWetId)}
                   onChange={event => handleWetChange(event.target.value === '' ? '' : Number(event.target.value))}
                   disabled={wetLocked}
                 >
                   <MenuItem value=''>
-                    <em>— Chọn loại phân bổ —</em>
+                    <em>{t.selectAllocationTypeOption}</em>
                   </MenuItem>
                   {wetOptions.map(wet => (
                     <MenuItem key={wet.id} value={String(wet.id)}>
@@ -815,15 +816,15 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Kế hoạch tích lũy</InputLabel>
+                <InputLabel>{t.accrualPlan}</InputLabel>
                 <Select
-                  label='Kế hoạch tích lũy'
+                  label={t.accrualPlan}
                   value={formAccrualPlanId === '' ? '' : String(formAccrualPlanId)}
                   onChange={event => setFormAccrualPlanId(event.target.value === '' ? '' : Number(event.target.value))}
                   disabled={formDisabled}
                 >
                   <MenuItem value=''>
-                    <em>Phân bổ thường (không tích lũy)</em>
+                    <em>{t.regularAllocation}</em>
                   </MenuItem>
                   {accrualPlanOptions.map(plan => (
                     <MenuItem key={plan.id} value={String(plan.id)}>
@@ -862,7 +863,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                     fullWidth
                     size='small'
                     disabled
-                    label='Còn lại'
+                    label={t.remaining}
                     value={formatAllocationRemaining(record)}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
@@ -873,7 +874,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                     fullWidth
                     size='small'
                     disabled
-                    label='Người duyệt lần đầu'
+                    label={t.firstApprover}
                     value={record.approverName ?? '—'}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
@@ -884,7 +885,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                     fullWidth
                     size='small'
                     disabled
-                    label='Người duyệt lần hai'
+                    label={t.secondApprover}
                     value={record.secondApproverName ?? '—'}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
@@ -910,7 +911,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                 multiline
                 minRows={2}
                 label='Lý do'
-                placeholder='Thêm một lý do...'
+                placeholder={t.addReasonPh}
                 value={formNotes}
                 onChange={event => setFormNotes(event.target.value)}
                 disabled={notesLocked}
@@ -921,7 +922,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
       </Box>
 
       <Dialog open={deleteOpen} onClose={() => !deleting && setDeleteOpen(false)}>
-        <DialogTitle>Xóa phân bổ ngày nghỉ</DialogTitle>
+        <DialogTitle>{t.deleteAllocationTitle2}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa phân bổ{' '}
@@ -936,11 +937,9 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDeleteOpen(false)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setDeleteOpen(false)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa phân bổ'}
+            {deleting ? 'Đang xóa…' : t.deleteAllocationTitle}
           </Button>
         </DialogActions>
       </Dialog>

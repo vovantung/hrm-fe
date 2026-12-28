@@ -31,6 +31,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { JOURNAL_TYPE_OPTIONS } from './journalTypes'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // VI: Bản ghi chi tiết sổ nhật ký (GET /api/config/journals/{id}) trả các cột bảng account_journal theo snake_case.
 // EN: Journal detail records (GET /api/config/journals/{id}) return account_journal columns in snake_case.
@@ -69,6 +70,8 @@ type AccountOptionType = {
 //     them with BE defaults. The suspense account is not in the BE DTO, so it is not edited here and stays
 //     untouched in the DB.
 const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -280,7 +283,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
         setSuccess('Đã lưu sổ nhật ký.')
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu sổ nhật ký thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveJournalFailed)
     } finally {
       setSaving(false)
     }
@@ -290,16 +293,16 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới sổ nhật ký' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createJournal : 'Lưu thay đổi'
 
   // VI: Loại của bản ghi cũ có thể nằm ngoài danh sách hiện hành — bổ sung chính giá trị đó vào select để
   //     form không làm mất loại khi lưu (BE sẽ báo lỗi hợp lệ nếu giá trị đó thật sự không được chấp nhận).
   // EN: A legacy record's type may fall outside the current list — add that very value to the select so
   //     saving never silently changes it (the BE will correctly reject it if truly unsupported).
   const journalTypeOptions =
-    journalType && !JOURNAL_TYPE_OPTIONS.some(option => option.value === journalType)
-      ? [...JOURNAL_TYPE_OPTIONS, { value: journalType, label: journalType }]
-      : JOURNAL_TYPE_OPTIONS
+    journalType && !JOURNAL_TYPE_OPTIONS(locale).some(option => option.value === journalType)
+      ? [...JOURNAL_TYPE_OPTIONS(locale), { value: journalType, label: journalType }]
+      : JOURNAL_TYPE_OPTIONS(locale)
 
   if (loading) {
     return (
@@ -350,18 +353,18 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại thu nhỏ xuống hộp 32x32 (size small, icon 20px) như trang chi tiết sản phẩm.
               EN: Back button shrunk to a 32x32 box (size small, 20px icon) like the product detail page. */}
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới sổ nhật ký' : `Chi tiết sổ nhật ký${record?.code ? ` ${record.code}` : ''}`}
+            {isCreate ? t.createJournal : `Chi tiết sổ nhật ký${record?.code ? ` ${record.code}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -424,7 +427,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Tên sổ nhật ký'
+                label={t.journalName}
                 value={name}
                 onChange={event => setName(event.target.value)}
                 disabled={saving}
@@ -435,7 +438,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Mã sổ nhật ký'
+                label={t.journalCode}
                 value={code}
                 onChange={event => setCode(event.target.value)}
                 disabled={saving}
@@ -446,7 +449,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Số thứ tự'
+                label={t.sequence}
                 value={sequence}
                 onChange={event => setSequence(event.target.value)}
                 disabled={saving}
@@ -455,9 +458,9 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Loại nhật ký</InputLabel>
+                <InputLabel>{t.journalType}</InputLabel>
                 <Select
-                  label='Loại nhật ký'
+                  label={t.journalType}
                   value={journalType}
                   onChange={event => setJournalType(event.target.value)}
                   disabled={saving}
@@ -472,9 +475,9 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Tài khoản mặc định</InputLabel>
+                <InputLabel>{t.defaultAccount}</InputLabel>
                 <Select
-                  label='Tài khoản mặc định'
+                  label={t.defaultAccount}
                   value={defaultAccountId}
                   onChange={event => setDefaultAccountId(event.target.value)}
                   disabled={saving}
@@ -510,7 +513,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
             <Grid item xs={12} sm={4}>
               <FormControlLabel
                 control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} />}
-                label='Đang sử dụng'
+                label={t.active}
               />
             </Grid>
           </Grid>

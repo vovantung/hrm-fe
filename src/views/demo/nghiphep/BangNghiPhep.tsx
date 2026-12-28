@@ -47,6 +47,7 @@ import {
   type TimeOffRecordType,
   type WorkEntryTypeRowType
 } from './timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 const ODOO_FONT_FAMILY =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
@@ -65,6 +66,7 @@ const ODOO_FONT_FAMILY =
 //     comes from the BE's new search endpoint (/hrm/hr/time-offs/search, 200-per-call loop until
 //     totalCount is reached, like attendances).
 const BangNghiPhep = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -345,9 +347,7 @@ const BangNghiPhep = () => {
           </Typography>
         )
       })}
-      <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.7rem', mt: 0.5 }}>
-        Bấm để xem / tạo / duyệt đơn nghỉ
-      </Typography>
+      <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.7rem', mt: 0.5 }}>{t.viewLeaveShort}</Typography>
     </Box>
   )
 
@@ -460,15 +460,13 @@ const BangNghiPhep = () => {
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-        <Typography variant='h5' sx={{ fontWeight: 600 }}>
-          Tổng quan ngày nghỉ
-        </Typography>
+        <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.leaveOverview}</Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <IconButton
             size='small'
             onClick={() => setMonth(shiftMonth(month, -1))}
             disabled={loading}
-            aria-label='Tháng trước'
+            aria-label={t.previousMonth}
             sx={{ border: 1, borderColor: 'divider' }}
           >
             <i className='tabler-chevron-left' />
@@ -486,7 +484,7 @@ const BangNghiPhep = () => {
             size='small'
             onClick={() => setMonth(shiftMonth(month, 1))}
             disabled={loading}
-            aria-label='Tháng sau'
+            aria-label={t.nextMonth}
             sx={{ border: 1, borderColor: 'divider' }}
           >
             <i className='tabler-chevron-right' />
@@ -497,8 +495,8 @@ const BangNghiPhep = () => {
             size='small'
             onClick={() => loadMonth(month)}
             disabled={loading}
-            aria-label='Tải lại'
-            title='Tải lại'
+            aria-label={t.reload}
+            title={t.reload}
             sx={{ border: 1, borderColor: 'divider', ml: 2 }}
           >
             <i className='tabler-refresh' />
@@ -584,9 +582,7 @@ const BangNghiPhep = () => {
                       fontWeight: 700,
                       bgcolor: theme.palette.mode === 'light' ? '#f5f5f5' : '#2a2a2a'
                     })}
-                  >
-                    Nhân viên
-                  </TableCell>
+                  >{t.employee}</TableCell>
                   {days.map(day => (
                     <TableCell
                       key={day.dateStr}
@@ -620,9 +616,7 @@ const BangNghiPhep = () => {
                       </Box>
                     </TableCell>
                   ))}
-                  <TableCell align='center' sx={{ minWidth: 64, fontWeight: 700 }}>
-                    Tổng
-                  </TableCell>
+                  <TableCell align='center' sx={{ minWidth: 64, fontWeight: 700 }}>{t.total}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -745,7 +739,7 @@ const BangNghiPhep = () => {
                 {employees.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={days.length + 2} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có nhân viên nào đang hoạt động.'}
+                      {error ? t.erpDataLoadFailed : 'Không có nhân viên nào đang hoạt động.'}
                     </TableCell>
                   </TableRow>
                 )}

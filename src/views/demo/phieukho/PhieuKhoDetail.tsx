@@ -40,12 +40,12 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
 import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
 import {
-  PICKING_STATUS_STEPS,
   formatDateTime,
   formatQty,
   pickingKindConfig,
@@ -69,6 +69,18 @@ type EditableMoveType = {
   demandQty: string
   doneQtyInput: string
   doneQtyRecorded: number
+
+  // VI: Số lượng đang giữ chỗ ở kho nguồn (BE trả reservedQty; phiếu nhập/BE cũ = 0/null) — ô Đã
+  //     thực hiện của phiếu giao mặc định theo số này thay vì toàn bộ nhu cầu.
+  // EN: Quantity currently reserved at the source location (BE reservedQty; receipts/legacy BE = 0)
+  //     — the Done input on deliveries defaults to it instead of full demand.
+  reservedQty: number
+
+  // VI: Phân bổ phần đã giữ chỗ theo từng lot/serial (BE reservedLots) — dùng để điền sẵn lotText và
+  //     chia số lượng thực hiện theo từng lot khi xác nhận.
+  // EN: The reserved part split per lot/serial (BE reservedLots) — pre-fills lotText and splits the
+  //     done quantity per lot on validate.
+  reservedLots: { lotId: number | null; lotName: string; quantity: number }[]
   uomName: string
   tracking: string
   state: string | null
@@ -82,6 +94,16 @@ type EditableMoveType = {
 //     strongest light primary tint + primary 600 text, past paler, upcoming most muted — 2px outer corners via
 //     clip-path, Odoo 0.85rem in-segment font (the header keeps the established wordmark size).
 const PickingStatusBar = ({ state, pickingLabel }: { state?: string | null; pickingLabel: string }) => {
+  const t = useUiText()
+
+  const steps = [
+    { key: 'draft', label: t.draft },
+    { key: 'waiting', label: t.pendingProcessing },
+    { key: 'assigned', label: t.readyStatus },
+    { key: 'done', label: t.completed },
+    { key: 'cancel', label: t.cancelled }
+  ]
+
   const theme = useTheme()
   const activeIndex = pickingStateStepIndex(state)
   const isLight = theme.palette.mode === 'light'
@@ -97,11 +119,11 @@ const PickingStatusBar = ({ state, pickingLabel }: { state?: string | null; pick
   ]
 
   return (
-    <Box sx={{ display: 'flex', userSelect: 'none' }} role='status' aria-label={`Trạng thái ${pickingLabel}`}>
-      {PICKING_STATUS_STEPS.map((step, index) => {
+    <Box sx={{ display: 'flex', userSelect: 'none' }} role='status' aria-label={`${t.status}: ${pickingLabel}`}>
+      {steps.map((step, index) => {
         const isActive = index === activeIndex
         const isPast = activeIndex >= 0 && index < activeIndex
-        const clipPath = index === 0 ? clipPaths[0] : index === PICKING_STATUS_STEPS.length - 1 ? clipPaths[2] : clipPaths[1]
+        const clipPath = index === 0 ? clipPaths[0] : index === steps.length - 1 ? clipPaths[2] : clipPaths[1]
 
         return (
           <Box
@@ -163,19 +185,22 @@ const ReadOnlyField = ({ label, value }: { label: string; value?: ReactNode }) =
   />
 )
 
-// VI: Chi tiết phiếu nhập kho/giao hàng (mirror form stock.picking của Odoo) theo sườn trang chi tiết báo giá:
+// VI: Chi tiết phiếu nhập kho/giao hàng/chuyển nội bộ (mirror form stock.picking của Odoo) theo sườn trang chi tiết báo giá:
 //     header quay lại + số phiếu bên trái; cột phải gồm wordmark trạng thái ở trên và hàng nút hành động theo
 //     trạng thái ngay bên dưới (Xác nhận phiếu/Hủy phiếu/Trả hàng); tab Chứng từ gồm lưới header (đối tác,
 //     đơn gốc, kho nguồn/đích, ngày dự kiến/ngày hoàn thành) và bảng dòng sửa số lượng thực hiện (+lot/serial
 //     cho sản phẩm có theo dõi) khi phiếu còn mở; tab Thông tin khác gồm các trường đọc và liên kết đơn gốc/
-//     phiếu gốc. Phiếu kho chỉ sinh từ đơn mua/bán đã xác nhận nên trang này không có chế độ tạo mới/sửa header.
-// EN: Receipt/delivery detail (mirrors Odoo's stock.picking form) on the quotation-detail skeleton: back button +
+//     phiếu gốc. Phiếu kho sinh từ đơn đã xác nhận hoặc tạo tay từ trang danh sách nên trang này
+//     không có chế độ tạo mới/sửa header (tạo là việc của hộp thoại ở trang danh sách).
+// EN: Receipt/delivery/internal-transfer detail (mirrors Odoo's stock.picking form) on the quotation-detail skeleton: back button +
 //     picking number on the left; right column with the status wordmark on top and the state-driven action row directly
 //     below (Validate/Cancel/Return); the Document tab holds the header grid (partner, origin order, source/destination,
 //     scheduled/done dates) and the moves table with editable done quantities (+lot/serial for tracked products) while
 //     the picking is open; the Other Information tab holds read-only fields and origin/original-picking links. Pickings
-//     are only born from confirmed purchase/sale orders, so this page has no create/header-edit mode.
+//     are born from confirmed orders or created by hand from the list page, so this page has no create/header-edit mode
+//     (creation lives in the list page's dialog).
 const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingKind }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -212,10 +237,10 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
   const normalizedState = (record?.state ?? '').toLowerCase()
   const isReturn = Boolean(record?.isReturn)
 
-  // VI: Phiếu còn mở (xác nhận/hủy được) khi chưa done và chưa cancel — validatePickingState của BE cũng chỉ
-  //     nhận DRAFT/READY cho thao tác ghi tồn.
-  // EN: The picking is still open (validatable/cancellable) when neither done nor cancelled — the BE's
-  //     validatePickingState also only accepts DRAFT/READY for stock-writing operations.
+  // VI: Phiếu còn mở (xác nhận/hủy/kiểm tra giữ chỗ được) khi chưa done và chưa cancel — validatePickingState
+  //     của BE nhận DRAFT/CONFIRMED/ASSIGNED/READY cho thao tác ghi tồn.
+  // EN: The picking is still open (validatable/cancellable/reservable) when neither done nor cancelled — the
+  //     BE's validatePickingState accepts DRAFT/CONFIRMED/ASSIGNED/READY for stock-writing operations.
   const actionable =
     normalizedState === 'draft' ||
     normalizedState === 'waiting' ||
@@ -225,23 +250,34 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
   const showValidate = actionable
   const showCancel = actionable
-  const showReturn = normalizedState === 'done' && !isReturn
+
+
+  // VI: Phiếu chuyển nội bộ DONE không có nút Trả hàng (BE createReturn chỉ nhận incoming/outgoing
+  //     — muốn đảo chuyển kho thì tạo phiếu chuyển ngược chiều mới).
+  // EN: DONE internal transfers get no Return button (BE createReturn only accepts incoming/
+  //     outgoing — reverse a transfer by creating an opposite-direction internal transfer).
+  const showReturn =
+    normalizedState === 'done' && !isReturn && (record?.pickingType ?? '').toLowerCase() !== 'internal'
 
   // VI: Nhãn loại phiếu từ bản ghi (phiếu trả mở từ trang đối nghịch vẫn đúng loại của chính nó); chưa tải xong
   //     thì dùng nhãn của trang đang đứng (kind).
   // EN: The picking-type label from the record (a return opened from the opposite page still carries its own type);
   //     before loading, fall back to the current page's kind label.
   const currentKind: PickingKind =
-    (record?.pickingType ?? '').toLowerCase() === 'incoming' || (record?.pickingType ?? '').toLowerCase() === 'outgoing'
+    (record?.pickingType ?? '').toLowerCase() === 'incoming' ||
+    (record?.pickingType ?? '').toLowerCase() === 'outgoing' ||
+    (record?.pickingType ?? '').toLowerCase() === 'internal'
       ? ((record?.pickingType ?? '').toLowerCase() as PickingKind)
       : kind
 
   const currentConfig = pickingKindConfig[currentKind]
 
-  // VI: Đổ một phiếu đã tải (hoặc vừa xử lý xong) vào form state đang sửa: số lượng thực hiện mặc định là số
-  //     lượng yêu cầu khi dòng chưa ghi nhận, đúng như Odoo điền sẵn mục Done.
-  // EN: Pour a loaded (or just-acted-on) picking into the editable form state: the done quantity defaults to the
-  //     demand quantity when the line has nothing recorded yet, exactly like Odoo pre-fills Done.
+  // VI: Đổ một phiếu đã tải (hoặc vừa xử lý xong) vào form state đang sửa: số lượng thực hiện mặc định là
+  //     số lượng đã ghi nhận, rồi tới số đã giữ chỗ ở phiếu giao (đúng như Odoo điền sẵn Done theo move-line
+  //     đã reserve), cuối cùng mới là số lượng yêu cầu cho phiếu nhập/BE cũ chưa trả reservedQty.
+  // EN: Pour a loaded (or just-acted-on) picking into the editable form state: the done quantity defaults to
+  //     the recorded quantity first, then to the reserved quantity on deliveries (exactly like Odoo pre-fills
+  //     Done from the reserved move lines), and only then to demand for receipts/legacy BEs without reservedQty.
   const applyRecord = (data: PickingDetailType) => {
     setRecord(data)
     setMovesMissing(!Array.isArray(data.moves))
@@ -251,13 +287,42 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         productName: move.productName ?? '',
         description: move.description ?? '',
         demandQty: move.demandQty != null ? String(move.demandQty) : '',
+
+        // VI: Phiếu giao/chuyển nội bộ + BE có trả reservedQty: mặc định giao đúng phần đã giữ chỗ
+        //     (kể cả 0 khi chưa giữ được hàng nào) cho MỌI sản phẩm gồm lot/serial — như Odoo điền sẵn
+        //     Done theo move-line đã reserve; phiếu nhập và BE cũ (reservedQty null) giữ mặc định nhu cầu.
+        // EN: Deliveries/internal transfers + a reservedQty from the BE: default to exactly the
+        //     reserved part (including 0 when nothing could be reserved yet) for ALL products including
+        //     lot/serial — like Odoo pre-filling Done from the reserved move lines; receipts and older
+        //     BEs (reservedQty null) keep the demand default.
         doneQtyInput:
-          move.doneQty != null && Number(move.doneQty) > 0 ? String(move.doneQty) : move.demandQty != null ? String(move.demandQty) : '',
+          move.doneQty != null && Number(move.doneQty) > 0
+            ? String(move.doneQty)
+            : ((data.pickingType ?? '').toLowerCase() === 'outgoing' ||
+                (data.pickingType ?? '').toLowerCase() === 'internal') &&
+                move.reservedQty != null
+              ? String(Number(move.reservedQty))
+              : move.demandQty != null
+                ? String(move.demandQty)
+                : '',
         doneQtyRecorded: Number(move.doneQty ?? 0),
+        reservedQty: Number(move.reservedQty ?? 0),
+        reservedLots: (move.reservedLots ?? [])
+          .filter(lot => lot.lotName)
+          .map(lot => ({
+            lotId: lot.lotId != null ? Number(lot.lotId) : null,
+            lotName: String(lot.lotName),
+            quantity: Number(lot.quantity ?? 0)
+          })),
         uomName: move.uomName ?? '',
         tracking: (move.tracking ?? 'none').toLowerCase(),
         state: move.state ?? null,
-        lotText: ''
+
+        // VI: Điền sẵn các lot/serial đã giữ chỗ (giao/chuyển nội bộ) để người dùng xác nhận ngay mà
+        //     không phải gõ lại; phiếu nhập vẫn để trống như cũ.
+        // EN: Pre-fill the reserved lots/serials (deliveries/internal transfers) so confirming needs
+        //     no re-typing; receipts stay blank as before.
+        lotText: (move.reservedLots ?? []).filter(lot => lot.lotName).map(lot => String(lot.lotName)).join(', ')
       }))
     )
   }
@@ -302,7 +367,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         applyRecord(json.data as PickingDetailType)
       } catch (exception) {
         if (!cancelled) {
-          setSaveError(exception instanceof Error ? exception.message : 'Không tải được phiếu kho')
+          setSaveError(exception instanceof Error ? exception.message: t.pickingLoadFailed)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -326,16 +391,16 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
     if (!slug) return
 
-    router.push(pathname.replace(/\/(receipts|deliveries)\/[^/]+$/, `/${slug}/${targetId}`))
+    router.push(pathname.replace(/\/(receipts|deliveries|internal-transfers)\/[^/]+$/, `/${slug}/${targetId}`))
   }
 
   // VI: Mở đơn gốc (đơn mua với phiếu nhập, đơn bán với phiếu giao) ở trang chi tiết của đơn đó.
   // EN: Opens the origin order (purchase order for receipts, sale order for deliveries) on its detail page.
   const openOriginOrder = () => {
     if (record?.purchaseOrderId != null) {
-      router.push(pathname.replace(/\/(receipts|deliveries)\/[^/]+$/, `/yeucaubaogia/${record.purchaseOrderId}`))
+      router.push(pathname.replace(/\/(receipts|deliveries|internal-transfers)\/[^/]+$/, `/yeucaubaogia/${record.purchaseOrderId}`))
     } else if (record?.saleOrderId != null) {
-      router.push(pathname.replace(/\/(receipts|deliveries)\/[^/]+$/, `/baogia/${record.saleOrderId}`))
+      router.push(pathname.replace(/\/(receipts|deliveries|internal-transfers)\/[^/]+$/, `/baogia/${record.saleOrderId}`))
     }
   }
 
@@ -360,6 +425,55 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       .split(/[\s,;]+/)
       .map(token => token.trim())
       .filter(Boolean)
+
+  // VI: Dòng lot/serial gửi kèm validate cho một dòng có theo dõi: serial mỗi số 1 chiếc (cắt đúng
+  //     số lượng thực hiện khi giảm); lot chia số lượng thực hiện lần lượt theo phần đã giữ của từng
+  //     lot trong reservedLots (token không có trong phần đã giữ nhận toàn bộ phần còn lại như trước).
+  // EN: The lot/serial lines sent with validate for a tracked move: serials one unit each (cut to
+  //     exactly the done quantity when reduced); lots split the done quantity across the reserved
+  //     parts in reservedLots in order (a token outside the reservation takes the whole remainder).
+  const lotLinesForMove = (move: EditableMoveType, done: number) => {
+    const tokens = parseLotTokens(move.lotText)
+
+    if (move.tracking === 'none' || tokens.length === 0) return []
+
+    const reservedFor = (token: string) => move.reservedLots.find(lot => lot.lotName === token)
+
+    if (move.tracking === 'serial') {
+      return tokens.slice(0, Math.max(0, Math.floor(done))).map(token => {
+        const reserved = reservedFor(token)
+
+        return {
+          ...(reserved?.lotId != null ? { lotId: reserved.lotId } : {}),
+          lotName: token,
+          quantity: 1
+        }
+      })
+    }
+
+    let remaining = done
+
+    const lines = tokens
+      .map(token => {
+        const reserved = reservedFor(token)
+        const quantity = reserved ? Math.min(reserved.quantity, Math.max(0, remaining)) : Math.max(0, remaining)
+
+        remaining -= quantity
+
+        return {
+          ...(reserved?.lotId != null ? { lotId: reserved.lotId } : {}),
+          lotName: token,
+          quantity
+        }
+      })
+      .filter(line => line.quantity > 0)
+
+    if (remaining > 0 && lines.length > 0) {
+      lines[lines.length - 1] = { ...lines[lines.length - 1], quantity: lines[lines.length - 1].quantity + remaining }
+    }
+
+    return lines
+  }
 
   // VI: Kiểm tra số lượng thực hiện + lot trước khi gọi validate (BE vẫn kiểm tra lại và là chốt chặn cuối).
   // EN: Validates done quantities + lots before calling validate (the BE re-checks and stays the final gate).
@@ -421,19 +535,11 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           createBackorder,
           lines: moves.map(move => {
             const done = Number(move.doneQtyInput) || 0
-            const tokens = parseLotTokens(move.lotText)
 
             return {
               moveId: move.moveId,
               quantity: done,
-              lotLines:
-                move.tracking === 'none' || tokens.length === 0
-                  ? []
-                  : tokens.map(token =>
-                      move.tracking === 'serial'
-                        ? { lotName: token, quantity: 1 }
-                        : { lotName: token, quantity: done }
-                    )
+              lotLines: lotLinesForMove(move, done)
             }
           })
         })
@@ -456,7 +562,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           : 'Đã xác nhận phiếu.'
       )
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Xác nhận phiếu thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.confirmPayslipFailed)
       setDialogAction(null)
     } finally {
       setActing(false)
@@ -489,8 +595,55 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       await loadDetail(pickingNumericId)
       setSuccess('Đã hủy phiếu.')
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Hủy phiếu thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.cancelPayslipFailed)
       setDialogAction(null)
+    } finally {
+      setActing(false)
+    }
+  }
+
+  // VI: Kiểm tra giữ chỗ (Check Availability của Odoo): BE giữ thêm từ tồn tự do hiện có cho các dòng
+  //     còn thiếu rồi trả phiếu mới; FE tải lại phiếu và báo rõ còn thiếu những dòng nào.
+  // EN: Check Availability: the BE tops up reservations from currently free stock and returns the fresh
+  //     picking; the FE reloads it and reports exactly which lines are still short.
+  const handleReserve = async () => {
+    if (pickingNumericId == null) return
+
+    setActing(true)
+    setSaveError('')
+    setSuccess('')
+
+    try {
+      const res = await fetch(`${erpUrl}/acc/stock-pickings/${pickingNumericId}/reserve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+      }
+
+      await loadDetail(pickingNumericId)
+
+      const stillShort = ((json?.data?.moves ?? []) as PickingMoveType[])
+        .filter(move => {
+          const demand = Number(move.demandQty ?? 0)
+          const reserved = Number(move.reservedQty ?? 0)
+
+          return demand > 0 && reserved < demand
+        })
+        .map(move => `${move.productName || 'một dòng'} giữ ${formatQty(move.reservedQty ?? 0)}/${formatQty(move.demandQty ?? 0)}`)
+
+      setSuccess(
+        stillShort.length > 0
+          ? `Đã kiểm tra giữ chỗ — vẫn chưa đủ hàng: ${stillShort.join('; ')}.`
+          : 'Đã kiểm tra giữ chỗ — phiếu đã giữ đủ hàng.'
+      )
+    } catch (exception) {
+      setSaveError(exception instanceof Error ? exception.message: t.checkReservedFailed)
     } finally {
       setActing(false)
     }
@@ -570,7 +723,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         const slug = pickingSlugForType(newPickingType) ?? pickingSlugForType(backorderOfType === 'incoming' ? 'outgoing' : 'incoming')
 
         if (slug) {
-          router.push(pathname.replace(/\/(receipts|deliveries)\/[^/]+$/, `/${slug}/${newPickingId}`))
+          router.push(pathname.replace(/\/(receipts|deliveries|internal-transfers)\/[^/]+$/, `/${slug}/${newPickingId}`))
 
           return
         }
@@ -579,7 +732,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       await loadDetail(pickingNumericId)
       setSuccess('Đã tạo phiếu trả hàng.')
     } catch (exception) {
-      setSaveError(exception instanceof Error ? exception.message : 'Tạo phiếu trả hàng thất bại')
+      setSaveError(exception instanceof Error ? exception.message: t.createReturnPickingFailed)
       setDialogAction(null)
     } finally {
       setActing(false)
@@ -620,16 +773,36 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
   const originOrderName = record?.purchaseOrderName ?? record?.saleOrderName ?? record?.origin ?? null
   const hasOriginOrder = record?.purchaseOrderId != null || record?.saleOrderId != null
 
+  // VI: Cột Giữ chỗ chỉ có ý nghĩa ở phiếu giao (phiếu nhập không giữ chỗ ở kho nguồn); mọi dòng
+  //     (gồm lot/serial) còn thiếu giữ chỗ so với nhu cầu là “Không có hàng” như Odoo.
+  // EN: The Reserved column only applies to deliveries (receipts reserve nothing at the source);
+  //     every line (including lot/serial) reserving less than demand is the “out of stock” case, as in Odoo.
+  const showReservedColumn = currentKind === 'outgoing' || currentKind === 'internal'
+
+  const reservationShortages = actionable && showReservedColumn
+    ? moves.filter(move => Number(move.demandQty) > Number(move.reservedQty))
+    : []
+
   const documentTabContent = (
     <Box>
       <Grid container spacing={4}>
         <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label={currentConfig.partnerLabel} value={record?.partnerName ?? '—'} />
+          <ReadOnlyField
+            label={currentConfig.partnerLabel}
+            value={
+              currentKind === 'internal'
+                ? `${record?.sourceLocationName ?? '—'} → ${record?.destinationLocationName ?? '—'}`
+                : (record?.partnerName ?? '—')
+            }
+          />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
             <Box sx={{ flexGrow: 1 }}>
-              <ReadOnlyField label={record?.purchaseOrderId != null ? 'Đơn mua' : 'Đơn bán'} value={originOrderName ?? '—'} />
+              <ReadOnlyField
+                label={record?.purchaseOrderId != null ? 'Đơn mua' : record?.saleOrderId != null ? 'Đơn bán' : t.originWord}
+                value={originOrderName ?? '—'}
+              />
             </Box>
             {hasOriginOrder && (
               <Tooltip title={`Mở chi tiết ${record?.purchaseOrderId != null ? 'đơn mua' : 'đơn bán'}`}>
@@ -646,16 +819,16 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           </Box>
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label='Kho nguồn' value={record?.sourceLocationName ?? '—'} />
+          <ReadOnlyField label={t.sourceWarehouse} value={record?.sourceLocationName ?? '—'} />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label='Kho đích' value={record?.destinationLocationName ?? '—'} />
+          <ReadOnlyField label={t.destinationWarehouse} value={record?.destinationLocationName ?? '—'} />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label='Ngày dự kiến' value={formatDateTime(record?.scheduledDate)} />
+          <ReadOnlyField label={t.scheduledDate} value={formatDateTime(record?.scheduledDate)} />
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label='Ngày hoàn thành' value={formatDateTime(record?.doneDate)} />
+          <ReadOnlyField label={t.completionDate} value={formatDateTime(record?.doneDate)} />
         </Grid>
         {record?.backorderOfId != null && (
           <Grid item xs={12} sm={6} md={4}>
@@ -664,10 +837,10 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                 <ReadOnlyField label={isReturn ? 'Phiếu gốc (được trả)' : 'Phiếu gốc (backorder)'} value={record.backorderOfName ?? '—'} />
               </Box>
               {pickingSlugForType(backorderOfType) && (
-                <Tooltip title='Mở phiếu gốc'>
+                <Tooltip title={t.openOriginDocument}>
                   <IconButton
                     size='small'
-                    aria-label='Mở phiếu gốc'
+                    aria-label={t.openOriginDocument}
                     onClick={() => openPicking(record.backorderOfId as number, backorderOfType)}
                     sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, mt: 0.5 }}
                   >
@@ -682,8 +855,19 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
       {actionable && hasTrackedMoves && (
         <Alert severity='info' sx={{ mt: 3 }}>
-          Một số sản phẩm theo dõi lot/serial: khi xác nhận phiếu, hãy nhập số lot (một lot cho mỗi dòng có theo dõi) hoặc các số
-          serial cách nhau bởi dấu phẩy/khoảng trắng cho từng dòng tương ứng.
+          Một số sản phẩm theo dõi lot/serial: ô Lot/Serial đã điền sẵn các lot/serial đã giữ chỗ ở phiếu giao/chuyển nội bộ
+          — sửa khi cần đổi lot giao, hoặc nhập số lot/các số serial cách nhau bởi dấu phẩy/khoảng trắng ở phiếu nhập.
+        </Alert>
+      )}
+
+      {reservationShortages.length > 0 && (
+        <Alert severity='warning' sx={{ mt: 3 }}>
+          Không có hàng: chưa giữ đủ cho{' '}
+          {reservationShortages
+            .map(move => `${move.productName || 'một dòng'} (giữ ${formatQty(move.reservedQty)}/${formatQty(move.demandQty)})`)
+            .join('; ')}
+          . Hàng về kho sẽ được giữ thêm khi bấm Kiểm tra giữ chỗ; xác nhận phiếu sẽ giao phần đã giữ và tạo backorder phần còn lại
+          nếu chọn tạo backorder.
         </Alert>
       )}
 
@@ -691,24 +875,26 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <Table size='small' sx={linesTableSx}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ minWidth: 220 }}>Sản phẩm</TableCell>
-              {isMoveColumnVisible('description') && <TableCell sx={{ minWidth: 180 }}>Mô tả</TableCell>}
-              {isMoveColumnVisible('demandQty') && <TableCell align='right'>Số lượng yêu cầu</TableCell>}
-              {isMoveColumnVisible('doneQty') && <TableCell align='right'>Đã thực hiện</TableCell>}
-              {isMoveColumnVisible('uom') && <TableCell>Đơn vị</TableCell>}
+              <TableCell sx={{ minWidth: 220 }}>{t.product}</TableCell>
+              {isMoveColumnVisible('description') && <TableCell sx={{ minWidth: 180 }}>{t.description}</TableCell>}
+              {isMoveColumnVisible('demandQty') && <TableCell align='right'>{t.requestedQty}</TableCell>}
+              {showReservedColumn && isMoveColumnVisible('reservedQty') && <TableCell align='right'>{t.reservedQty}</TableCell>}
+              {isMoveColumnVisible('doneQty') && <TableCell align='right'>{t.doneQty}</TableCell>}
+              {isMoveColumnVisible('uom') && <TableCell>{t.unit}</TableCell>}
               {isMoveColumnVisible('lotSerial') && <TableCell sx={{ minWidth: 180 }}>Lot/Serial</TableCell>}
-              {isMoveColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+              {isMoveColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
               {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (Sản phẩm khóa — luôn tick trong popover).
                   EN: Column-picker button in the last header cell (Product locked — always ticked in the popover). */}
               <ColumnVisibilityPickerCell
-                lockedOptions={[{ key: 'product', label: 'Sản phẩm' }]}
+                lockedOptions={[{ key: 'product', label: t.product }]}
                 options={[
-                  { key: 'description', label: 'Mô tả' },
-                  { key: 'demandQty', label: 'Số lượng yêu cầu' },
-                  { key: 'doneQty', label: 'Đã thực hiện' },
-                  { key: 'uom', label: 'Đơn vị' },
+                  { key: 'description', label: t.description },
+                  { key: 'demandQty', label: t.requestedQty },
+                  ...(showReservedColumn ? [{ key: 'reservedQty', label: t.reservedQty }] : []),
+                  { key: 'doneQty', label: t.doneQty },
+                  { key: 'uom', label: t.unit },
                   { key: 'lotSerial', label: 'Lot/Serial' },
-                  { key: 'state', label: 'Trạng thái' }
+                  { key: 'state', label: t.status }
                 ]}
                 isColumnVisible={isMoveColumnVisible}
                 onToggleColumnVisible={toggleMoveColumnVisible}
@@ -732,6 +918,18 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                 {isMoveColumnVisible('description') && <TableCell>{move.description || '—'}</TableCell>}
                 {isMoveColumnVisible('demandQty') && (
                   <TableCell align='right'>{formatQty(move.demandQty)}</TableCell>
+                )}
+                {showReservedColumn && isMoveColumnVisible('reservedQty') && (
+                  <TableCell
+                    align='right'
+                    sx={{
+                      color:
+                        actionable && Number(move.reservedQty) < Number(move.demandQty) ? 'warning.main' : undefined,
+                      fontWeight: actionable && Number(move.reservedQty) < Number(move.demandQty) ? 600 : undefined
+                    }}
+                  >
+                    {formatQty(move.reservedQty)}
+                  </TableCell>
                 )}
                 {isMoveColumnVisible('doneQty') && (
                   <TableCell align='right'>
@@ -777,6 +975,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                     1 +
                     (isMoveColumnVisible('description') ? 1 : 0) +
                     (isMoveColumnVisible('demandQty') ? 1 : 0) +
+                    (showReservedColumn && isMoveColumnVisible('reservedQty') ? 1 : 0) +
                     (isMoveColumnVisible('doneQty') ? 1 : 0) +
                     (isMoveColumnVisible('uom') ? 1 : 0) +
                     (isMoveColumnVisible('lotSerial') ? 1 : 0) +
@@ -800,6 +999,8 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
           Số lượng thực hiện để trống/0 nghĩa là dòng đó chưa xử lý ở lần xác nhận này; phần còn lại sẽ nằm trên phiếu backorder
           nếu chọn tạo backorder ở hộp xác nhận.
+          {showReservedColumn &&
+            ' Ở phiếu giao, số đã thực hiện mặc định bằng số đã giữ chỗ ở kho nguồn — sửa lên quá phần giữ được sẽ bị ERP chặn vì vượt tồn khả dụng.'}
         </Typography>
       )}
     </Box>
@@ -811,16 +1012,16 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <ReadOnlyField label='Loại phiếu' value={pickingTypeLabel(record?.pickingType)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái' value={pickingStateLabel(record?.state)} />
+        <ReadOnlyField label={t.status} value={pickingStateLabel(record?.state)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={isReturn ? 'Phiếu trả của phiếu gốc' : 'Phiếu thường / backorder'} value={isReturn ? 'Phiếu trả hàng' : record?.backorderOfId != null ? 'Phiếu backorder' : 'Phiếu gốc'} />
+        <ReadOnlyField label={isReturn ? 'Phiếu trả của phiếu gốc' : 'Phiếu thường / backorder'} value={isReturn ? 'Phiếu trả hàng' : record?.backorderOfId != null ? 'Phiếu backorder' : t.originDocument} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Ngày dự kiến' value={formatDateTime(record?.scheduledDate)} />
+        <ReadOnlyField label={t.scheduledDate} value={formatDateTime(record?.scheduledDate)} />
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Ngày hoàn thành' value={formatDateTime(record?.doneDate)} />
+        <ReadOnlyField label={t.completionDate} value={formatDateTime(record?.doneDate)} />
       </Grid>
       <Grid item xs={12}>
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
@@ -891,11 +1092,11 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
@@ -920,6 +1121,9 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {showValidate && actionButton('Xác nhận phiếu', <i className='tabler-check' />, () => setDialogAction('validate'))}
+            {actionable &&
+              (currentKind === 'outgoing' || currentKind === 'internal') &&
+              actionButton('Kiểm tra giữ chỗ', <i className='tabler-refresh' />, handleReserve)}
             {showCancel && actionButton('Hủy phiếu', <i className='tabler-ban' />, () => setDialogAction('cancel'))}
             {showReturn && actionButton('Trả hàng', <i className='tabler-arrow-back-up' />, openReturnDialog)}
             {acting && <CircularProgress size={36} />}
@@ -940,8 +1144,8 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
       {/* VI: Vùng cuộn nội bộ như sườn trang báo cáo (header cố định ở trên, phần tab cuộn bên trong khung cố định).
           EN: Internal scroll area like the report-page skeleton (fixed header above, tabs scroll inside the fixed frame). */}
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           {/* VI: Hàng tab dùng trọn bộ định dạng như trang chi tiết sản phẩm: các nút cách nhau 2px, thang nền
               primary đậm dần tới tab active đậm nhất, bo góc trên ngoài của tab đầu/cuối 2px, chiều cao 38px. */}
           {/* EN: Tab bar uses the full product-detail formatting: 2px gap between buttons, primary background
@@ -953,15 +1157,15 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             tabHeight={38}
             defaultValue='document'
             tabs={[
-              { value: 'document', label: 'Chứng từ', icon: 'tabler-list-details', content: documentTabContent },
-              { value: 'other', label: 'Thông tin khác', icon: 'tabler-info-circle', content: otherTabContent }
+              { value: 'document', label: t.document, icon: 'tabler-list-details', content: documentTabContent },
+              { value: 'other', label: t.otherInfo, icon: 'tabler-info-circle', content: otherTabContent }
             ]}
           />
         </Box>
       </Box>
 
       <Dialog open={dialogAction === 'validate'} onClose={() => !acting && setDialogAction(null)}>
-        <DialogTitle>Xác nhận phiếu</DialogTitle>
+        <DialogTitle>{t.confirmDocument}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xác nhận {currentConfig.pickingLabel} <strong>{record?.name ?? ''}</strong>? Tồn kho sẽ được cập nhật
@@ -971,22 +1175,20 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             <FormControlLabel
               sx={{ mt: 2 }}
               control={<Switch checked={createBackorder} disabled={acting} onChange={event => setCreateBackorder(event.target.checked)} />}
-              label='Tạo phiếu backorder cho phần chưa thực hiện'
+              label={t.createBackorderFailed}
             />
           )}
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>
-            Không
-          </Button>
+          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>{t.no}</Button>
           <Button variant='contained' disabled={acting} onClick={handleValidate}>
-            {acting ? 'Đang xử lý…' : 'Xác nhận phiếu'}
+            {acting ? 'Đang xử lý…' : t.confirmDocument}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={dialogAction === 'cancel'} onClose={() => !acting && setDialogAction(null)}>
-        <DialogTitle>Hủy phiếu</DialogTitle>
+        <DialogTitle>{t.cancelDocumentBtn}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn hủy {currentConfig.pickingLabel} <strong>{record?.name ?? ''}</strong>? Phiếu đã hủy không xác nhận được
@@ -994,17 +1196,15 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>
-            Không
-          </Button>
+          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>{t.no}</Button>
           <Button variant='contained' color='error' disabled={acting} onClick={handleCancel}>
-            {acting ? 'Đang xử lý…' : 'Hủy phiếu'}
+            {acting ? 'Đang xử lý…' : t.cancelDocumentBtn}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={dialogAction === 'return'} onClose={() => !acting && setDialogAction(null)} maxWidth='md' fullWidth>
-        <DialogTitle>Trả hàng</DialogTitle>
+        <DialogTitle>{t.returnGoodsWord}</DialogTitle>
         <DialogContent>
           <Typography variant='body2' sx={{ mb: 2 }}>
             Tạo phiếu trả cho {currentConfig.pickingLabel} <strong>{record?.name ?? ''}</strong> — số lượng trả không được vượt quá số
@@ -1014,16 +1214,16 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             <Table size='small' sx={linesTableSx}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Sản phẩm</TableCell>
-                  {isReturnColumnVisible('doneQty') && <TableCell align='right'>Đã thực hiện</TableCell>}
-                  {isReturnColumnVisible('returnQty') && <TableCell align='right'>Số lượng trả</TableCell>}
+                  <TableCell>{t.product}</TableCell>
+                  {isReturnColumnVisible('doneQty') && <TableCell align='right'>{t.doneQty}</TableCell>}
+                  {isReturnColumnVisible('returnQty') && <TableCell align='right'>{t.returnQty}</TableCell>}
                   {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (Sản phẩm khóa — luôn tick trong popover).
                       EN: Column-picker button in the last header cell (Product locked — always ticked in the popover). */}
                   <ColumnVisibilityPickerCell
-                    lockedOptions={[{ key: 'product', label: 'Sản phẩm' }]}
+                    lockedOptions={[{ key: 'product', label: t.product }]}
                     options={[
-                      { key: 'doneQty', label: 'Đã thực hiện' },
-                      { key: 'returnQty', label: 'Số lượng trả' }
+                      { key: 'doneQty', label: t.doneQty },
+                      { key: 'returnQty', label: t.returnQty }
                     ]}
                     isColumnVisible={isReturnColumnVisible}
                     onToggleColumnVisible={toggleReturnColumnVisible}
@@ -1064,9 +1264,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           />
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>{t.cancel}</Button>
           <Button variant='contained' disabled={acting} onClick={handleReturn}>
             {acting ? 'Đang xử lý…' : 'Tạo phiếu trả hàng'}
           </Button>

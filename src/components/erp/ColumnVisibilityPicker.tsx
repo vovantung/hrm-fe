@@ -16,6 +16,9 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles'
 
+// Hook Imports
+import { useUiText } from '@/hooks/useUiText'
+
 export type ColumnVisibilityOptionType = {
 
   // VI: Khóa cột dùng khi gọi isColumnVisible/toggleColumnVisible và khi bọc ô của cột trong điều kiện hiển thị.
@@ -80,15 +83,16 @@ export const ColumnVisibilityPickerCell = ({
   onToggleColumnVisible,
   popoverTextSx
 }: ColumnVisibilityPickerCellProps) => {
+  const t = useUiText()
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
 
   return (
     <TableCell align='right' sx={{ width: 48, paddingRight: 0 }}>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Tooltip title='Chọn cột hiển thị'>
+        <Tooltip title={t.chooseColumns}>
           <IconButton
             size='small'
-            aria-label='Chọn cột hiển thị'
+            aria-label={t.chooseColumns}
             aria-haspopup='true'
             aria-expanded={anchorEl ? true : undefined}
             onClick={event => setAnchorEl(event.currentTarget)}
@@ -109,7 +113,7 @@ export const ColumnVisibilityPickerCell = ({
       >
         <Box sx={{ p: 2, minWidth: 220 }}>
           <Typography variant='subtitle2' sx={{ mb: 1 }}>
-            Cột hiển thị
+            {t.displayedColumns}
           </Typography>
           {lockedOptions.map(option => (
             <Box key={option.key}>
@@ -324,37 +328,41 @@ export const ResizableTableCell = ({
   children,
   sx,
   ...rest
-}: ResizableTableCellProps) => (
-  <TableCell data-txu-col={columnKey} sx={[{ position: 'relative' }, sx] as SxProps<Theme>} {...rest}>
-    {children}
-    {onResizePointerDown && !hideResizeHandle && (
-      <Box
-        onPointerDown={event => onResizePointerDown(event, columnKey)}
-        role='separator'
-        aria-orientation='vertical'
-        aria-label={resizeAriaLabel ?? 'Kéo để thay đổi độ rộng cột'}
-        sx={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: 10,
-          zIndex: 2,
-          cursor: 'ew-resize',
-          touchAction: 'none',
-          userSelect: 'none',
-          '&::before': {
-            content: '""',
+}: ResizableTableCellProps) => {
+  const t = useUiText()
+
+  return (
+    <TableCell data-txu-col={columnKey} sx={[{ position: 'relative' }, sx] as SxProps<Theme>} {...rest}>
+      {children}
+      {onResizePointerDown && !hideResizeHandle && (
+        <Box
+          onPointerDown={event => onResizePointerDown(event, columnKey)}
+          role='separator'
+          aria-orientation='vertical'
+          aria-label={resizeAriaLabel ?? t.resizeColumnWidth}
+          sx={{
             position: 'absolute',
             top: 0,
             bottom: 0,
             right: 0,
-            borderRight: '1px dashed',
-            borderColor: 'divider'
-          },
-          '&:hover': { bgcolor: 'action.hover' }
-        }}
-      />
-    )}
-  </TableCell>
-)
+            width: 10,
+            zIndex: 2,
+            cursor: 'ew-resize',
+            touchAction: 'none',
+            userSelect: 'none',
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              right: 0,
+              borderRight: '1px dashed',
+              borderColor: 'divider'
+            },
+            '&:hover': { bgcolor: 'action.hover' }
+          }}
+        />
+      )}
+    </TableCell>
+  )
+}

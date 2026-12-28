@@ -34,6 +34,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
@@ -106,6 +107,7 @@ const formatDate = (value?: string | null) => {
  *     their own endpoints).
  */
 const DoiSoat = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -123,14 +125,18 @@ const DoiSoat = () => {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [acting, setActing] = useState(false)
 
-  // VI: Vào từ nút Đối soát trên chi tiết phiếu lương (?payslipId=): tự gắn điều kiện lọc của phiếu đó lên
-  //     ô tìm kiếm (hiện tên phiếu trên textbox) và tải chế độ ứng viên ở BE (open-items?payslipId= chỉ
-  //     trả dòng phải trả của SLR + dòng Nợ của payment cũ khớp nhất đủ điều kiện — hai dòng phù hợp nhất).
-  //     Người dùng sửa ô tìm kiếm thì thoát chế độ theo phiếu và tìm theo chữ đã gõ như thường lệ.
-  // EN: Entered from the Reconcile button on the payslip detail (?payslipId=): this slip's filter is preset
-  //     on the search box (its name shows on the textbox) and the BE candidate mode loads (open-items?
-  //     payslipId= returns only the SLR payable line + the first eligible old payment's debit line — the
-  //     two best-matching lines). Editing the search box exits slip mode back to normal text search.
+  // VI: Vào trực tiếp bằng ?payslipId= (nút Đối soát ở header chi tiết phiếu đã gỡ từ 2026-12-27 — phần
+  //     gắn tiền cũ chuyển xuống khối "Dư có chưa phân bổ" trên chính trang phiếu; đường trực tiếp vẫn
+  //     hoạt động): tự gắn điều kiện lọc của phiếu đó lên ô tìm kiếm (hiện tên phiếu trên textbox) và
+  //     tải chế độ ứng viên ở BE (open-items?payslipId= chỉ trả dòng phải trả của SLR + dòng Nợ của
+  //     payment cũ khớp nhất đủ điều kiện — hai dòng phù hợp nhất). Người dùng sửa ô tìm kiếm thì thoát
+  //     chế độ theo phiếu và tìm theo chữ đã gõ như thường lệ.
+  // EN: Entered directly via ?payslipId= (the Reconcile button in the payslip-detail header was removed
+  //     on 2026-12-27 — re-attaching old money moved to the "Unallocated credit" block on the payslip
+  //     page itself; the direct route still works): this slip's filter is preset on the search box
+  //     (its name shows on the textbox) and the BE candidate mode loads (open-items?payslipId= returns
+  //     only the SLR payable line + the first eligible old payment's debit line — the two best-matching
+  //     lines). Editing the search box exits slip mode back to normal text search.
   const searchParams = useSearchParams()
   const payslipIdParam = searchParams.get('payslipId')
 
@@ -246,7 +252,7 @@ const DoiSoat = () => {
     } catch (exception) {
       setItems([])
       setTotalCount(0)
-      setError(exception instanceof Error ? exception.message : 'Chưa tải được dữ liệu từ ERP.')
+      setError(exception instanceof Error ? exception.message: t.erpDataLoadFailed)
     } finally {
       setLoading(false)
     }
@@ -370,7 +376,7 @@ const DoiSoat = () => {
       await loadData(searchText)
     } catch (exception) {
       setConfirmOpen(false)
-      setError(exception instanceof Error ? exception.message : 'Đối soát thất bại.')
+      setError(exception instanceof Error ? exception.message: t.reconciliationFailed)
     } finally {
       setActing(false)
     }
@@ -394,22 +400,20 @@ const DoiSoat = () => {
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
-        <Typography variant='h5' sx={{ fontWeight: 600 }}>
-          Đối soát
-        </Typography>
+        <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.reconciliation}</Typography>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
         <UserHistoryToggleButton />
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        <Tooltip title='Tải lại'>
+        <Tooltip title={t.reload}>
           <span>
             <IconButton
               size='small'
               onClick={() => loadData(searchText)}
               disabled={loading}
-              aria-label='Tải lại'
+              aria-label={t.reload}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
@@ -419,7 +423,7 @@ const DoiSoat = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo số chứng từ, đối tác hoặc mã tài khoản'
+          label={t.searchByDocPartnerAccountPh}
           placeholder='VD: INV/2026…, PBNK1…, 1311…'
           value={searchText}
           onChange={event => {
@@ -438,9 +442,7 @@ const DoiSoat = () => {
           onClick={() => setConfirmOpen(true)}
           startIcon={acting ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-link' />}
           sx={{ height: 32 }}
-        >
-          Đối soát
-        </Button>
+        >{t.reconciliation}</Button>
       </Box>
 
       {/* VI: Trạng thái chọn cặp dòng: hướng dẫn khi chưa đủ 2, lý do cụ thể khi cặp không hợp lệ, số đối soát
@@ -454,9 +456,7 @@ const DoiSoat = () => {
         </Typography>
       )}
       {selectedItems.length > 2 && (
-        <Typography variant='body2' sx={{ color: 'error.main', mb: 2 }}>
-          Chỉ được chọn đúng 2 dòng để đối soát — bỏ chọn bớt.
-        </Typography>
+        <Typography variant='body2' sx={{ color: 'error.main', mb: 2 }}>{t.selectExactlyTwoLines}</Typography>
       )}
       {pairError && (
         <Typography variant='body2' sx={{ color: 'error.main', mb: 2 }}>
@@ -464,8 +464,7 @@ const DoiSoat = () => {
         </Typography>
       )}
       {canReconcile && (
-        <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>
-          Số đối soát dự kiến: <strong>{formatMoney(previewAmount)}</strong> (min của hai phần còn nợ).
+        <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>{t.expectedReconcileAmount}<strong>{formatMoney(previewAmount)}</strong> (min của hai phần còn nợ).
         </Typography>
       )}
 
@@ -508,25 +507,25 @@ const DoiSoat = () => {
               <TableHead>
                 <TableRow>
                   <TableCell padding='checkbox' />
-                  {isColumnVisible('date') && <TableCell>Ngày</TableCell>}
-                  {isColumnVisible('move') && <TableCell>Chứng từ</TableCell>}
-                  {isColumnVisible('partner') && <TableCell>Đối tác</TableCell>}
-                  {isColumnVisible('account') && <TableCell>Tài khoản</TableCell>}
-                  {isColumnVisible('debit') && <TableCell align='right'>Nợ</TableCell>}
-                  {isColumnVisible('credit') && <TableCell align='right'>Có</TableCell>}
-                  {isColumnVisible('amountResidual') && <TableCell align='right'>Còn nợ</TableCell>}
-                  {isColumnVisible('dateMaturity') && <TableCell>Đáo hạn</TableCell>}
+                  {isColumnVisible('date') && <TableCell>{t.date}</TableCell>}
+                  {isColumnVisible('move') && <TableCell>{t.document}</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{t.partner}</TableCell>}
+                  {isColumnVisible('account') && <TableCell>{t.account}</TableCell>}
+                  {isColumnVisible('debit') && <TableCell align='right'>{t.debit}</TableCell>}
+                  {isColumnVisible('credit') && <TableCell align='right'>{t.credit}</TableCell>}
+                  {isColumnVisible('amountResidual') && <TableCell align='right'>{t.outstanding}</TableCell>}
+                  {isColumnVisible('dateMaturity') && <TableCell>{t.dueShort}</TableCell>}
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'select', label: 'Chọn dòng' }]}
                     options={[
-                      { key: 'date', label: 'Ngày' },
-                      { key: 'move', label: 'Chứng từ' },
-                      { key: 'partner', label: 'Đối tác' },
-                      { key: 'account', label: 'Tài khoản' },
-                      { key: 'debit', label: 'Nợ' },
-                      { key: 'credit', label: 'Có' },
-                      { key: 'amountResidual', label: 'Còn nợ' },
-                      { key: 'dateMaturity', label: 'Đáo hạn' }
+                      { key: 'date', label: t.date },
+                      { key: 'move', label: t.document },
+                      { key: 'partner', label: t.partner },
+                      { key: 'account', label: t.account },
+                      { key: 'debit', label: t.debit },
+                      { key: 'credit', label: t.credit },
+                      { key: 'amountResidual', label: t.outstanding },
+                      { key: 'dateMaturity', label: t.dueShort }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -586,7 +585,7 @@ const DoiSoat = () => {
                 {items.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không còn dòng phải thu/phải trả nào đang mở.'}
+                      {error ? t.erpDataLoadFailed : 'Không còn dòng phải thu/phải trả nào đang mở.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -603,10 +602,9 @@ const DoiSoat = () => {
       {/* VI: Xác nhận đối soát tay trước khi gọi BE tạo partial.
           EN: Confirmation before asking the BE to create the partial. */}
       <Dialog open={confirmOpen} onClose={() => !acting && setConfirmOpen(false)} maxWidth='sm' fullWidth>
-        <DialogTitle>Xác nhận đối soát</DialogTitle>
+        <DialogTitle>{t.confirmReconcile}</DialogTitle>
         <DialogContent>
-          <Typography variant='body2'>
-            Đối soát <strong>{formatMoney(previewAmount)}</strong> giữa{' '}
+          <Typography variant='body2'>{t.reconciliation}<strong>{formatMoney(previewAmount)}</strong> giữa{' '}
             <strong>{pairDebit?.moveName ?? '—'}</strong> và <strong>{pairCredit?.moveName ?? '—'}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
@@ -615,11 +613,9 @@ const DoiSoat = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setConfirmOpen(false)} disabled={acting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setConfirmOpen(false)} disabled={acting}>{t.cancel}</Button>
           <Button variant='contained' onClick={handleReconcile} disabled={acting}>
-            {acting ? 'Đang đối soát…' : 'Đối soát'}
+            {acting ? 'Đang đối soát…' : t.reconciliation}
           </Button>
         </DialogActions>
       </Dialog>

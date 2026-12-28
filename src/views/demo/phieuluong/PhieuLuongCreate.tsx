@@ -28,6 +28,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 type EmployeeOptionType = {
   id: number
@@ -55,6 +56,7 @@ function defaultPeriod() {
 // VI: Form tạo phiếu lương mới (POST /hrm/hr/payslips): chọn nhân viên, kỳ lương và các dòng nhập liệu tùy chọn.
 // EN: New payslip form (POST /hrm/hr/payslips): pick an employee, the pay period and optional input rows.
 const PhieuLuongCreate = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -89,7 +91,7 @@ const PhieuLuongCreate = () => {
 
       setEmployees((json?.data?.items ?? []) as EmployeeOptionType[])
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Không tải được danh sách nhân viên')
+      setError(exception instanceof Error ? exception.message: t.employeeListLoadFailed)
       setEmployees([])
     } finally {
       setLoading(false)
@@ -198,17 +200,31 @@ const PhieuLuongCreate = () => {
         goBackToList()
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Tạo phiếu lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.createPayslipFailed2)
     } finally {
       setSaving(false)
     }
   }
 
   if (loading) {
+    // VI: Nhánh tải đầu giữ nguyên sườn Card của bản đã tải bên dưới (flexGrow: 1 ôm trọn layout) như
+    //     nhánh loading của trang Bút toán — Box trơ không flexGrow bị khung flex của HistoryPanelSplit
+    //     ép co về góc trái-trên của layout chính. Spinner đặt đúng vị trí trang Bút toán: căn giữa theo
+    //     chiều ngang ở vùng trên của khung (justifyContent center + py 10).
+    // EN: The first-load branch keeps the loaded state's Card skeleton below (flexGrow: 1 filling the
+    //     layout) like the journal page's loading branch — a bare Box without flexGrow gets squeezed
+    //     into the top-left corner of the main layout by HistoryPanelSplit's flex frame. The spinner
+    //     sits exactly where the journal page puts it: horizontally centered in the frame's upper area
+    //     (justifyContent center + py 10).
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
-        <CircularProgress />
-      </Box>
+      <Card
+        className={commonLayoutClasses.contentHeightFixed}
+        sx={{ p: 4, borderRadius: '2px', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', flexGrow: 1, minWidth: 0 }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+          <CircularProgress />
+        </Box>
+      </Card>
     )
   }
 
@@ -246,22 +262,20 @@ const PhieuLuongCreate = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider' }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Tạo phiếu lương
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.createPayslip}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Button variant='contained' onClick={handleCreate} disabled={saving || !employeeId}>
-            {saving ? 'Đang tạo…' : 'Tạo phiếu lương'}
+            {saving ? 'Đang tạo…' : t.createPayslip}
           </Button>
           {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt cuối cụm nút header, sau nút Tạo — góc phải
               trên cùng như trang danh sách và chi tiết phiếu lương (hàng tiêu đề căn trên) nên nút đứng đúng một
@@ -291,8 +305,8 @@ const PhieuLuongCreate = () => {
         <Grid container spacing={4} sx={{ mt: 2 }}>
         <Grid item xs={12} md={6}>
           <FormControl fullWidth size='small' required>
-            <InputLabel>Nhân viên</InputLabel>
-            <Select label='Nhân viên' value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
+            <InputLabel>{t.employee}</InputLabel>
+            <Select label={t.employee} value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
               {employees.map(employee => (
                 <MenuItem key={employee.id} value={String(employee.id)}>
                   {employee.name ?? `Nhân viên #${employee.id}`}
@@ -307,7 +321,7 @@ const PhieuLuongCreate = () => {
             size='small'
             type='date'
             required
-            label='Từ ngày'
+            label={t.fromDate}
             value={dateFrom}
             InputLabelProps={{ shrink: true }}
             onChange={event => setDateFrom(event.target.value)}
@@ -319,7 +333,7 @@ const PhieuLuongCreate = () => {
             size='small'
             type='date'
             required
-            label='Đến ngày'
+            label={t.toDate}
             value={dateTo}
             InputLabelProps={{ shrink: true }}
             onChange={event => setDateTo(event.target.value)}
@@ -329,16 +343,12 @@ const PhieuLuongCreate = () => {
 
       <Box sx={{ mt: 5 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-          <Typography variant='h6' sx={{ fontWeight: 600 }}>
-            Nhập liệu điều chỉnh (tùy chọn)
-          </Typography>
+          <Typography variant='h6' sx={{ fontWeight: 600 }}>{t.optionalInputLines}</Typography>
           <Button
             variant='outlined'
             startIcon={<i className='tabler-plus' />}
             onClick={() => setInputRows(prev => [...prev, { code: '', name: '', amount: '', inputTypeId: '' }])}
-          >
-            Thêm dòng nhập liệu
-          </Button>
+          >{t.addInputLine}</Button>
         </Box>
 
         {inputRows.length === 0 ? (
@@ -372,7 +382,7 @@ const PhieuLuongCreate = () => {
                     fullWidth
                     size='small'
                     type='number'
-                    label='Số tiền'
+                    label={t.amount}
                     value={row.amount}
                     inputProps={{ step: 'any' }}
                     onChange={event => updateRow(index, 'amount', event.target.value)}
@@ -391,8 +401,8 @@ const PhieuLuongCreate = () => {
                   />
                 </Grid>
                 <Grid item xs={12} md={1} sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Tooltip title='Xóa dòng'>
-                    <IconButton color='error' size='small' onClick={() => removeRow(index)} aria-label='Xóa dòng nhập liệu'>
+                  <Tooltip title={t.deleteLine}>
+                    <IconButton color='error' size='small' onClick={() => removeRow(index)} aria-label={t.deleteInputLine}>
                       <i className='tabler-trash' />
                     </IconButton>
                   </Tooltip>

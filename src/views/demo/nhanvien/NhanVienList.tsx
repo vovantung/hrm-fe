@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -81,6 +82,7 @@ type DepartmentType = {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const NhanVienList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -313,7 +315,7 @@ const NhanVienList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" nhân viên = archive qua POST /api/config/employees/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete nhân viên = archive qua POST /api/config/employees/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" an employee = archive via POST /api/config/employees/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!employeeToDelete) return
@@ -347,7 +349,7 @@ const NhanVienList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) nhân viên ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa nhân viên thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteEmployeeInfoFailed)
       setEmployeeToDelete(null)
     } finally {
       setDeleting(false)
@@ -387,9 +389,7 @@ const NhanVienList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Danh sách nhân viên
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.employeeListHeading}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -406,24 +406,24 @@ const NhanVienList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới nhân viên'>
+          <Tooltip title={t.createEmployee}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới nhân viên'
+              aria-label={t.createEmployee}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -437,7 +437,7 @@ const NhanVienList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên nhân viên'
+          label={t.searchByEmployeeNamePh}
           placeholder='VD: Simon, Emma…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -446,7 +446,7 @@ const NhanVienList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị nhân viên đã lưu trữ'
+          label={t.showArchivedEmployeeInfo}
         />
       </Box>
 
@@ -523,24 +523,24 @@ const NhanVienList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Họ tên</TableCell>}
-                  {isColumnVisible('workEmail') && <TableCell>Email công việc</TableCell>}
-                  {isColumnVisible('workPhone') && <TableCell>Điện thoại</TableCell>}
-                  {isColumnVisible('jobTitle') && <TableCell>Chức danh</TableCell>}
-                  {isColumnVisible('department') && <TableCell>Phòng ban</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  {isColumnVisible('attendance') && <TableCell>Chấm công</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.fullName}</TableCell>}
+                  {isColumnVisible('workEmail') && <TableCell>{t.workEmail}</TableCell>}
+                  {isColumnVisible('workPhone') && <TableCell>{t.phone}</TableCell>}
+                  {isColumnVisible('jobTitle') && <TableCell>{t.jobTitle}</TableCell>}
+                  {isColumnVisible('department') && <TableCell>{t.department}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  {isColumnVisible('attendance') && <TableCell>{t.attendance}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Họ tên' },
-                      { key: 'workEmail', label: 'Email công việc' },
-                      { key: 'workPhone', label: 'Điện thoại' },
-                      { key: 'jobTitle', label: 'Chức danh' },
-                      { key: 'department', label: 'Phòng ban' },
-                      { key: 'status', label: 'Trạng thái' },
-                      { key: 'attendance', label: 'Chấm công' }
+                      { key: 'name', label: t.fullName },
+                      { key: 'workEmail', label: t.workEmail },
+                      { key: 'workPhone', label: t.phone },
+                      { key: 'jobTitle', label: t.jobTitle },
+                      { key: 'department', label: t.department },
+                      { key: 'status', label: t.status },
+                      { key: 'attendance', label: t.attendance }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -588,7 +588,7 @@ const NhanVienList = () => {
                       <TableCell>{employee.attendance_state ?? '—'}</TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) nhân viên'>
+                      <Tooltip title={t.archiveDeleteEmployeeInfoTitle}>
                         <IconButton
                           color='error'
                           size='small'
@@ -605,7 +605,7 @@ const NhanVienList = () => {
                 {employees.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có nhân viên nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có nhân viên nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -628,7 +628,7 @@ const NhanVienList = () => {
       )}
 
       <Dialog open={employeeToDelete !== null} onClose={() => !deleting && setEmployeeToDelete(null)}>
-        <DialogTitle>Xóa nhân viên</DialogTitle>
+        <DialogTitle>{t.deleteEmployeeInfoTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa nhân viên{' '}
@@ -640,11 +640,9 @@ const NhanVienList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setEmployeeToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setEmployeeToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa nhân viên'}
+            {deleting ? 'Đang xóa…' : t.deleteEmployeeInfoTitle}
           </Button>
         </DialogActions>
       </Dialog>

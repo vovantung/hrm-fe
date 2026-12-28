@@ -40,6 +40,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -87,6 +88,16 @@ type PaymentSummaryType = {
   //     flag. An older BE without a restart returns none of these (undefined) — the FE shows “—” instead
   //     of guessing.
   reconciledAmount?: number | string | null
+
+  // VI: Số còn dư chưa đối soát trên dòng công nợ của chứng từ (residual suy ở BE, bổ sung
+  //     2026-12-27) — phân biệt "Đã đối soát" (dư = 0) với "Đối soát một phần" (dư > 0) như cờ
+  //     is_reconciled của Odoo; BE cũ chưa restart không trả trường này (undefined) thì FE rơi về
+  //     phép so reconciledAmount với amount như cũ.
+  // EN: Still-unreconciled remainder on the payment's counterpart lines (BE-derived residual, added
+  //     2026-12-27) — distinguishes "Reconciled" (remainder 0) from "Partly reconciled" (remainder
+  //     > 0) like Odoo's is_reconciled flag; an older BE returning nothing (undefined) falls back to
+  //     comparing reconciledAmount against amount.
+  amountResidual?: number | string | null
   unreconciled?: boolean | null
   deletable?: boolean | null
 }
@@ -105,17 +116,27 @@ const rowDeleteButtonSx = {
   lineHeight: 1
 }
 
-// VI: Nhãn/màu cột Đối soát từ ba trường BE trả: đã ghi sổ mà còn đối soát thật ⇒ “Đã đối soát”; đã ghi
-//     sổ + hoá đơn đăng ký nhưng đã đối soát hiện tại 0 (unreconciled) ⇒ “Đã gỡ đối soát”; còn lại ở
-//     trạng thái đã ghi sổ ⇒ “Chưa đối soát”; nháp/đã huỷ hoặc BE cũ chưa trả trường ⇒ “—”.
-// EN: Reconciliation column label/color from the three BE fields: posted with a surviving reconciled
-//     amount ⇒ “Reconciled”; posted + registered invoice(s) with current amount 0 (unreconciled) ⇒
+// VI: Nhãn/màu cột Đối soát từ các trường BE trả, bám nghĩa is_reconciled/state của Odoo đo live
+//     txu3 2026-12-27 (state của payment đã ghi sổ luôn là `paid` — ERP gộp thành “Đã ghi sổ” ở cột
+//     Trạng thái — còn “đã đối soát” chỉ đúng khi residual dòng đối ứng về 0): đã đối soát một phần
+//     mà còn dư chưa đối soát (reconciled > 0 và amountResidual > 0) ⇒ “Đối soát một phần” cam;
+//     đối soát trọn (dư = 0) ⇒ “Đã đối soát” xanh lá; đã ghi sổ + hoá đơn đăng ký nhưng đã đối soát
+//     hiện tại 0 (unreconciled) ⇒ “Đã gỡ đối soát”; còn lại ở trạng thái đã ghi sổ ⇒ “Chưa đối
+//     soát”; nháp/đã huỷ hoặc BE cũ chưa trả trường ⇒ “—”. BE cũ thiếu amountResidual thì rơi về
+//     phép so reconciledAmount với amount.
+// EN: Reconciliation column label/color from the BE fields, following Odoo's is_reconciled/state
+//     semantics measured live on txu3, 2026-12-27 (a posted payment's state is always `paid` — ERP
+//     folds it into “Posted” in the Status column — and “reconciled” only holds once counterpart
+//     residuals reach zero): partly reconciled with a remainder left (reconciled > 0 and
+//     amountResidual > 0) ⇒ orange “Partly reconciled”; fully reconciled (remainder 0) ⇒ green
+//     “Reconciled”; posted + registered invoice(s) with current amount 0 (unreconciled) ⇒
 //     “Unreconciled”; other posted ⇒ “Not reconciled yet”; draft/cancelled or an older BE returning
-//     nothing ⇒ “—”.
+//     nothing ⇒ “—”. An older BE without amountResidual falls back to comparing reconciledAmount
+//     against amount.
 const reconciliationLabel = (
   payment: PaymentSummaryType
 ): { label: string; color: 'success.main' | 'warning.main' | 'text.secondary' } => {
-  if (payment.reconciledAmount == null && payment.unreconciled == null) {
+  if (payment.reconciledAmount == null && payment.unreconciled == null && payment.amountResidual == null) {
     return { label: '—', color: 'text.secondary' }
   }
 
@@ -123,8 +144,17 @@ const reconciliationLabel = (
     return { label: '—', color: 'text.secondary' }
   }
 
-  if (Number(payment.reconciledAmount ?? 0) > 0) {
-    return { label: 'Đã đối soát', color: 'success.main' }
+  const reconciled = Number(payment.reconciledAmount ?? 0)
+
+  if (reconciled > 0) {
+    const stillOutstanding =
+      payment.amountResidual != null
+        ? Number(payment.amountResidual) > 0
+        : Number(payment.amount ?? 0) > reconciled
+
+    return stillOutstanding
+      ? { label: 'Đối soát một phần', color: 'warning.main' }
+      : { label: 'Đã đối soát', color: 'success.main' }
   }
 
   if (payment.unreconciled) {
@@ -185,6 +215,7 @@ const formatMoney = (value?: number | string | null) => {
 //     one page, and page changes always refetch from the BE. Also filterable by payment type (vendor payments
 //     out, customer receipts in, or all) — Odoo's vendor-payments page is the outbound+supplier subset.
 const ChungTuThanhToanList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -430,7 +461,7 @@ const ChungTuThanhToanList = () => {
       void loadData(pagination.page, searchText)
     } catch (exception) {
       setDeleteTarget(null)
-      setError(exception instanceof Error ? exception.message : 'Xoá chứng từ thanh toán thất bại.')
+      setError(exception instanceof Error ? exception.message: t.deletePaymentFailedPeriod)
     } finally {
       setDeleting(false)
     }
@@ -465,9 +496,7 @@ const ChungTuThanhToanList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Chứng từ thanh toán
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.paymentDocument}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -482,24 +511,24 @@ const ChungTuThanhToanList = () => {
             search box (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
             icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới chứng từ thanh toán'>
+          <Tooltip title={t.createPaymentDocument}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới chứng từ thanh toán'
+              aria-label={t.createPaymentDocument}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -515,26 +544,26 @@ const ChungTuThanhToanList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo số chứng từ, đối tác hoặc ghi chú'
+          label={t.searchByDocPartnerNotePh}
           placeholder='VD: PBNK1/2026/00001…, Vo Van Tung…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 180 }}>
-          <InputLabel>Loại thanh toán</InputLabel>
-          <Select label='Loại thanh toán' value={paymentTypeFilter} onChange={event => setPaymentTypeFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='outbound'>Chi tiền</MenuItem>
-            <MenuItem value='inbound'>Thu tiền</MenuItem>
+          <InputLabel>{t.paymentType}</InputLabel>
+          <Select label={t.paymentType} value={paymentTypeFilter} onChange={event => setPaymentTypeFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='outbound'>{t.cashOut}</MenuItem>
+            <MenuItem value='inbound'>{t.cashIn}</MenuItem>
           </Select>
         </FormControl>
         <FormControl size='small' sx={{ minWidth: 170 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='draft'>Nháp</MenuItem>
-            <MenuItem value='posted'>Đã ghi sổ</MenuItem>
-            <MenuItem value='cancel'>Đã hủy</MenuItem>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='draft'>{t.draft}</MenuItem>
+            <MenuItem value='posted'>{t.posted}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelled}</MenuItem>
           </Select>
         </FormControl>
         <TextField
@@ -622,26 +651,26 @@ const ChungTuThanhToanList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('number') && <TableCell>Số chứng từ</TableCell>}
-                  {isColumnVisible('paymentDate') && <TableCell>Ngày thanh toán</TableCell>}
-                  {isColumnVisible('partner') && <TableCell>Đối tác</TableCell>}
-                  {isColumnVisible('paymentType') && <TableCell>Loại thanh toán</TableCell>}
-                  {isColumnVisible('journal') && <TableCell>Sổ nhật ký</TableCell>}
-                  {isColumnVisible('amount') && <TableCell align='right'>Số tiền</TableCell>}
-                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
-                  {isColumnVisible('reconciliation') && <TableCell align='center'>Đối soát</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('number') && <TableCell>{t.documentNumber}</TableCell>}
+                  {isColumnVisible('paymentDate') && <TableCell>{t.paymentDate}</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{t.partner}</TableCell>}
+                  {isColumnVisible('paymentType') && <TableCell>{t.paymentType}</TableCell>}
+                  {isColumnVisible('journal') && <TableCell>{t.journal}</TableCell>}
+                  {isColumnVisible('amount') && <TableCell align='right'>{t.amount}</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
+                  {isColumnVisible('reconciliation') && <TableCell align='center'>{t.reconciliation}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'number', label: 'Số chứng từ' },
-                      { key: 'paymentDate', label: 'Ngày thanh toán' },
-                      { key: 'partner', label: 'Đối tác' },
-                      { key: 'paymentType', label: 'Loại thanh toán' },
-                      { key: 'journal', label: 'Sổ nhật ký' },
-                      { key: 'amount', label: 'Số tiền' },
-                      { key: 'state', label: 'Trạng thái' },
-                      { key: 'reconciliation', label: 'Đối soát' }
+                      { key: 'number', label: t.documentNumber },
+                      { key: 'paymentDate', label: t.paymentDate },
+                      { key: 'partner', label: t.partner },
+                      { key: 'paymentType', label: t.paymentType },
+                      { key: 'journal', label: t.journal },
+                      { key: 'amount', label: t.amount },
+                      { key: 'state', label: t.status },
+                      { key: 'reconciliation', label: t.reconciliation }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -683,12 +712,16 @@ const ChungTuThanhToanList = () => {
                         <ListStatusWordmark value={payment.state} ariaLabelPrefix='Trạng thái chứng từ thanh toán' />
                       </TableCell>
                     )}
-                    {/* VI: Cột Đối soát (2026-12-21): đã đối soát / đã gỡ đối soát / chưa đối soát suy từ ba
-                        trường BE (reconciledAmount/unreconciled) — chứng từ đã gỡ đối soát hiện nhãn cam
-                        thay vì lẫn với các chứng từ đã ghi sổ bình thường.
-                        EN: Reconciliation column (2026-12-21): reconciled / unreconciled / not-yet from the
-                        three BE fields — unreconciled payments carry the orange label instead of blending
-                        into ordinary posted rows. */}
+                    {/* VI: Cột Đối soát (2026-12-21; thêm “Đối soát một phần” 2026-12-27 theo nghĩa
+                        is_reconciled của Odoo): đã đối soát trọn / một phần còn dư / đã gỡ đối soát /
+                        chưa đối soát suy từ các trường BE (reconciledAmount/amountResidual/
+                        unreconciled) — chứng từ còn dư chưa đối soát hiện nhãn cam “Đối soát một phần”
+                        thay vì lẫn với chứng từ đã đối soát trọn.
+                        EN: Reconciliation column (2026-12-21; “Partly reconciled” added 2026-12-27 per
+                        Odoo's is_reconciled semantics): fully reconciled / partly with remainder /
+                        unreconciled / not-yet from the BE fields (reconciledAmount/amountResidual/
+                        unreconciled) — payments with an unreconciled remainder carry the orange
+                        “Partly reconciled” label instead of blending into fully reconciled rows. */}
                     {isColumnVisible('reconciliation') && (
                       <TableCell sx={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
                         <Typography
@@ -706,7 +739,7 @@ const ChungTuThanhToanList = () => {
                         surviving reconciliation. Clicking it never opens the detail. */}
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {payment.deletable && (
-                        <Tooltip title='Xoá chứng từ thanh toán'>
+                        <Tooltip title={t.deletePaymentDocument}>
                           <IconButton
                             size='small'
                             sx={rowDeleteButtonSx}
@@ -727,7 +760,7 @@ const ChungTuThanhToanList = () => {
                 {payments.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={11} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có chứng từ thanh toán nào khớp điều kiện lọc.'}
+                      {error ? t.erpDataLoadFailed : 'Không có chứng từ thanh toán nào khớp điều kiện lọc.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -756,17 +789,14 @@ const ChungTuThanhToanList = () => {
           invoice links; still-reconciled payments never show the delete button here and the BE refuses
           direct calls regardless. */}
       <Dialog open={deleteTarget != null} onClose={() => !deleting && setDeleteTarget(null)}>
-        <DialogTitle>Xoá chứng từ thanh toán</DialogTitle>
+        <DialogTitle>{t.deletePaymentDocument}</DialogTitle>
         <DialogContent>
-          <Typography>
-            Bạn có chắc muốn xoá hẳn chứng từ thanh toán <strong>{deleteTarget?.name ?? ''}</strong>? Bút toán
+          <Typography>{t.confirmDeletePayment}<strong>{deleteTarget?.name ?? ''}</strong>? Bút toán
             thanh toán gắn kèm và liên kết hoá đơn liên quan sẽ bị xoá theo, không khôi phục được.
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setDeleteTarget(null)} disabled={deleting}>
-            Không
-          </Button>
+          <Button variant='outlined' onClick={() => setDeleteTarget(null)} disabled={deleting}>{t.no}</Button>
           <Button variant='contained' color='error' disabled={deleting} onClick={() => void handleDelete()}>
             {deleting ? 'Đang xoá…' : 'Xoá chứng từ'}
           </Button>

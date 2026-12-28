@@ -17,6 +17,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
 import Table from '@mui/material/Table'
@@ -37,6 +38,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -86,6 +88,47 @@ type PayslipMoveDetailType = {
 type OptionType = {
   id: number
   name?: string | null
+}
+
+// VI: Họ font chữ chuẩn của trang phiếu lương (system-sans kiểu Odoo như các bảng trong trang này) —
+//     dùng cho khối "Dư có chưa phân bổ" ở cuối tab Chứng từ liên quan.
+// EN: The payslip page's standard text font family (Odoo-style system sans, as in this page's tables) —
+//     used by the "Unallocated credit" block at the end of the Related-documents tab.
+const PAYSLIP_TEXT_FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
+
+// VI: Một khoản dư có chưa phân bổ của phiếu lương hiện tại (GET
+//     /api/payments/reconcile/payslip-payments?payslipId=) — hàng trong khối "Dư có chưa phân bổ" ở
+//     cuối-góc phải tab Chứng từ liên quan, bản sao của khối cùng tên ở tab Chi tiết hoá đơn tính
+//     cho phiếu lương: MỌI thanh toán đã ghi sổ có dòng Nợ 334* còn dư trên cùng tài khoản với dòng
+//     phải trả còn mở của bút toán lương và thuộc nhân viên của phiếu (đã liên kết với SLR này, cùng
+//     họ commercial partner trên dòng phải trả, hoặc đúng đối tác nhân viên) — không cần đã liên kết
+//     với phiếu này (tiền thừa còn sót đều hiện đủ số dư trong `amountResidual`); `amountToApply` =
+//     min(residual dòng thanh toán, residual dòng phải trả) theo từng tài khoản 334* là số nút Thêm
+//     sẽ áp, do BE suy tại thời điểm đọc.
+// EN: One unallocated credit of the current payslip (GET
+//     /api/payments/reconcile/payslip-payments?payslipId=) — a row in the "Unallocated credit" block
+//     at the bottom-right of the Related-documents tab, the invoice page's block of the same name
+//     computed for a payslip: EVERY posted payment carrying a residual debit 334* line on an account
+//     with a still-open payroll-entry payable line and belonging to the slip's employee (linked to
+//     this SLR, same commercial family on the payable line, or the employee partner itself) — no link
+//     to this slip required (surplus leftovers show their full residual in `amountResidual`);
+//     `amountToApply` = min(payment-line residual, payable-line residual) per 334* account is what
+//     the Add button will apply, derived by the BE at read time.
+type PayslipReconcilePaymentCandidateType = {
+  paymentId: number
+  paymentName?: string | null
+  paymentDate?: string | null
+  journalName?: string | null
+  partnerName?: string | null
+  accountCode?: string | null
+  accountName?: string | null
+  lineId?: number | null
+  moveId?: number | null
+  moveName?: string | null
+  amount?: number | string | null
+  amountResidual?: number | string | null
+  amountToApply?: number | string | null
 }
 
 // VI: Trang chi tiết phiếu lương theo mẫu form hr.payslip của Odoo (chỉ đọc):
@@ -145,6 +188,7 @@ const PAYSLIP_STATUS_STEPS = [
 //     still light primary tint, completed steps are paler, upcoming steps are the most muted — all four sit
 //     tight together with 2px rounded outer corners. Colors follow the theme like the tabs.
 const PayslipStatusBar = ({ state }: { state?: string | null }) => {
+  const t = useUiText()
   const theme = useTheme()
   const activeIndex = payslipStateStepIndex(state)
   const isLight = theme.palette.mode === 'light'
@@ -160,7 +204,7 @@ const PayslipStatusBar = ({ state }: { state?: string | null }) => {
   ]
 
   return (
-    <Box sx={{ display: 'flex', userSelect: 'none' }} role='status' aria-label='Trạng thái phiếu lương'>
+    <Box sx={{ display: 'flex', userSelect: 'none' }} role='status' aria-label={t.payslipStatusAria}>
       {PAYSLIP_STATUS_STEPS.map((step, index) => {
         const isActive = index === activeIndex
         const isPast = activeIndex >= 0 && index < activeIndex
@@ -217,6 +261,8 @@ const PayslipStatusBar = ({ state }: { state?: string | null }) => {
 }
 
 const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -243,21 +289,35 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
 
   // VI: Vòng đời của phiếu (2026-12-22): hộp xác nhận Xác nhận/Đưa về nháp/Huỷ/Xoá đang mở, trạng thái
   //     đang gọi API và lỗi BE hiện ngay trong hộp — nút nào hiện do trạng thái phiếu quyết định ở
-  //     khối header (FE chỉ gate hiển thị, BE là nguồn chốt). Thanh toán/Đối soát không qua hộp này:
-  //     Thanh toán đưa thẳng sang form thanh toán của phiếu ở F-21, Đối soát đưa sang trang Đối soát
-  //     đã lọc sẵn cặp dòng ứng viên (open-items?payslipId=).
+  //     khối header (FE chỉ gate hiển thị, BE là nguồn chốt). Thanh toán không qua hộp này: đưa thẳng
+  //     sang form thanh toán của phiếu ở F-21. Nút Đối soát ở header đã gỡ từ 2026-12-27 — phần gắn
+  //     tiền cũ xử lý tại chỗ ở khối "Dư có chưa phân bổ" cuối tab Chứng từ liên quan.
   // EN: Payslip lifecycle (2026-12-22): the open confirm dialog (Validate/Reset to draft/Cancel/Delete),
   //     the in-flight flag and the BE error shown inside the dialog — which buttons appear is decided
   //     by the payslip state in the header block (the FE only gates visibility; the BE is authoritative).
-  //     Pay/Reconcile skip this dialog: Pay goes straight to this slip's payment form on F-21, Reconcile
-  //     to the Reconciliation screen pre-filtered to the candidate pair (open-items?payslipId=).
+  //     Pay skips this dialog: it goes straight to this slip's payment form on F-21. The header
+  //     Reconcile button was removed on 2026-12-27 — re-attaching old money is handled in place by
+  //     the "Unallocated credit" block at the end of the Related-documents tab.
   const [lifecycleDialog, setLifecycleDialog] = useState<null | 'validate' | 'draft' | 'cancel' | 'delete' | 'compute'>(null)
 
-  // VI: Phiếu validated có cặp dòng đủ điều kiện đối soát hay không (open-items?payslipId= trả cả dòng
-  //     Nợ của payment cũ lẫn dòng Có phải trả của SLR) — quyết định hiện nút Đối soát ở header.
-  // EN: Whether a validated slip has an eligible reconciliation pair (open-items?payslipId= returns both
-  //     the old payment's debit line and the SLR payable credit line) — gates the header Reconcile button.
-  const [hasReconcileCandidate, setHasReconcileCandidate] = useState(false)
+  // VI: Danh sách dư có chưa phân bổ của phiếu lương hiện tại (GET
+  //     /api/payments/reconcile/payslip-payments?payslipId=) — khối "Dư có chưa phân bổ" ở cuối-góc
+  //     phải tab Chứng từ liên quan, bản sao của khối cùng tên ở tab Chi tiết hoá đơn tính cho phiếu
+  //     lương. `addingPayslipPaymentId` khoá đúng hàng đang gửi Thêm; thông báo kết quả/lỗi của lần
+  //     Thêm gần nhất hiện ngay trong khối — chỉ khi phiếu còn cần đối soát (vẫn phải trả và còn
+  //     ứng viên); phiếu đóng trọn hoặc hết ứng viên thì khối và mọi thông báo trong khối tự ẩn cùng
+  //     nhau (điều kiện hiện khối ở dưới không chứa thông báo nữa).
+  // EN: The current payslip's unallocated-credit list (GET
+  //     /api/payments/reconcile/payslip-payments?payslipId=) — the "Unallocated credit" block at the
+  //     bottom-right of the Related-documents tab, the invoice page's block of the same name computed
+  //     for a payslip. `addingPayslipPaymentId` locks the row being added; the latest Add
+  //     result/error shows inside the block only while the slip still needs reconciliation (still
+  //     owing with candidates left) — once settled or out of candidates the block and all its
+  //     notices hide together (the block's visibility condition below no longer includes the notice).
+  const [payslipReconcilePayments, setPayslipReconcilePayments] = useState<PayslipReconcilePaymentCandidateType[]>([])
+  const [addingPayslipPaymentId, setAddingPayslipPaymentId] = useState<number | null>(null)
+  const [payslipReconcileNotice, setPayslipReconcileNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+
   const [lifecycleBusy, setLifecycleBusy] = useState<boolean>(false)
   const [lifecycleError, setLifecycleError] = useState<string>('')
 
@@ -360,34 +420,84 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
     }
   }
 
-  // VI: Kiểm tra phiếu có cặp dòng ứng viên đối soát hay không qua open-items?payslipId= (chế độ ứng viên
-  //     ở BE: dòng phải trả 334* của SLR + dòng Nợ của payment cũ khớp nhất đủ điều kiện) — cả hai phía
-  //     đều có dòng còn mở thì nút Đối soát ở header mới hiện. Lỗi tải thì ẩn nút (an toàn).
-  // EN: Whether the slip has an eligible reconciliation pair via open-items?payslipId= (the BE candidate
-  //     mode: SLR 334* payable lines + the best-matching eligible old payment's debit lines) — both sides open
-  //     means the header Reconcile button shows. Load failures hide it (fail-safe).
-  async function fetchHasReconcileCandidate(): Promise<boolean> {
+  // VI: Tải danh sách dư có chưa phân bổ của phiếu hiện tại (khối cuối tab Chứng từ liên quan) —
+  //     nguồn phụ: lỗi chỉ để danh sách rỗng (khối tự ẩn), không chặn trang.
+  // EN: Loads the current slip's unallocated credits (the block at the end of the Related-documents
+  //     tab) — an auxiliary source: failures just leave the list empty (the block hides itself)
+  //     without breaking the page.
+  async function fetchPayslipReconcilePayments(): Promise<PayslipReconcilePaymentCandidateType[]> {
     try {
-      const res = await fetch(`${erpUrl}/api/payments/reconcile/open-items?payslipId=${payslipId}&limit=200&offset=0`, {
+      const res = await fetch(`${erpUrl}/api/payments/reconcile/payslip-payments?payslipId=${payslipId}`, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }
       })
 
-      if (!res.ok) return false
+      if (!res.ok) return []
 
       const json = await res.json().catch(() => null)
 
-      if (json?.success === false) return false
+      if (json?.success === false) return []
 
-      const items = (json?.data?.items ?? []) as Array<{ debit?: number | string | null; credit?: number | string | null; amountResidual?: number | string | null }>
-      const hasOpen = (item: (typeof items)[number]) => Number(item.amountResidual ?? 0) > 0
-
-      return (
-        items.some(item => hasOpen(item) && Number(item.credit ?? 0) > Number(item.debit ?? 0)) &&
-        items.some(item => hasOpen(item) && Number(item.debit ?? 0) > Number(item.credit ?? 0))
-      )
+      return (json?.data ?? []) as PayslipReconcilePaymentCandidateType[]
     } catch {
-      return false
+      return []
+    }
+  }
+
+  // VI: Bấm "Thêm" một khoản dư vào đối soát với phiếu lương hiện tại (BE tự tính số áp theo từng
+  //     tài khoản 334* tại thời điểm gọi như nút Thêm của khối hoá đơn — thanh toán thừa áp một
+  //     phần, phần thừa ở lại cho phiếu sau của cùng nhân viên). Thành công: tải lại phiếu (còn phải
+  //     trả/trạng thái thanh toán/bảng chứng từ liên quan + danh sách dư tải lại theo số còn phải trả
+  //     mới) rồi hiện thông báo kèm số đã áp — chỉ còn thấy khi phiếu vẫn còn phải trả và còn ứng
+  //     viên; lần Thêm vừa đóng trọn phiếu (hoặc hết ứng viên) thì khối và thông báo tự ẩn cùng nhau
+  //     theo điều kiện hiện khối. Lỗi BE hiện nguyên văn ngay trong khối (khối còn hiện vì phiếu vẫn
+  //     còn cần đối soát).
+  // EN: Presses "Add" on one unallocated credit to reconcile it with the current payslip (the BE
+  //     computes the applied amount per 334* account at call time, like the invoice block's Add —
+  //     surplus payments apply partially, the excess stays for the employee's later slips). On
+  //     success: reloads the payslip (amount still payable/payment status/related payments table +
+  //     unallocated list resync against the new payable), then reports the applied amount — visible
+  //     only while the slip still owes with candidates left; an Add that just settled the slip (or
+  //     exhausted the candidates) hides the block and its notice together per the block condition.
+  //     BE errors show verbatim in the block (still visible because the slip still needs reconciling).
+  async function handleAddPayslipReconcilePayment(candidate: PayslipReconcilePaymentCandidateType) {
+    if (addingPayslipPaymentId !== null) return
+
+    const paymentId = candidate.paymentId
+
+    setAddingPayslipPaymentId(paymentId)
+    setPayslipReconcileNotice(null)
+
+    try {
+      const res = await fetch(`${erpUrl}/api/payments/reconcile/payslip-payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payslipId: Number(payslipId), paymentId })
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      }
+
+      await loadData()
+
+      const result = json?.data as { appliedAmount?: number | string | null } | undefined
+      const paymentLabel = candidate.paymentName ?? `Payment #${paymentId}`
+      const appliedText = result?.appliedAmount != null ? formatMoney(locale, Number(result.appliedAmount)) : '—'
+
+      setPayslipReconcileNotice({
+        tone: 'success',
+        text: `Đã đối soát ${appliedText} từ ${paymentLabel} với phiếu lương này.`
+      })
+    } catch (error) {
+      setPayslipReconcileNotice({
+        tone: 'error',
+        text: error instanceof Error ? error.message: t.reconciliationFailed
+      })
+    } finally {
+      setAddingPayslipPaymentId(null)
     }
   }
 
@@ -398,7 +508,8 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
     setRelatedAttendancesError(false)
     setRelatedMove(null)
     setRelatedMoveError(false)
-    setHasReconcileCandidate(false)
+    setPayslipReconcilePayments([])
+    setPayslipReconcileNotice(null)
 
     try {
       const res = await fetch(`${erpUrl}/hrm/hr/payslips/${payslipId}`, {
@@ -425,7 +536,7 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
       const candidateState = (data?.payslip?.state ?? '').trim().toLowerCase()
       const isCandidateState = candidateState === 'validated' || candidateState === 'done' || candidateState === 'verify'
 
-      const [departmentOptions, jobOptions, attendanceRows, moveDetail, reconcileCandidate] = await Promise.all([
+      const [departmentOptions, jobOptions, attendanceRows, moveDetail, unallocatedPayments] = await Promise.all([
         fetchOptions('departments'),
         fetchOptions('jobs'),
 
@@ -437,12 +548,19 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
           ? fetchAttendancesForPeriod(employeeId, data?.payslip?.dateFrom, data?.payslip?.dateTo)
           : Promise.resolve(null),
         data?.payslip?.moveId != null ? fetchJournalEntry(Number(data.payslip.moveId)) : Promise.resolve(null),
+
+        // VI: Dư có chưa phân bổ của phiếu (khối cuối tab Chứng từ liên quan) — chỉ tải khi phiếu đã
+        //     xác nhận còn phải trả (BE chốt lại phiếu phải có SLR đã ghi sổ còn phải trả; lỗi nguồn
+        //     phụ chỉ để danh sách rỗng nên khối tự ẩn).
+        // EN: The slip's unallocated credits (block at the end of the Related-documents tab) — loaded
+        //     only for validated slips still owing (the BE re-checks a posted SLR still payable; an
+        //     auxiliary failure just leaves the list empty so the block hides itself).
         isCandidateState && Number(data?.payslip?.amountRemaining ?? 0) > 0
-          ? fetchHasReconcileCandidate()
-          : Promise.resolve(false)
+          ? fetchPayslipReconcilePayments()
+          : Promise.resolve<PayslipReconcilePaymentCandidateType[]>([])
       ])
 
-      setHasReconcileCandidate(reconcileCandidate)
+      setPayslipReconcilePayments(unallocatedPayments)
 
       setRelatedAttendances(attendanceRows)
       setRelatedAttendancesError(employeeId != null && attendanceRows === null)
@@ -543,15 +661,42 @@ return
   }
 
   if (loading) {
+    // VI: Nhánh tải đầu giữ nguyên sườn Card của bản đã tải bên dưới (flexGrow: 1 ôm trọn layout) như
+    //     nhánh loading của trang Bút toán — Box trơ không flexGrow bị khung flex của HistoryPanelSplit
+    //     ép co về góc trái-trên của layout chính. Spinner đặt đúng vị trí trang Bút toán: căn giữa theo
+    //     chiều ngang ở vùng trên của khung (justifyContent center + py 10).
+    // EN: The first-load branch keeps the loaded state's Card skeleton below (flexGrow: 1 filling the
+    //     layout) like the journal page's loading branch — a bare Box without flexGrow gets squeezed
+    //     into the top-left corner of the main layout by HistoryPanelSplit's flex frame. The spinner
+    //     sits exactly where the journal page puts it: horizontally centered in the frame's upper area
+    //     (justifyContent center + py 10).
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
-        <CircularProgress />
-      </Box>
+      <Card
+        className={commonLayoutClasses.contentHeightFixed}
+        sx={{ p: 4, borderRadius: '2px', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', flexGrow: 1, minWidth: 0 }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+          <CircularProgress />
+        </Box>
+      </Card>
     )
   }
 
   const payslip = detail?.payslip
   const stateMeta = payslipStateMeta(payslip?.state)
+
+  // VI: Nhan đề trang dựng từ tên nhân viên + kỳ lương dạng ISO để kỳ chỉ xuất hiện một lần —
+  //     "Phiếu lương - Vo Van Tung - 2026-12-01 - 2026-12-31". Tên phiếu BE trả
+  //     ("Payslip Vo Van Tung 2026-12-01 - 2026-12-31") vốn đã chứa kỳ nên không nối thêm
+  //     "· Kỳ ..." như trước (lặp kỳ hai lần); thiếu tên nhân viên/ngày thì giữ nguyên tên phiếu BE.
+  // EN: The page heading is built from the employee name + ISO period so the period appears only
+  //     once — "Phiếu lương - Vo Van Tung - 2026-12-01 - 2026-12-31". The BE payslip name
+  //     ("Payslip Vo Van Tung 2026-12-01 - 2026-12-31") already carries the period, so the old
+  //     appended "· Kỳ ..." duplicated it; without employee/dates the BE name is kept verbatim.
+  const payslipHeading =
+    payslip?.employeeName && payslip?.dateFrom && payslip?.dateTo
+      ? `Phiếu lương - ${payslip.employeeName} - ${payslip.dateFrom.slice(0, 10)} - ${payslip.dateTo.slice(0, 10)}`
+      : payslip?.name ?? t.payslip
 
   // VI: Hiện/ẩn nút vòng đời theo trạng thái BE trả (ép chữ thường; done/verify là từ vựng cũ của
   //     validated): Xác nhận chỉ từ draft, Đưa về nháp từ validated/paid (KHÔNG từ cancel — cancel
@@ -600,12 +745,6 @@ return
       normalizedPayslipState === 'verify') &&
     Number(payslip?.amountRemaining ?? 0) > 0
 
-  // VI: Đối soát (2026-12-22): chỉ khi phiếu khớp chứng từ đủ điều kiện đối soát (open-items?payslipId=
-  //     trả cả hai dòng ứng viên) — bấm nút đưa sang trang Đối soát đã gắn sẵn điều kiện lọc đó.
-  // EN: Reconcile (2026-12-22): only when the slip matches an eligible document (open-items?payslipId=
-  //     returns both candidate lines) — the button opens the Reconciliation screen with that filter preset.
-  const canReconcilePayslip = canPayPayslip && hasReconcileCandidate
-
   const workedDaysTab = (
     <TableContainer>
       <Table
@@ -639,22 +778,22 @@ return
       >
         <TableHead>
           <TableRow>
-            <TableCell>Loại ngày công</TableCell>
-            {isWorkedDayColumnVisible('code') && <TableCell>Mã</TableCell>}
-            {isWorkedDayColumnVisible('numberOfDays') && <TableCell align='right'>Số ngày</TableCell>}
-            {isWorkedDayColumnVisible('numberOfHours') && <TableCell align='right'>Số giờ</TableCell>}
-            {isWorkedDayColumnVisible('amount') && <TableCell align='right'>Thành tiền</TableCell>}
-            {isWorkedDayColumnVisible('isPaid') && <TableCell>Trả lương</TableCell>}
+            <TableCell>{t.workEntryTypeLabel}</TableCell>
+            {isWorkedDayColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+            {isWorkedDayColumnVisible('numberOfDays') && <TableCell align='right'>{t.days}</TableCell>}
+            {isWorkedDayColumnVisible('numberOfHours') && <TableCell align='right'>{t.hours}</TableCell>}
+            {isWorkedDayColumnVisible('amount') && <TableCell align='right'>{t.lineTotal}</TableCell>}
+            {isWorkedDayColumnVisible('isPaid') && <TableCell>{t.payPayroll}</TableCell>}
             {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (Loại ngày công khóa — luôn tick trong popover).
                 EN: Column-picker button in the last header cell (Worked-day type locked — always ticked in the popover). */}
             <ColumnVisibilityPickerCell
-              lockedOptions={[{ key: 'workedDayType', label: 'Loại ngày công' }]}
+              lockedOptions={[{ key: 'workedDayType', label: t.workEntryTypeLabel }]}
               options={[
-                { key: 'code', label: 'Mã' },
-                { key: 'numberOfDays', label: 'Số ngày' },
-                { key: 'numberOfHours', label: 'Số giờ' },
-                { key: 'amount', label: 'Thành tiền' },
-                { key: 'isPaid', label: 'Trả lương' }
+                { key: 'code', label: t.code },
+                { key: 'numberOfDays', label: t.days },
+                { key: 'numberOfHours', label: t.hours },
+                { key: 'amount', label: t.lineTotal },
+                { key: 'isPaid', label: t.payPayroll }
               ]}
               isColumnVisible={isWorkedDayColumnVisible}
               onToggleColumnVisible={toggleWorkedDayColumnVisible}
@@ -667,13 +806,13 @@ return
               <TableCell>{day.name ?? '—'}</TableCell>
               {isWorkedDayColumnVisible('code') && <TableCell>{day.code ?? '—'}</TableCell>}
               {isWorkedDayColumnVisible('numberOfDays') && (
-                <TableCell align='right'>{formatNumber(day.numberOfDays)}</TableCell>
+                <TableCell align='right'>{formatNumber(locale, day.numberOfDays)}</TableCell>
               )}
               {isWorkedDayColumnVisible('numberOfHours') && (
-                <TableCell align='right'>{formatNumber(day.numberOfHours)}</TableCell>
+                <TableCell align='right'>{formatNumber(locale, day.numberOfHours)}</TableCell>
               )}
               {isWorkedDayColumnVisible('amount') && (
-                <TableCell align='right'>{formatMoney(day.amount)}</TableCell>
+                <TableCell align='right'>{formatMoney(locale, day.amount)}</TableCell>
               )}
               {isWorkedDayColumnVisible('isPaid') && (
                 <TableCell>
@@ -703,9 +842,7 @@ return
                 }
                 align='center'
                 sx={{ py: 6, color: 'text.secondary' }}
-              >
-                Phiếu lương này chưa có dòng ngày công.
-              </TableCell>
+              >{t.payslipNoWorkLines}</TableCell>
             </TableRow>
           )}
         </TableBody>
@@ -746,16 +883,16 @@ return
       >
         <TableHead>
           <TableRow>
-            <TableCell>Mã nhập liệu</TableCell>
-            {isInputColumnVisible('name') && <TableCell>Tên</TableCell>}
-            {isInputColumnVisible('amount') && <TableCell align='right'>Số tiền</TableCell>}
+            <TableCell>{t.inputCode}</TableCell>
+            {isInputColumnVisible('name') && <TableCell>{t.name}</TableCell>}
+            {isInputColumnVisible('amount') && <TableCell align='right'>{t.amount}</TableCell>}
             {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (Mã nhập liệu khóa — luôn tick trong popover).
                 EN: Column-picker button in the last header cell (Input code locked — always ticked in the popover). */}
             <ColumnVisibilityPickerCell
-              lockedOptions={[{ key: 'inputCode', label: 'Mã nhập liệu' }]}
+              lockedOptions={[{ key: 'inputCode', label: t.inputCode }]}
               options={[
-                { key: 'name', label: 'Tên' },
-                { key: 'amount', label: 'Số tiền' }
+                { key: 'name', label: t.name },
+                { key: 'amount', label: t.amount }
               ]}
               isColumnVisible={isInputColumnVisible}
               onToggleColumnVisible={toggleInputColumnVisible}
@@ -768,7 +905,7 @@ return
               <TableCell>{input.code ?? '—'}</TableCell>
               {isInputColumnVisible('name') && <TableCell>{input.name ?? '—'}</TableCell>}
               {isInputColumnVisible('amount') && (
-                <TableCell align='right'>{formatMoney(input.amount)}</TableCell>
+                <TableCell align='right'>{formatMoney(locale, input.amount)}</TableCell>
               )}
               {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
               <TableCell />
@@ -782,9 +919,7 @@ return
                 }
                 align='center'
                 sx={{ py: 6, color: 'text.secondary' }}
-              >
-                Phiếu lương này không có dòng nhập liệu điều chỉnh.
-              </TableCell>
+              >{t.payslipNoInputLines}</TableCell>
             </TableRow>
           )}
         </TableBody>
@@ -826,23 +961,23 @@ return
         <TableHead>
           <TableRow>
             <TableCell>#</TableCell>
-            {isSalaryLineColumnVisible('code') && <TableCell>Mã</TableCell>}
-            {isSalaryLineColumnVisible('name') && <TableCell>Tên dòng lương</TableCell>}
-            {isSalaryLineColumnVisible('quantity') && <TableCell align='right'>Số lượng</TableCell>}
-            {isSalaryLineColumnVisible('rate') && <TableCell align='right'>Tỷ lệ (%)</TableCell>}
-            {isSalaryLineColumnVisible('amount') && <TableCell align='right'>Đơn giá/Số tiền</TableCell>}
-            {isSalaryLineColumnVisible('total') && <TableCell align='right'>Thành tiền</TableCell>}
+            {isSalaryLineColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+            {isSalaryLineColumnVisible('name') && <TableCell>{t.salaryLineName}</TableCell>}
+            {isSalaryLineColumnVisible('quantity') && <TableCell align='right'>{t.quantity}</TableCell>}
+            {isSalaryLineColumnVisible('rate') && <TableCell align='right'>{t.ratePercent}</TableCell>}
+            {isSalaryLineColumnVisible('amount') && <TableCell align='right'>{t.unitPriceAmount}</TableCell>}
+            {isSalaryLineColumnVisible('total') && <TableCell align='right'>{t.lineTotal}</TableCell>}
             {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề (# khóa — luôn tick trong popover).
                 EN: Column-picker button in the last header cell (# locked — always ticked in the popover). */}
             <ColumnVisibilityPickerCell
               lockedOptions={[{ key: 'sequence', label: '#' }]}
               options={[
-                { key: 'code', label: 'Mã' },
-                { key: 'name', label: 'Tên dòng lương' },
-                { key: 'quantity', label: 'Số lượng' },
-                { key: 'rate', label: 'Tỷ lệ (%)' },
-                { key: 'amount', label: 'Đơn giá/Số tiền' },
-                { key: 'total', label: 'Thành tiền' }
+                { key: 'code', label: t.code },
+                { key: 'name', label: t.salaryLineName },
+                { key: 'quantity', label: t.quantity },
+                { key: 'rate', label: t.ratePercent },
+                { key: 'amount', label: t.unitPriceAmount },
+                { key: 'total', label: t.lineTotal }
               ]}
               isColumnVisible={isSalaryLineColumnVisible}
               onToggleColumnVisible={toggleSalaryLineColumnVisible}
@@ -856,17 +991,17 @@ return
               {isSalaryLineColumnVisible('code') && <TableCell>{line.code ?? '—'}</TableCell>}
               {isSalaryLineColumnVisible('name') && <TableCell>{line.name ?? '—'}</TableCell>}
               {isSalaryLineColumnVisible('quantity') && (
-                <TableCell align='right'>{formatNumber(line.quantity)}</TableCell>
+                <TableCell align='right'>{formatNumber(locale, line.quantity)}</TableCell>
               )}
               {isSalaryLineColumnVisible('rate') && (
-                <TableCell align='right'>{formatNumber(line.rate)}</TableCell>
+                <TableCell align='right'>{formatNumber(locale, line.rate)}</TableCell>
               )}
               {isSalaryLineColumnVisible('amount') && (
-                <TableCell align='right'>{formatMoney(line.amount)}</TableCell>
+                <TableCell align='right'>{formatMoney(locale, line.amount)}</TableCell>
               )}
               {isSalaryLineColumnVisible('total') && (
                 <TableCell align='right' sx={{ fontWeight: 600 }}>
-                  {formatMoney(line.total)}
+                  {formatMoney(locale, line.total)}
                 </TableCell>
               )}
               {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
@@ -888,9 +1023,7 @@ return
                 }
                 align='center'
                 sx={{ py: 6, color: 'text.secondary' }}
-              >
-                Phiếu lương này chưa có dòng tính lương.
-              </TableCell>
+              >{t.payslipNoSalaryLines}</TableCell>
             </TableRow>
           )}
         </TableBody>
@@ -947,9 +1080,9 @@ return
           from reconciliations on the payroll entry's payable lines — a partly paid payslip shows "Trả một
           phần" while its status wordmark stays validated; with no entry/payable line these render "—" like
           other missing fields. */}
-      {readOnlyField('Trạng thái thanh toán', payslipPaymentStatusLabel(payslip?.paymentStatus))}
-      {readOnlyField('Đã trả lương', formatMoney(payslip?.amountPaid))}
-      {readOnlyField('Còn phải trả lương', formatMoney(payslip?.amountRemaining))}
+      {readOnlyField('Trạng thái thanh toán', payslipPaymentStatusLabel(locale, payslip?.paymentStatus))}
+      {readOnlyField('Đã trả lương', formatMoney(locale, payslip?.amountPaid))}
+      {readOnlyField('Còn phải trả lương', formatMoney(locale, payslip?.amountRemaining))}
       {/* VI: Tên sổ/số bút toán đọc từ chi tiết bút toán gắn với phiếu (tab Chứng từ liên quan tải về cùng lượt);
           chưa tải được thì giữ dạng #id như trước.
           EN: Journal/entry names come from the attached entry's detail (loaded for the related-documents tab in
@@ -969,8 +1102,8 @@ return
       {readOnlyField('Phiên bản lương (Contract/Version)', payslip?.versionId != null ? `#${payslip.versionId}` : '—')}
       {readOnlyField('Đợt trả lương (Pay Run)', payslip?.payslipRunId != null ? `#${payslip.payslipRunId}` : '—')}
       {readOnlyField('Tiền tệ (Currency)', payslip?.currencyId != null ? `#${payslip.currencyId}` : '—')}
-      {readOnlyField('Tổng ngày công', formatNumber(payslip?.sumWorkedDays))}
-      {readOnlyField('Tổng giờ công', formatNumber(payslip?.sumWorkedHours))}
+      {readOnlyField('Tổng ngày công', formatNumber(locale, payslip?.sumWorkedDays))}
+      {readOnlyField('Tổng giờ công', formatNumber(locale, payslip?.sumWorkedHours))}
     </Grid>
   )
 
@@ -1003,6 +1136,31 @@ return
         }`
       : null
 
+  // VI: Ba dạng câu của dòng trạng thái thanh toán ở header (2026-12-23, sửa theo góp ý trùng lặp
+  //     "Đã trả · Đã trả 4.726.087"): suy từ paymentStatus + amountPaid/amountRemaining BE trả — đã trả
+  //     đủ (status paid, hoặc đã trả > 0 mà còn lại = 0 khi BE có trả amountRemaining) / trả một phần
+  //     (đã trả > 0 và còn lại > 0) / chưa trả (status not_paid hoặc chưa trả đồng nào mà vẫn còn phải
+  //     trả); ngoài ba dạng này (thiếu số liệu BE cũ) thì hiện nhãn trạng thái nguyên văn làm phương án dự phòng.
+  // EN: The three sentence forms of the header payment-status line (2026-12-23, fixing the duplicated
+  //     "Đã trả · Đã trả ..." wording): derived from the BE's paymentStatus + amountPaid/amountRemaining —
+  //     fully paid (status paid, or paid > 0 with nothing left when the BE supplies amountRemaining) /
+  //     partly paid (paid > 0 and still owing) / unpaid (status not_paid, or nothing paid yet while still
+  //     owing); anything else (thin older-BE data) falls back to the verbatim status label.
+  const paymentStatusKey = (payslip?.paymentStatus ?? '').toLowerCase()
+  const paymentPaidAmount = Number(payslip?.amountPaid ?? 0)
+  const paymentRemainingAmount = Number(payslip?.amountRemaining ?? 0)
+
+  const paymentFullyPaid =
+    paymentStatusKey === 'paid' ||
+    (payslip?.amountRemaining != null && paymentPaidAmount > 0 && paymentRemainingAmount <= 0)
+
+  const paymentPartlyPaid = !paymentFullyPaid && paymentPaidAmount > 0 && paymentRemainingAmount > 0
+
+  const paymentUnpaid =
+    !paymentFullyPaid &&
+    !paymentPartlyPaid &&
+    (paymentStatusKey === 'not_paid' || (paymentPaidAmount <= 0 && paymentRemainingAmount > 0))
+
   const moveDisplayName =
     payslip?.moveId != null
       ? relatedMove?.name && relatedMove.name !== '/'
@@ -1018,9 +1176,7 @@ return
   //     paragraphs at the tab top or per block.
   const relatedTab = (
     <Box>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mt: 3, mb: 1, fontSize: '0.85rem' }}>
-        Chấm công của phiếu lương này
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mt: 3, mb: 1, fontSize: '0.85rem' }}>{t.payslipAttendanceHeading}</Typography>
 
       {relatedAttendancesError && (
         <Alert severity='warning' sx={{ mt: 2 }}>
@@ -1062,12 +1218,12 @@ return
         >
           <TableHead>
             <TableRow>
-              <TableCell>Nhân viên</TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>Kỳ chấm công</TableCell>
-              <TableCell align='right'>Số ca</TableCell>
-              <TableCell align='right'>Tổng giờ làm việc</TableCell>
-              <TableCell align='right'>Giờ thường</TableCell>
-              <TableCell align='right'>Tăng ca</TableCell>
+              <TableCell>{t.employee}</TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>{t.attendancePeriod}</TableCell>
+              <TableCell align='right'>{t.shiftCount}</TableCell>
+              <TableCell align='right'>{t.totalWorkHours}</TableCell>
+              <TableCell align='right'>{t.normalHours}</TableCell>
+              <TableCell align='right'>{t.overtime}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -1082,9 +1238,9 @@ return
                 {formatDate(payslip?.dateFrom)} → {formatDate(payslip?.dateTo)}
               </TableCell>
               <TableCell align='right'>{attendanceRows.length}</TableCell>
-              <TableCell align='right'>{formatNumber(attendanceWorkedHours)}</TableCell>
-              <TableCell align='right'>{formatNumber(attendanceNormalHours)}</TableCell>
-              <TableCell align='right'>{formatNumber(attendanceOvertimeHours)}</TableCell>
+              <TableCell align='right'>{formatNumber(locale, attendanceWorkedHours)}</TableCell>
+              <TableCell align='right'>{formatNumber(locale, attendanceNormalHours)}</TableCell>
+              <TableCell align='right'>{formatNumber(locale, attendanceOvertimeHours)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>
@@ -1092,9 +1248,7 @@ return
 
       {/* VI: Tiêu đề khối bút toán theo cùng mẫu subtitle2 của các bảng liên quan ở tab Thông tin chung trang INV.
           EN: Journal-entry block heading follows the same subtitle2 pattern as the INV General-tab related tables. */}
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mt: 4, mb: 1, fontSize: '0.85rem' }}>
-        Bút toán liên quan
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mt: 4, mb: 1, fontSize: '0.85rem' }}>{t.relatedEntriesHeading}</Typography>
 
       {payslip?.moveId == null ? (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
@@ -1138,18 +1292,18 @@ return
           >
             <TableHead>
               <TableRow>
-                <TableCell>Số bút toán</TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>Ngày bút toán</TableCell>
-                <TableCell>Sổ nhật ký</TableCell>
-                <TableCell>Nguồn gốc</TableCell>
-                <TableCell align='right'>Tổng tiền</TableCell>
-                <TableCell align='center'>Trạng thái</TableCell>
+                <TableCell>{t.entryNumber}</TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>{t.entryDate}</TableCell>
+                <TableCell>{t.journal}</TableCell>
+                <TableCell>{t.originWord}</TableCell>
+                <TableCell align='right'>{t.totalAmount}</TableCell>
+                <TableCell align='center'>{t.status}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               <TableRow
                 hover
-                title='Mở chi tiết bút toán lương này'
+                title={t.openPayslipEntry}
                 onClick={() => router.push(`${localePrefix}/accounting/entries/${payslip.moveId}`)}
                 sx={{ cursor: 'pointer' }}
               >
@@ -1161,7 +1315,7 @@ return
                   {relatedMove?.journalName ?? (payslip?.journalId != null ? `#${payslip.journalId}` : '—')}
                 </TableCell>
                 <TableCell>{relatedMove?.invoiceOrigin ?? payslip?.name ?? '—'}</TableCell>
-                <TableCell align='right'>{formatMoney(relatedMove?.amountTotal)}</TableCell>
+                <TableCell align='right'>{formatMoney(locale, relatedMove?.amountTotal)}</TableCell>
                 <TableCell align='center'>{relatedMove?.state ?? '—'}</TableCell>
               </TableRow>
             </TableBody>
@@ -1169,53 +1323,22 @@ return
         </>
       )}
 
-      {/* VI: Khối chứng từ thanh toán lương (2026-12-21): trạng thái thanh toán hiển thị TẠI PHIẾU LƯƠNG —
-          dòng tổng hợp đã trả/còn phải trả từ paymentStatus/amountPaid/amountRemaining BE suy tại thời
-          điểm đọc, kèm lối tạo chứng từ thanh toán lương mới (mở F-21 chọn sẵn phiếu này) khi còn phải
-          trả; bảng dưới liệt kê từng chứng từ đã đối soát dòng phải trả của bút toán lương
-          (relatedPayments của chi tiết bút toán), bấm dòng mở chi tiết Chứng từ thanh toán. Trả lương
-          nhiều lần một phần đều hiện ở đây; trả trọn thì phiếu sang paid và nút tạo mới ẩn đi.
-          EN: Payroll payments block (2026-12-21): the payment status lives ON THE PAYSLIP — a summary line
-          (paid/still-payable from the BE-derived paymentStatus/amountPaid/amountRemaining) with a shortcut
-          to create a new payroll payment (opens F-21 pre-selecting this payslip) while anything is still
-          payable; the table below lists each payment reconciled against the payroll entry's payable line
-          (relatedPayments of the entry detail), row clicks open the payment detail. Repeated partial salary
-          payments all show here; once settled the payslip flips to paid and the create shortcut hides. */}
-      {payslip?.paymentStatus == null && payslip?.amountRemaining == null ? null : (
-        <Box sx={{ mt: 4 }}>
-          <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 1, fontSize: '0.85rem' }}>
-            Thanh toán lương
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-            <Typography variant='body2'>
-              {`Trạng thái thanh toán: ${payslipPaymentStatusLabel(payslip?.paymentStatus)}`}
-              {payslip?.amountPaid != null && ` · Đã trả ${formatMoney(payslip.amountPaid)}`}
-              {payslip?.amountRemaining != null && ` · Còn phải trả ${formatMoney(payslip.amountRemaining)}`}
-            </Typography>
-            {Number(payslip?.amountRemaining ?? 0) > 0 && payslip?.id != null && (
-              <Button
-                size='small'
-                variant='outlined'
-                onClick={() =>
-                  router.push(`${localePrefix}/accounting/customer-payments/create?payslipId=${payslip.id}`)
-                }
-              >
-                Tạo chứng từ thanh toán lương
-              </Button>
-            )}
-          </Box>
-        </Box>
-      )}
-
+      {/* VI: Bảng chứng từ thanh toán lương đã đối soát dòng phải trả của bút toán lương
+          (relatedPayments của chi tiết bút toán), bấm dòng mở chi tiết Chứng từ thanh toán. Dòng tổng hợp
+          trạng thái thanh toán nằm ở header (một dòng canh trái dưới nhan đề Payslip, ngay dưới hai dòng
+          Thực nhận/Ngày công — xem dòng trạng thái thanh toán ở header; tạo chứng từ qua nút Thanh toán ở
+          khối nút phải dưới wordmark) nên tab này chỉ còn bảng chứng từ.
+          EN: Table of payroll payments reconciled against the payroll entry's payable line
+          (relatedPayments of the entry detail), row clicks open the payment detail. The payment-status
+          line lives in the header (a single left-aligned line under the Payslip heading, directly below
+          the Net-pay/Days lines — see the payment-status line in the header; payments are created via the
+          Pay button in the right-hand buttons block under the wordmark), so this tab keeps only the
+          payments table. */}
       {payslip?.moveId != null && (
         <Box sx={{ mt: 4 }}>
-          <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 1, fontSize: '0.85rem' }}>
-            Chứng từ thanh toán lương
-          </Typography>
+          <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 1, fontSize: '0.85rem' }}>{t.payrollPaymentDocs}</Typography>
           {(relatedMove?.relatedPayments ?? []).length === 0 ? (
-            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              Chưa có chứng từ thanh toán lương nào đã đối soát với phiếu này.
-            </Typography>
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>{t.noPayslipPaymentsReconciled}</Typography>
           ) : (
             <Table
               size='small'
@@ -1236,12 +1359,12 @@ return
             >
               <TableHead>
                 <TableRow>
-                  <TableCell>Số chứng từ</TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>Ngày thanh toán</TableCell>
-                  <TableCell>Sổ nhật ký</TableCell>
-                  <TableCell align='right'>Số tiền</TableCell>
-                  <TableCell align='right'>Đã đối soát với phiếu này</TableCell>
-                  <TableCell align='center'>Trạng thái</TableCell>
+                  <TableCell>{t.documentNumber}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{t.paymentDate}</TableCell>
+                  <TableCell>{t.journal}</TableCell>
+                  <TableCell align='right'>{t.amount}</TableCell>
+                  <TableCell align='right'>{t.reconciledWithThisPayslip}</TableCell>
+                  <TableCell align='center'>{t.status}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -1262,8 +1385,8 @@ return
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(payment.date)}</TableCell>
                     <TableCell>{payment.journalName ?? '—'}</TableCell>
-                    <TableCell align='right'>{formatMoney(payment.amount)}</TableCell>
-                    <TableCell align='right'>{formatMoney(payment.reconciledAmount)}</TableCell>
+                    <TableCell align='right'>{formatMoney(locale, payment.amount)}</TableCell>
+                    <TableCell align='right'>{formatMoney(locale, payment.reconciledAmount)}</TableCell>
                     <TableCell align='center'>{payment.state ?? '—'}</TableCell>
                   </TableRow>
                 ))}
@@ -1272,6 +1395,140 @@ return
           )}
         </Box>
       )}
+
+      {/* VI: Khối dư có chưa phân bổ ở cuối-góc phải tab Chứng từ liên quan — bản sao của khối cùng tên
+          ngay dưới khối tổng cộng ở tab Chi tiết hoá đơn trên trang hoá đơn, tính cho phiếu lương
+          (tiền của nhân viên đã ghi sổ mà chưa đối soát với phiếu này, kể cả tiền thừa còn sót sau
+          khi trả phiếu khác): cùng chiều ngang 320px và cùng lối trình bày với khối hoá đơn (số hiệu
+          thanh toán liên kết tới chứng từ thanh toán F-21, dài thì cắt bằng dấu … ở cuối và rê chuột
+          hiện đầy đủ qua tooltip; ngày thanh toán; số sẽ đối soát = min(dư thanh toán, còn phải trả)
+          do BE suy; nút Thêm thanh toán dạng icon). Chỉ hiện khi phiếu đã xác nhận còn phải trả và
+          đang có ứng viên; phiếu vừa đóng trọn bằng một lần Thêm (hoặc hết ứng viên) thì khối tự ẩn
+          cùng mọi thông báo trong khối — điều kiện hiện khối không giữ khối sống nhờ thông báo nữa.
+          EN: The unallocated-credit block at the bottom-right of the Related-documents tab — a copy of
+          the block of the same name right below the totals on the invoice page's Invoice-details tab,
+          computed for this payslip (the employee's posted money not yet reconciled with this slip,
+          surplus leftovers after paying another slip included): same 320px width and presentation as
+          the invoice block (payment number linked to the F-21 payment detail, truncated with a
+          trailing … when too long and full text on hover via tooltip; payment date; amount that will
+          be reconciled = min(payment residual, amount still payable) derived by the BE; icon-only
+          Add-payment button). Shown only for validated slips still owing while candidates exist; a
+          slip just settled by one Add (or out of candidates) hides the block together with every
+          notice inside it — the visibility condition no longer keeps the block alive for a notice. */}
+      {payslip?.moveId != null && canPayPayslip && payslipReconcilePayments.length > 0 && (
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 4 }}>
+            <Box sx={{ width: 320 }}>
+              <Divider sx={{ mb: 3 }} />
+              <Typography
+                variant='subtitle2'
+                sx={theme => ({
+                  fontWeight: 700,
+                  mb: 1,
+
+                  // VI: Cỡ tiêu đề khối tăng nhẹ một bậc so với chuẩn trang (0.85rem → 0.95rem) và màu chữ đậm
+                  //     nhất (đen ở theme sáng, trắng ở theme tối) như khối hoá đơn; phần còn lại của khối
+                  //     giữ chuẩn trang phiếu lương.
+                  // EN: Block-title size nudged one step up from the page standard (0.85rem → 0.95rem) and the
+                  //     boldest text color (black in the light theme, white in the dark theme) like the
+                  //     invoice block; the rest of the block keeps the payslip page standard.
+                  fontSize: '0.95rem',
+                  color: theme.palette.mode === 'light' ? '#000000' : '#ffffff',
+                  fontFamily: PAYSLIP_TEXT_FONT_FAMILY
+                })}
+              >{t.unallocatedCreditTitle}</Typography>
+              {payslipReconcilePayments.map(candidate => {
+                const paymentLabel =
+                  candidate.paymentName ?? candidate.moveName ?? `Payment #${candidate.paymentId}`
+
+                return (
+                  <Box
+                    key={candidate.paymentId}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}
+                  >
+                    <Tooltip title={paymentLabel} placement='top'>
+                      <Typography
+                        variant='body2'
+                        onClick={() => router.push(`${localePrefix}/accounting/customer-payments/${candidate.paymentId}`)}
+                        sx={{
+                          flex: '1 1 auto',
+                          minWidth: 0,
+                          fontWeight: 500,
+                          fontSize: '0.85rem',
+                          fontFamily: PAYSLIP_TEXT_FONT_FAMILY,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          cursor: 'pointer',
+                          '&:hover': { textDecoration: 'underline' }
+                        }}
+                      >
+                        {paymentLabel}
+                      </Typography>
+                    </Tooltip>
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        flexShrink: 0,
+                        width: 80,
+                        textAlign: 'left',
+                        whiteSpace: 'nowrap',
+                        fontSize: '0.85rem',
+                        fontFamily: PAYSLIP_TEXT_FONT_FAMILY
+                      }}
+                    >
+                      {candidate.paymentDate ? String(candidate.paymentDate).slice(0, 10) : '—'}
+                    </Typography>
+                    <Typography
+                      variant='body2'
+                      sx={theme => ({
+                        flexShrink: 0,
+                        width: 104,
+                        textAlign: 'right',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        fontSize: '0.85rem',
+                        fontFamily: PAYSLIP_TEXT_FONT_FAMILY,
+                        color: theme.palette.mode === 'light' ? theme.palette.primary.main : '#ffffff'
+                      })}
+                    >
+                      {formatMoney(locale, candidate.amountToApply)}
+                    </Typography>
+                    <Tooltip title={t.addPayment}>
+                      <span>
+                        <IconButton
+                          size='small'
+                          disabled={addingPayslipPaymentId !== null}
+                          onClick={() => void handleAddPayslipReconcilePayment(candidate)}
+                          aria-label={t.addPayment}
+                          sx={{ border: 1, borderColor: 'divider', width: 28, height: 28, p: 0, flexShrink: 0 }}
+                        >
+                          {addingPayslipPaymentId === candidate.paymentId ? (
+                            <CircularProgress size={16} color='inherit' />
+                          ) : (
+                            <i className='tabler-plus' />
+                          )}
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  </Box>
+                )
+              })}
+              {payslipReconcileNotice && (
+                <Typography
+                  variant='body2'
+                  sx={{
+                    mt: 1,
+                    color: payslipReconcileNotice.tone === 'error' ? 'error.main' : 'success.main',
+                    fontSize: '0.85rem',
+                    fontFamily: PAYSLIP_TEXT_FONT_FAMILY
+                  }}
+                >
+                  {payslipReconcileNotice.text}
+                </Typography>
+              )}
+            </Box>
+          </Box>
+        )}
     </Box>
   )
 
@@ -1310,19 +1567,28 @@ return
     >
       {/* VI: Dòng trên cùng: nút quay lại đứng trước nhan đề bên trái (trọn trong một dòng), wordmark trạng thái
           canh phải cùng hàng. Hàng căn trên (flex-start) như trang Bút toán để nút toggle panel lịch sử luôn
-          ghim ở góc phải trên cùng, đúng một vị trí với trang danh sách. Khối thực nhận/ngày công và dòng mô tả
-          nằm ở dòng thứ hai ngay dưới hàng này.
+          ghim ở góc phải trên cùng, đúng một vị trí với trang danh sách. Nhan đề là
+          "Phiếu lương - <nhân viên> - <từ ngày> - <đến ngày>" (kỳ chỉ một lần — xem payslipHeading);
+          ba dòng Thực nhận / Ngày công trả lương / Trạng thái thanh toán nằm ở dòng thứ hai ngay dưới
+          hàng này, canh trái dưới nhan đề.
           EN: Top row: back button before the heading on the left (both fully in one row), status wordmark
           right-aligned on the same row. Top-aligned (flex-start) like the journal page so the history-panel
-          toggle stays pinned to the top-right corner, in exactly the same spot as on the list page. Net-pay/days
-          block and description line are on the second row below. */}
+          toggle stays pinned to the top-right corner, in exactly the same spot as on the list page. The
+          heading is "Phiếu lương - <employee> - <from date> - <to date>" (the period appears once only —
+          see payslipHeading); the three Thực nhận / Ngày công trả lương / Trạng thái thanh toán lines are
+          on the second row below, left-aligned under the heading. Hàng nhan đề giữ vị trí cũ sát
+          lề Card (không ml); khối thứ hai bên dưới canh mép trái thẳng với chữ nhan đề (ml: 9 =
+          36px = nút quay lại 28px + gap 8px ở hàng trên — spacing của theme là 0.25rem/bậc = 4px).
+          EN: The heading row keeps its original position at the Card edge (no ml); the second block
+          below aligns its left edge with the heading text (ml: 9 = 36px = 28px back button +
+          8px gap on the row above — this theme's spacing step is 0.25rem = 4px). */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{
                 border: 1,
                 borderColor: 'divider',
@@ -1343,9 +1609,13 @@ return
           </Tooltip>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+              {/* VI: Nhan đề "Phiếu lương - <nhân viên> - <từ ngày ISO> - <đến ngày ISO>" (payslipHeading
+                  ở trên) — kỳ lương chỉ xuất hiện một lần, hết lặp do tên phiếu BE đã chứa kỳ.
+                  EN: Heading "Phiếu lương - <employee> - <from ISO date> - <to ISO date>"
+                  (payslipHeading above) — the period appears once only, no duplication from the
+                  BE payslip name that already carries it. */}
               <Typography variant='h5' sx={{ fontWeight: 600 }}>
-                {payslip?.employeeName ?? 'Phiếu lương'}
-                {payslip?.id != null ? ` #${payslip.id}` : ''}
+                {payslipHeading}
               </Typography>
             </Box>
           </Box>
@@ -1363,47 +1633,150 @@ return
         )}
       </Box>
 
-      {/* VI: Dòng thứ hai ngay dưới hàng trên cùng (khoảng cách 8px): dòng mô tả ("Payslip ... · Kỳ ...") nằm
-          trên dòng riêng ngay dưới nút Quay lại ở mép trái (ngoài khối nhan đề nên nhan đề + nút quay lại
-          trọn trong dòng trên); khối thực nhận/ngày công nằm ngay dưới wordmark canh phải, nội dung vẫn canh trái.
-          EN: Second row right below the top row (8px gap): the description line ("Payslip ... · Kỳ ...") is
-          on its own row directly under the back button at the left edge (outside the heading block, so
-          heading + back button fill the top row alone); net-pay/days block sits right below the
-          right-aligned wordmark, content still left-aligned. */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap', mt: 2 }}>
+      {/* VI: Dòng thứ hai ngay dưới hàng trên cùng (cách nhan đề 32px — mt: 4, nới lớn hơn trước theo
+          góp ý bố cục; dưới khối này chừa thêm mb: 3 trước hàng tab; mép trái khối này thẳng với
+          chữ nhan đề ở hàng trên (ml: 9 = 36px = nút quay lại 28px + gap 8px — spacing theme
+          0.25rem/bậc = 4px — theo góp ý bố cục): cột trái canh trái xếp
+          chồng ba dòng cùng mẫu nhãn + giá trị — "Thực nhận:", "Ngày công trả lương:", rồi MỘT dòng trạng
+          thái thanh toán duy nhất (không tiêu đề/nút riêng); khối nút vòng đời canh phải dưới wordmark trạng
+          thái ở ô phải cùng hàng — cả ba dòng đều canh trái dưới nhan đề Payslip theo yêu cầu bố cục
+          2026-12-23 (trước đây thực nhận/ngày công nằm cùng hàng với dòng mô tả Payslip ở cột phải cùng hàng
+          với nút vòng đời, dòng Payslip là body2 riêng dưới nhan đề tên nhân viên, và khối Thanh toán chỉ nằm
+          trong tab Chứng từ liên quan).
+          EN: Second row right below the top row (32px gap from the heading — mt: 4, widened per layout
+          feedback, plus mb: 3 below the block before the tabs; this block's left edge aligns with
+          the heading text above (ml: 9 = 36px = 28px back button + 8px gap — theme spacing
+          0.25rem/step = 4px — per layout feedback): the left column (left-aligned)
+          stacks three lines in the same label + value pattern — "Thực nhận:", "Ngày công trả lương:", then a
+          SINGLE payment-status line (no separate heading/button); the lifecycle buttons stay right-aligned
+          under the status wordmark in the right cell of the same row — all three lines are left-aligned under
+          the Payslip heading per the 2026-12-23 layout request (previously net-pay/days shared the payslip
+          description line's row in the right column on the same row as the lifecycle buttons, that line was a
+          separate body2 under the employee-name heading, and the payment block lived only in the Related
+          Documents tab). */}
+      <Box sx={{ mt: 4, mb: 3, ml: 9 }}>
         {payslip && (
-          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            {payslip.name ?? ''} · Kỳ {formatDate(payslip.dateFrom)} → {formatDate(payslip.dateTo)}
-          </Typography>
-        )}
-        {payslip && (
-          <Box sx={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            {/* VI: Nút vòng đời của phiếu (2026-12-22) đứng trước khối thực nhận/ngày công ở
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: 3,
+              flexWrap: 'wrap'
+            }}
+          >
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, textAlign: 'left' }}>
+            {/* VI: Hai dòng chỉ số thực nhận/ngày công (2026-12-23, cùng đợt sửa dòng trạng thái thanh
+                toán): mỗi loại đúng MỘT dòng theo cùng mẫu nhãn đậm + giá trị như dòng trạng thái thanh
+                toán ngay dưới — "Thực nhận: {net wage đậm}" và "Ngày công trả lương: {số ngày được trả}
+                ngày · {tổng giờ} giờ" — thay cho hai khối chữ lớn (h4/h6 + chú thích riêng) đặt ngang hàng
+                trước đây. Cả ba dòng xếp chồng canh trái trong cùng cột trái dưới nhan đề Payslip.
+                EN: The two net-pay/days figures (2026-12-23, same round as the payment-status line): each
+                exactly ONE line in the same bold-label + value pattern as the payment-status line right
+                below — "Thực nhận: {bold net wage}" and "Ngày công trả lương: {paid days} ngày · {total
+                hours} giờ" — replacing the two large blocks (h4/h6 + separate captions) placed side by
+                side before. All three lines stack left-aligned in the same left column under the Payslip
+                heading. */}
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+              <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>{t.netPayColon}</Box>{' '}
+              {/* VI: Giá trị thực nhận đặt lớn hơn nhãn một chút (1.1rem thay vì cỡ body2 0.85rem) theo
+                  góp ý bố cục — chỉ phần giá trị tiền, nhãn và hai dòng dưới giữ nguyên cỡ.
+                  EN: The net-pay value is set slightly larger than its label (1.1rem instead of the
+                  0.85rem body2 size) per layout feedback — only the amount value; the label and the
+                  two lines below keep their size. */}
+              <Box component='span' sx={{ fontWeight: 700, color: 'text.primary', fontSize: '1.1rem' }}>
+                {formatMoney(locale, payslip.netWage)}
+              </Box>
+            </Typography>
+            <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+              <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>{t.paidWorkdaysColon}</Box>{' '}
+              <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>
+                {formatNumber(locale, payslip.sumWorkedPaidDays)} ngày
+              </Box>
+              {` · ${formatNumber(locale, payslip.sumWorkedHours)} giờ`}
+            </Typography>
+
+            {/* VI: Dòng trạng thái thanh toán tại phiếu (2026-12-21, chuyển lên header 2026-12-23, rút gọn
+                cùng ngày rồi sửa câu chữ 2026-12-23 theo góp ý trình bày): ngay dưới khối thực
+                nhận/ngày công, canh trái dưới nhan đề Payslip — đúng MỘT dòng gồm tiền tố "Trạng thái
+                thanh toán:" và một trong ba dạng câu (suy ở trên từ paymentStatus/amountPaid/
+                amountRemaining BE trả tại thời điểm đọc): "Đã thanh toán đủ {số}" (số tiền xanh lá đậm =
+                hoàn thành), "Đã thanh toán {số xanh lá}, còn lại {số cam}" khi trả một phần, hoặc "Chưa
+                thanh toán" (cam đậm — vẫn còn phải trả). KHÔNG còn tiêu đề "Thanh toán lương" riêng và
+                không nút tạo chứng từ (trùng với nút Thanh toán ở khối nút phải dưới wordmark — tạo
+                chứng từ đi đường đó). Phiếu chưa có dữ liệu thanh toán (paymentStatus/amountRemaining
+                cùng null) thì ẩn như trước; bảng từng chứng từ đã đối soát vẫn ở tab Chứng từ liên quan.
+                EN: On-payslip payment-status line (2026-12-21, moved into the header 2026-12-23, slimmed the
+                same day, wording fixed 2026-12-23 per layout feedback): directly below the net-pay/days
+                lines, left-aligned under the Payslip heading — exactly ONE line: the "Trạng thái thanh
+                toán:" prefix plus one of three sentence forms (derived above from the BE's paymentStatus/
+                amountPaid/amountRemaining): "Đã thanh toán đủ {amount}" (bold green amount = complete),
+                "Đã thanh toán {green amount}, còn lại {orange amount}" when partly paid, or "Chưa thanh
+                toán" (bold orange — still owing). NO separate "Thanh toán lương" heading and no
+                create-payment button (duplicates the Pay button in the right-hand buttons block under the
+                wordmark — payments are created through that button). Hidden when the slip carries no
+                payment data (both paymentStatus and amountRemaining null); the per-payment table stays in
+                the Related Documents tab. */}
+            {payslip.paymentStatus == null && payslip.amountRemaining == null ? null : (
+              <Typography variant='body2' sx={{ color: 'text.secondary' }}>
+                <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>{t.paymentStatusColon}</Box>{' '}
+                {paymentFullyPaid ? (
+                  <>
+                    Đã thanh toán đủ{' '}
+                    <Box component='span' sx={{ fontWeight: 700, color: 'success.main' }}>
+                      {formatMoney(locale, payslip.amountPaid ?? payslip.netWage)}
+                    </Box>
+                  </>
+                ) : paymentPartlyPaid ? (
+                  <>
+                    Đã thanh toán{' '}
+                    <Box component='span' sx={{ fontWeight: 700, color: 'success.main' }}>
+                      {formatMoney(locale, payslip.amountPaid)}
+                    </Box>
+                    {', còn lại '}
+                    <Box component='span' sx={{ fontWeight: 700, color: 'warning.main' }}>
+                      {formatMoney(locale, payslip.amountRemaining)}
+                    </Box>
+                  </>
+                ) : paymentUnpaid ? (
+                  <Box component='span' sx={{ fontWeight: 600, color: 'warning.main' }}>{t.unpaid}</Box>
+                ) : (
+                  payslipPaymentStatusLabel(locale, payslip.paymentStatus)
+                )}
+              </Typography>
+            )}
+            </Box>
+            {/* VI: Nút vòng đời của phiếu (2026-12-22) canh phải dưới wordmark trạng thái ở
                 hàng thứ hai: Xác nhận (chỉ draft), Thanh toán (chỉ validated còn phải trả — đưa thẳng
-                sang form thanh toán của phiếu này ở F-21), Đối soát (chỉ khi có cặp dòng ứng viên đủ
-                điều kiện — đưa sang trang Đối soát đã lọc sẵn hai dòng đó), Đưa về nháp (validated/paid
+                sang form thanh toán của phiếu này ở F-21), Đưa về nháp (validated/paid
                 — không từ cancel, trạng thái cuối chỉ còn Xoá), Huỷ (chỉ draft), Xoá (chỉ cancel —
                 phải huỷ trước như vòng đời Bút toán) — IconButton viền divider 36px + tooltip như các
                 trang chi tiết khác; hậu quả lên bút toán/thanh toán liên quan nêu rõ trong hộp xác nhận.
-                EN: Payslip lifecycle buttons (2026-12-22) ahead of the net/days block on the
+                Nút Đối soát ở header đã gỡ từ 2026-12-27: gắn tiền cũ xử lý tại chỗ ở khối
+                "Dư có chưa phân bổ" cuối tab Chứng từ liên quan (đường trực tiếp
+                /accounting/reconcile?payslipId= ở F-16 vẫn hoạt động).
+                EN: Payslip lifecycle buttons (2026-12-22) right-aligned under the status wordmark on the
                 second row: Validate (draft only), Pay (validated slips still owing only — straight to
-                this slip's payment form on F-21), Reconcile (only with an eligible candidate pair —
-                opens the Reconciliation screen pre-filtered to those two lines), Reset to draft
+                this slip's payment form on F-21), Reset to draft
                 (validated/paid only — never from cancel, which is terminal with Delete only), Cancel
                 (draft only), Delete (cancel only — cancel first, like the journal lifecycle)
                 — 36px bordered IconButtons with tooltips like the other detail pages;
-                effects on the entry/payments are spelled out in the confirmation dialog. */}
-            {(canValidatePayslip || canPayPayslip || canReconcilePayslip || canComputePayslip || canResetPayslipToDraft || canCancelPayslip || canDeletePayslip) && (
+                effects on the entry/payments are spelled out in the confirmation dialog. The header
+                Reconcile button was removed on 2026-12-27: re-attaching old money is handled in place
+                by the "Unallocated credit" block at the end of the Related-documents tab (the direct
+                /accounting/reconcile?payslipId= route on F-16 still works). */}
+            {(canValidatePayslip || canPayPayslip || canComputePayslip || canResetPayslipToDraft || canCancelPayslip || canDeletePayslip) && (
               <Box sx={{ display: 'flex', gap: 1 }}>
                 {canComputePayslip && (
-                  <Tooltip title='Tính lại phiếu lương (Compute)'>
+                  <Tooltip title={t.computePayslipParen}>
                     <IconButton
                       size='small'
                       onClick={() => {
                         setLifecycleError('')
                         setLifecycleDialog('compute')
                       }}
-                      aria-label='Tính lại phiếu lương'
+                      aria-label={t.computePayslip}
                       sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
                     >
                       <i className='tabler-calculator' />
@@ -1411,14 +1784,14 @@ return
                   </Tooltip>
                 )}
                 {canValidatePayslip && (
-                  <Tooltip title='Xác nhận phiếu lương'>
+                  <Tooltip title={t.validatePayslip}>
                     <IconButton
                       size='small'
                       onClick={() => {
                         setLifecycleError('')
                         setLifecycleDialog('validate')
                       }}
-                      aria-label='Xác nhận phiếu lương'
+                      aria-label={t.validatePayslip}
                       sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
                     >
                       <i className='tabler-check' />
@@ -1426,42 +1799,28 @@ return
                   </Tooltip>
                 )}
                 {canPayPayslip && (
-                  <Tooltip title='Thanh toán phiếu lương'>
+                  <Tooltip title={t.payPayslip}>
                     <IconButton
                       size='small'
                       onClick={() =>
                         router.push(`${localePrefix}/accounting/customer-payments/create?payslipId=${payslipId}`)
                       }
-                      aria-label='Thanh toán phiếu lương'
+                      aria-label={t.payPayslip}
                       sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
                     >
                       <i className='tabler-cash' />
                     </IconButton>
                   </Tooltip>
                 )}
-                {canReconcilePayslip && (
-                  <Tooltip title='Đối soát phiếu lương'>
-                    <IconButton
-                      size='small'
-                      onClick={() =>
-                        router.push(`${localePrefix}/accounting/reconcile?payslipId=${payslipId}`)
-                      }
-                      aria-label='Đối soát phiếu lương'
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
-                    >
-                      <i className='tabler-link' />
-                    </IconButton>
-                  </Tooltip>
-                )}
                 {canResetPayslipToDraft && (
-                  <Tooltip title='Đưa phiếu lương về nháp'>
+                  <Tooltip title={t.resetPayslipToDraft}>
                     <IconButton
                       size='small'
                       onClick={() => {
                         setLifecycleError('')
                         setLifecycleDialog('draft')
                       }}
-                      aria-label='Đưa phiếu lương về nháp'
+                      aria-label={t.resetPayslipToDraft}
                       sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
                     >
                       <i className='tabler-arrow-back-up' />
@@ -1469,14 +1828,14 @@ return
                   </Tooltip>
                 )}
                 {canCancelPayslip && (
-                  <Tooltip title='Huỷ phiếu lương'>
+                  <Tooltip title={t.cancelPayslip}>
                     <IconButton
                       size='small'
                       onClick={() => {
                         setLifecycleError('')
                         setLifecycleDialog('cancel')
                       }}
-                      aria-label='Huỷ phiếu lương'
+                      aria-label={t.cancelPayslip}
                       sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
                     >
                       <i className='tabler-ban' />
@@ -1484,14 +1843,14 @@ return
                   </Tooltip>
                 )}
                 {canDeletePayslip && (
-                  <Tooltip title='Xoá phiếu lương'>
+                  <Tooltip title={t.deletePayslip}>
                     <IconButton
                       size='small'
                       onClick={() => {
                         setLifecycleError('')
                         setLifecycleDialog('delete')
                       }}
-                      aria-label='Xoá phiếu lương'
+                      aria-label={t.deletePayslip}
                       sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
                     >
                       <i className='tabler-trash' />
@@ -1500,22 +1859,6 @@ return
                 )}
               </Box>
             )}
-            <Box>
-              <Typography variant='h4' sx={{ fontWeight: 700 }}>
-                {formatMoney(payslip.netWage)}
-              </Typography>
-              <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                Thực nhận (Net Salary)
-              </Typography>
-            </Box>
-            <Box>
-              <Typography variant='h6' sx={{ fontWeight: 600 }}>
-                {formatNumber(payslip.sumWorkedPaidDays)} ngày
-              </Typography>
-              <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                Ngày công trả lương · {formatNumber(payslip.sumWorkedHours)} giờ
-              </Typography>
-            </Box>
           </Box>
         )}
       </Box>
@@ -1526,12 +1869,28 @@ return
         </Alert>
       )}
 
+      {/* VI: Thông báo ngay đầu trang phiếu lương khi đang có dư có chưa phân bổ dùng được ở khối cuối-góc
+          phải tab Chứng từ liên quan (cùng điều kiện hiện khối đó: phiếu đã xác nhận còn phải trả và có
+          ứng viên) — bản sao của Alert đầu trang hoá đơn ở khối "Dư có chưa phân bổ" (trang Bút toán):
+          nằm ngoài vùng cuộn/tab nên thấy ở mọi tab; phiếu đóng trọn hoặc hết ứng viên thì tự ẩn cùng
+          khối. Dùng Alert info trong ứng dụng như bản hoá đơn, cách thành phần ngay bên dưới (vùng tab)
+          20px.
+          EN: Notice right at the top of the payslip page while unallocated credit is available in the
+          block at the bottom-right of the Related-documents tab (same visibility condition as that
+          block: a validated slip still owing with candidates) — a copy of the top-of-page Alert on the
+          invoice page's "Unallocated credit" block: outside the scroll/tab area so every tab sees it;
+          hides together with the block once the slip settles or candidates run out. An in-app info
+          Alert like the invoice version, spaced 20px from the component right below it (the tab area). */}
+      {canPayPayslip && payslipReconcilePayments.length > 0 && (
+        <Alert severity='info' sx={{ mt: 2, mb: '20px', fontSize: '0.85rem', fontFamily: PAYSLIP_TEXT_FONT_FAMILY }}>{t.unallocatedCreditNotice}</Alert>
+      )}
+
       {/* VI: Vùng cuộn nội bộ như sườn trang báo cáo (header cố định ở trên, phần tab cuộn bên trong khung cố định; minWidth: 0 + overflowX auto để nội dung rộng cuộn ngang trong khung thay vì tràn/cắt ở mép phải).
           EN: Internal scroll area like the report-page skeleton (fixed header above, tabs scroll inside the fixed frame; minWidth: 0 + overflowX auto let wide content scroll horizontally within the frame instead of overflowing/getting clipped at the right edge). */}
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
         {detail && (
           <>
-            <Box sx={{ mt: 4 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
             {/* VI: Hàng tab dùng trọn bộ định dạng như trang chi tiết sản phẩm: các nút cách nhau 2px, thang nền
                 primary đậm dần tới tab active đậm nhất, bo góc trên ngoài của tab đầu/cuối 2px, chiều cao 38px. */}
             {/* EN: Tab bar uses the full product-detail formatting: 2px gap between buttons, primary background
@@ -1542,11 +1901,11 @@ return
               roundedTabCorners
               tabHeight={38}
               tabs={[
-                { value: 'worked', label: 'Ngày công', icon: 'tabler-calendar-time', content: workedDaysTab },
-                { value: 'lines', label: 'Tính lương', icon: 'tabler-cash', content: linesTab },
-                { value: 'inputs', label: 'Nhập liệu', icon: 'tabler-file-text', content: inputsTab },
-                { value: 'related', label: 'Chứng từ liên quan', icon: 'tabler-link', content: relatedTab },
-                { value: 'other', label: 'Thông tin khác', icon: 'tabler-info-circle', content: otherTab }
+                { value: 'worked', label: t.workedDaysTab, icon: 'tabler-calendar-time', content: workedDaysTab },
+                { value: 'lines', label: t.payrollCalcTab, icon: 'tabler-cash', content: linesTab },
+                { value: 'inputs', label: t.inputsTab, icon: 'tabler-file-text', content: inputsTab },
+                { value: 'related', label: t.relatedDocumentsTab, icon: 'tabler-link', content: relatedTab },
+                { value: 'other', label: t.otherInfo, icon: 'tabler-info-circle', content: otherTab }
               ]}
             />
             </Box>
@@ -1617,16 +1976,14 @@ return
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setLifecycleDialog(null)} disabled={lifecycleBusy}>
-            Huỷ
-          </Button>
+          <Button variant='outlined' onClick={() => setLifecycleDialog(null)} disabled={lifecycleBusy}>{t.cancel}</Button>
           {lifecycleDialog === 'compute' && (
             <Button
               variant='contained'
               onClick={() => void runLifecycleAction('compute')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : 'Tính lại phiếu lương'}
+              {lifecycleBusy ? 'Đang xử lý…' : t.computePayslip}
             </Button>
           )}
           {lifecycleDialog === 'validate' && (
@@ -1635,7 +1992,7 @@ return
               onClick={() => void runLifecycleAction('validate')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : 'Xác nhận phiếu lương'}
+              {lifecycleBusy ? 'Đang xử lý…' : t.validatePayslip}
             </Button>
           )}
           {lifecycleDialog === 'draft' && (
@@ -1644,7 +2001,7 @@ return
               onClick={() => void runLifecycleAction('draft')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : 'Đưa về nháp'}
+              {lifecycleBusy ? 'Đang xử lý…' : t.resetToDraft}
             </Button>
           )}
           {lifecycleDialog === 'cancel' && (
@@ -1654,7 +2011,7 @@ return
               onClick={() => void runLifecycleAction('cancel')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : 'Huỷ phiếu lương'}
+              {lifecycleBusy ? 'Đang xử lý…' : t.cancelPayslip}
             </Button>
           )}
           {lifecycleDialog === 'delete' && (
@@ -1664,7 +2021,7 @@ return
               onClick={() => void runLifecycleAction('delete')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : 'Xoá phiếu lương'}
+              {lifecycleBusy ? 'Đang xử lý…' : t.deletePayslip}
             </Button>
           )}
         </DialogActions>

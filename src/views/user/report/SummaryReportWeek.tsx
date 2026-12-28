@@ -478,7 +478,6 @@ const SummaryReportWeekView = () => {
                   style={{ color: 'white', backgroundColor: '#056abdff' }}
                   onClose={handleAlertClose}
                   sx={{
-                    width: '100%',
                     maxWidth: '600px',
                     boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.548)' // 👈 shadow
                   }}
@@ -502,7 +501,6 @@ const SummaryReportWeekView = () => {
                   style={{ color: 'white', backgroundColor: '#c51111a9' }}
                   onClose={handleErrorClose}
                   sx={{
-                    width: '100%',
                     maxWidth: '600px',
                     boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.548)' // 👈 shadow
                     // borderRadius: 2 // bo góc mềm hơn (optional)

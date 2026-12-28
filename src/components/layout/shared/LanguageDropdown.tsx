@@ -43,14 +43,17 @@ const languageData: LanguageDataType[] = [
     langName: 'English'
   },
   {
+    langCode: 'vi',
+    langName: 'Vietnamese'
+  },
+  {
     langCode: 'fr',
     langName: 'French'
+  },
+  {
+    langCode: 'ar',
+    langName: 'Arabic'
   }
-
-  // {
-  //   langCode: 'ar',
-  //   langName: 'Arabic'
-  // }
 ]
 
 const LanguageDropdown = () => {

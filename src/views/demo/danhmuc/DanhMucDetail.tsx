@@ -27,6 +27,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -80,6 +81,7 @@ type OptionType = {
 //     company_id are echoed unchanged from the original record. The category table has no active column,
 //     so there is no Active switch and categories cannot be archived.
 const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -266,7 +268,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
         setSuccess('Đã lưu danh mục.')
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu danh mục thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveCategoryFailed)
     } finally {
       setSaving(false)
     }
@@ -276,7 +278,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới danh mục' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createCategory : 'Lưu thay đổi'
 
   // VI: Danh mục cha không được là chính nó; đồng thời bổ sung bản ghi hiện tại vào select nếu danh mục cha
   //     hiện tại không nằm trong danh mục đã tải (vd đã vượt limit) để form không làm mất giá trị khi lưu.
@@ -341,18 +343,18 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
               nhân viên; nút Lưu ở đầu phải lớn hơn một cỡ 36px/icon 24px cho cân thị giác.
               EN: Back button pinned to 32px (size small, 32x32 box, 20px icon) like the product/employee detail
               pages; the Save button at the right end steps one size up (36px, 24px icon) for optical balance. */}
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới danh mục' : `Chi tiết danh mục${record?.complete_name ? ` ${record.complete_name}` : ''}`}
+            {isCreate ? t.createCategory : `Chi tiết danh mục${record?.complete_name ? ` ${record.complete_name}` : ''}`}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
@@ -399,8 +401,8 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
 
       {/* VI: Vùng cuộn nội bộ như sườn các trang chi tiết trước (header cố định, form cuộn trong khung cố định). */}
       {/* EN: Internal scroll area like the previous detail skeletons (fixed header, form scrolls in the fixed frame). */}
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           {/* VI: Form danh mục chuyển sang notebook tab như trang chi tiết sản phẩm: tab Thông tin chung chứa
               Tên danh mục + Danh mục cha, tab Kế toán chứa các ô tài khoản/kho; cả hai tab dùng thang lưới cột
               <600px một cột (xs=12), 600–899px hai cột (sm=6), từ 900px ba cột (md=4) cho ô thường, Tên là ô
@@ -421,7 +423,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
             tabs={[
               {
                 value: 'general',
-                label: 'Thông tin chung',
+                label: t.generalInfo,
                 icon: 'tabler-info-circle',
                 content: (
                   <Grid container spacing={3}>
@@ -429,7 +431,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                     <TextField
                       fullWidth
                       size='small'
-                      label='Tên danh mục'
+                      label={t.categoryName}
                       value={name}
                       onChange={event => setName(event.target.value)}
                       disabled={saving}
@@ -438,15 +440,15 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Danh mục cha</InputLabel>
+                      <InputLabel>{t.parentCategory}</InputLabel>
                       <Select
-                        label='Danh mục cha'
+                        label={t.parentCategory}
                         value={parentId}
                         onChange={event => setParentId(event.target.value)}
                         disabled={saving}
                       >
                         <MenuItem value=''>
-                          <em>(Danh mục gốc)</em>
+                          <em>{t.rootCategoryOption}</em>
                         </MenuItem>
                         {parentOptions.map(category => (
                           <MenuItem key={category.id} value={String(category.id)}>
@@ -461,21 +463,21 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
               },
               {
                 value: 'accounting',
-                label: 'Kế toán',
+                label: t.accounting,
                 icon: 'tabler-calculator',
                 content: (
                   <Grid container spacing={3}>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Tài khoản doanh thu</InputLabel>
+                      <InputLabel>{t.revenueAccount}</InputLabel>
                       <Select
-                        label='Tài khoản doanh thu'
+                        label={t.revenueAccount}
                         value={incomeAccountId}
                         onChange={event => setIncomeAccountId(event.target.value)}
                         disabled={saving}
                       >
                         <MenuItem value=''>
-                          <em>(Không đặt)</em>
+                          <em>{t.notSet}</em>
                         </MenuItem>
                         {accountOptions.map(account => (
                           <MenuItem key={account.id} value={String(account.id)}>
@@ -488,15 +490,15 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Tài khoản chi phí</InputLabel>
+                      <InputLabel>{t.expenseAccount}</InputLabel>
                       <Select
-                        label='Tài khoản chi phí'
+                        label={t.expenseAccount}
                         value={expenseAccountId}
                         onChange={event => setExpenseAccountId(event.target.value)}
                         disabled={saving}
                       >
                         <MenuItem value=''>
-                          <em>(Không đặt)</em>
+                          <em>{t.notSet}</em>
                         </MenuItem>
                         {accountOptions.map(account => (
                           <MenuItem key={account.id} value={String(account.id)}>
@@ -509,15 +511,15 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Tài khoản định giá tồn kho</InputLabel>
+                      <InputLabel>{t.inventoryValuationAccount}</InputLabel>
                       <Select
-                        label='Tài khoản định giá tồn kho'
+                        label={t.inventoryValuationAccount}
                         value={stockValuationAccountId}
                         onChange={event => setStockValuationAccountId(event.target.value)}
                         disabled={saving}
                       >
                         <MenuItem value=''>
-                          <em>(Không đặt)</em>
+                          <em>{t.notSet}</em>
                         </MenuItem>
                         {accountOptions.map(account => (
                           <MenuItem key={account.id} value={String(account.id)}>
@@ -530,15 +532,15 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Sổ nhật ký kho</InputLabel>
+                      <InputLabel>{t.warehouseJournal}</InputLabel>
                       <Select
-                        label='Sổ nhật ký kho'
+                        label={t.warehouseJournal}
                         value={stockJournalId}
                         onChange={event => setStockJournalId(event.target.value)}
                         disabled={saving}
                       >
                         <MenuItem value=''>
-                          <em>(Không đặt)</em>
+                          <em>{t.notSet}</em>
                         </MenuItem>
                         {journalOptions.map(journal => (
                           <MenuItem key={journal.id} value={String(journal.id)}>
@@ -551,31 +553,31 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Phương pháp giá vốn</InputLabel>
+                      <InputLabel>{t.costMethod}</InputLabel>
                       <Select
-                        label='Phương pháp giá vốn'
+                        label={t.costMethod}
                         value={costMethod}
                         onChange={event => setCostMethod(event.target.value)}
                         disabled={saving}
                       >
-                        <MenuItem value='standard'>Tiêu chuẩn (standard)</MenuItem>
-                        <MenuItem value='fifo'>FIFO — nhập trước xuất trước</MenuItem>
-                        <MenuItem value='average'>Bình quân (average)</MenuItem>
-                        <MenuItem value='avco'>Bình quân gia quyền (avco)</MenuItem>
+                        <MenuItem value='standard'>{t.standardLabel}</MenuItem>
+                        <MenuItem value='fifo'>{t.fifoLabel}</MenuItem>
+                        <MenuItem value='average'>{t.averageLabel}</MenuItem>
+                        <MenuItem value='avco'>{t.avcoLabel}</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>
                   <Grid item xs={12} sm={6} md={4}>
                     <FormControl fullWidth size='small'>
-                      <InputLabel>Định giá</InputLabel>
+                      <InputLabel>{t.valuation}</InputLabel>
                       <Select
-                        label='Định giá'
+                        label={t.valuation}
                         value={valuation}
                         onChange={event => setValuation(event.target.value)}
                         disabled={saving}
                       >
-                        <MenuItem value='real_time'>Theo thời gian thực</MenuItem>
-                        <MenuItem value='periodic'>Định kỳ cuối kỳ</MenuItem>
+                        <MenuItem value='real_time'>{t.realtimeValuation}</MenuItem>
+                        <MenuItem value='periodic'>{t.periodicValuation}</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>

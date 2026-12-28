@@ -37,6 +37,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -88,6 +89,8 @@ function formatMoney(value?: number | null): string {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const SanPhamList = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -344,7 +347,7 @@ const SanPhamList = () => {
     router.push(`${pathname}/${product.id}`)
   }
 
-  // VI: "Xóa" sản phẩm = archive qua POST /api/config/products/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete sản phẩm = archive qua POST /api/config/products/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" an product = archive via POST /api/config/products/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!productToDelete) return
@@ -379,7 +382,7 @@ const SanPhamList = () => {
       setNotice(`Đã xóa (lưu trữ) sản phẩm ${deletedName}.`)
       logProductActivity('archive', `Lưu trữ sản phẩm ${deletedName}`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa sản phẩm thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteProductFailed)
       setProductToDelete(null)
     } finally {
       setDeleting(false)
@@ -387,7 +390,7 @@ const SanPhamList = () => {
   }
 
   return (
-    <Box className='txu-history-split' sx={{ display: 'flex', width: '100%', height: '100%', minHeight: 0, minWidth: 0, border: 1, borderColor: 'divider', borderRadius: '2px', overflow: 'hidden', bgcolor: 'background.paper' }}>
+    <Box className='txu-history-split' sx={{ display: 'flex', width: '100%', height: '100%', minHeight: 0, minWidth: 0, borderRadius: '2px', overflow: 'hidden', bgcolor: 'background.paper' }}>
       {/* VI: Wrapper mang class txu-history-split để hàng tiêu đề của trang hài hòa với hàng tiêu đề panel phải
           (padding-top của Card giảm xuống 12px qua rule trong globals.css). */}
       {/* EN: The wrapper carries txu-history-split so the page title row harmonizes with the panel title row
@@ -397,10 +400,12 @@ const SanPhamList = () => {
       sx={{
         p: 4,
 
-        // VI: Card bỏ viền/bo góc/bóng riêng — khung ngoài thống nhất (viền + bo góc 2px) nằm ở wrapper bọc Card
-        //     cùng panel lịch sử để hai bên nhìn như một khối, chỉ chia bằng đường đứt ở giữa.
-        // EN: The Card drops its own border/radius/shadow — the unified outer frame (border + 2px radius) lives
-        //     on the wrapper around Card + history panel so both sides read as one block split by a dashed line.
+        // VI: Card bỏ viền/bo góc/bóng riêng — khung ngoài thống nhất (bóng/viền theo skin theme cha + bo góc 2px,
+        //     qua rule .txu-history-split trong globals.css) nằm ở wrapper bọc Card cùng panel lịch sử để hai bên
+        //     nhìn như một khối, chỉ chia bằng đường đứt ở giữa.
+        // EN: The Card drops its own border/radius/shadow — the unified outer frame (parent-skin shadow/border +
+        //     2px radius, via the .txu-history-split rules in globals.css) lives on the wrapper around Card +
+        //     history panel so both sides read as one block split by a dashed line.
         borderRadius: 0,
         borderWidth: 0,
         boxShadow: 'none',
@@ -428,9 +433,7 @@ const SanPhamList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Sản phẩm
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.product}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải đặt ở góc phải trên cùng, cùng hàng tiêu đề (mở lại panel sau khi đóng hẳn). */}
         {/* EN: History-panel toggle at the top-right, on the title row (reopens the panel after it was fully closed). */}
@@ -447,24 +450,24 @@ const SanPhamList = () => {
             formatting stepped one size down: bordered divider IconButton, 32x32 box (size small, 20px icon) —
             full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới sản phẩm'>
+          <Tooltip title={t.createProduct}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới sản phẩm'
+              aria-label={t.createProduct}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -478,7 +481,7 @@ const SanPhamList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên hoặc mã sản phẩm'
+          label={t.searchByProductPh}
           placeholder='VD: Laptop, RAM…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -497,7 +500,7 @@ const SanPhamList = () => {
               size='small'
             />
           }
-          label='Hiển thị sản phẩm đã lưu trữ'
+          label={t.showArchivedProduct}
         />
       </Box>
 
@@ -574,24 +577,24 @@ const SanPhamList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên sản phẩm</TableCell>}
-                  {isColumnVisible('internalCode') && <TableCell>Mã nội bộ</TableCell>}
-                  {isColumnVisible('productType') && <TableCell>Loại sản phẩm</TableCell>}
-                  {isColumnVisible('category') && <TableCell>Danh mục</TableCell>}
-                  {isColumnVisible('salePrice') && <TableCell align='right'>Giá bán</TableCell>}
-                  {isColumnVisible('costPrice') && <TableCell align='right'>Giá vốn</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.productName}</TableCell>}
+                  {isColumnVisible('internalCode') && <TableCell>{t.internalReference}</TableCell>}
+                  {isColumnVisible('productType') && <TableCell>{t.productType}</TableCell>}
+                  {isColumnVisible('category') && <TableCell>{t.category}</TableCell>}
+                  {isColumnVisible('salePrice') && <TableCell align='right'>{t.salePrice}</TableCell>}
+                  {isColumnVisible('costPrice') && <TableCell align='right'>{t.costPrice}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên sản phẩm' },
-                      { key: 'internalCode', label: 'Mã nội bộ' },
-                      { key: 'productType', label: 'Loại sản phẩm' },
-                      { key: 'category', label: 'Danh mục' },
-                      { key: 'salePrice', label: 'Giá bán' },
-                      { key: 'costPrice', label: 'Giá vốn' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'name', label: t.productName },
+                      { key: 'internalCode', label: t.internalReference },
+                      { key: 'productType', label: t.productType },
+                      { key: 'category', label: t.category },
+                      { key: 'salePrice', label: t.salePrice },
+                      { key: 'costPrice', label: t.costPrice },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -622,7 +625,7 @@ const SanPhamList = () => {
                       <TableCell>{product.default_code ?? '—'}</TableCell>
                     )}
                     {isColumnVisible('productType') && (
-                      <TableCell>{productTypeLabel(product.type)}</TableCell>
+                      <TableCell>{productTypeLabel(locale, product.type)}</TableCell>
                     )}
                     {isColumnVisible('category') && (
                       <TableCell>
@@ -645,7 +648,7 @@ const SanPhamList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) sản phẩm'>
+                      <Tooltip title={t.archiveDeleteProductTitle}>
                         <IconButton
                           color='error'
                           size='small'
@@ -662,7 +665,7 @@ const SanPhamList = () => {
                 {products.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có sản phẩm nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có sản phẩm nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -685,7 +688,7 @@ const SanPhamList = () => {
       )}
 
       <Dialog open={productToDelete !== null} onClose={() => !deleting && setProductToDelete(null)}>
-        <DialogTitle>Xóa sản phẩm</DialogTitle>
+        <DialogTitle>{t.deleteProductTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa sản phẩm{' '}
@@ -702,11 +705,9 @@ const SanPhamList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setProductToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setProductToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa sản phẩm'}
+            {deleting ? 'Đang xóa…' : t.deleteProductTitle}
           </Button>
         </DialogActions>
       </Dialog>

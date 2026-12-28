@@ -29,6 +29,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
+import { useUiText } from '@/hooks/useUiText'
 
 // VI: Một bước kiểm thử extension N(x) từ BE (GET /acc/test-runs/extension-steps) — danh mục do BE
 //     tra từ chính harness ext_chain_harness.js tại runtime, không hardcode ở FE.
@@ -101,6 +102,7 @@ const formatDateTime = (value?: string | null) => {
  *     active; each step's latest result shows on its own row with log detail below the table.
  */
 const ChayKiemThu = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -354,9 +356,7 @@ const ChayKiemThu = () => {
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
-        <Typography variant='h5' sx={{ fontWeight: 600 }}>
-          Chạy kiểm thử
-        </Typography>
+        <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.runTestSuite}</Typography>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
         <UserHistoryToggleButton />
@@ -386,8 +386,7 @@ const ChayKiemThu = () => {
             EN: Section 1 — Core run: one button runs the whole BE core harness (can take many minutes
             like one leg of all_runs.js); the result reports success/failure with the log tail. */}
         <Typography variant='subtitle1' sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <i className='tabler-flask-2' /> Run core — kiểm thử toàn bộ ERP ↔ Odoo
-        </Typography>
+          <i className='tabler-flask-2' />{t.coreTestTitle}</Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
           Chạy toàn bộ core chain của ERP (đối chiếu sổ sách/chứng từ hai hệ, cổng kết luận “ALL MATCH:
           true”; BE chạy harness không truyền mode — chuỗi canonical luôn ở chế độ mixed, phía máy chủ tự
@@ -404,9 +403,7 @@ const ChayKiemThu = () => {
               starting === 'CORE' ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-player-play' />
             }
             sx={{ height: 32 }}
-          >
-            Chạy run core
-          </Button>
+          >{t.runCoreBtn}</Button>
           {coreJob?.status === 'RUNNING' && (
             <Typography variant='body2' sx={{ color: 'info.main' }}>
               Run core đang chạy… ({formatDurationMs(coreJob.durationMs)})
@@ -416,9 +413,7 @@ const ChayKiemThu = () => {
         {coreJob ? (
           renderJobDetail(coreJob)
         ) : (
-          <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-            Chưa chạy run core lần nào trong phiên này.
-          </Typography>
+          <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>{t.noCoreRunYet}</Typography>
         )}
 
         <Divider sx={{ my: 4 }} />
@@ -432,8 +427,7 @@ const ChayKiemThu = () => {
             the most recently run step's log detail below the table. Single-step runs write their own
             harness artifact, never the full-cycle evidence. */}
         <Typography variant='subtitle1' sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <i className='tabler-list-check' /> Run extension — chạy từng bước N(x)
-        </Typography>
+          <i className='tabler-list-check' />{t.extensionTestTitle}</Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
           Chọn một bước N(x) rồi bấm nút chạy ở hàng của bước đó: BE chỉ chạy bước đó (kèm chuẩn bị nền
           của harness, cổng “CHAIN ALL MATCH (every snapshot): true”, tối đa 60 phút một bước phía BE) và
@@ -446,7 +440,7 @@ const ChayKiemThu = () => {
           <TextField
             size='small'
             sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-            label='Tìm bước theo mã N(x), khóa bước hoặc mô tả'
+            label={t.searchStepPh}
             placeholder='VD: N41, quotation_sent, payroll…'
             value={stepSearch}
             onChange={event => setStepSearch(event.target.value)}
@@ -458,13 +452,13 @@ const ChayKiemThu = () => {
               harness thêm/bớt bước là danh mục ở đây tự cập nhật, không cần sửa code FE/BE.
               EN: Reloads the catalog from the BE (resolved at runtime from the harness, cached by file
               mtime) — harness step changes show up here with no FE/BE code change. */}
-          <Tooltip title='Tải lại danh mục bước từ BE'>
+          <Tooltip title={t.reloadStepsBe}>
             <span>
               <IconButton
                 size='small'
                 disabled={stepsLoading}
                 onClick={() => setStepsReload(value => value + 1)}
-                aria-label='Tải lại danh mục bước'
+                aria-label={t.reloadSteps}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {stepsLoading ? <CircularProgress size={16} color='inherit' /> : <i className='tabler-refresh' />}
@@ -500,13 +494,11 @@ const ChayKiemThu = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 600, width: 90 }}>Bước</TableCell>
-                  <TableCell sx={{ fontWeight: 600, width: 220 }}>Mã bước</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Mô tả</TableCell>
-                  <TableCell sx={{ fontWeight: 600, width: 170 }}>Kết quả lần cuối</TableCell>
-                  <TableCell sx={{ fontWeight: 600, width: 90 }} align='center'>
-                    Chạy
-                  </TableCell>
+                  <TableCell sx={{ fontWeight: 600, width: 90 }}>{t.stepWord}</TableCell>
+                  <TableCell sx={{ fontWeight: 600, width: 220 }}>{t.stepCode}</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>{t.description}</TableCell>
+                  <TableCell sx={{ fontWeight: 600, width: 170 }}>{t.lastResult}</TableCell>
+                  <TableCell sx={{ fontWeight: 600, width: 90 }} align='center'>{t.run}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -523,9 +515,7 @@ const ChayKiemThu = () => {
                         {job ? (
                           renderStatusChip(job)
                         ) : (
-                          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-                            Chưa chạy
-                          </Typography>
+                          <Typography variant='body2' sx={{ color: 'text.secondary' }}>{t.notRunYet}</Typography>
                         )}
                       </TableCell>
                       <TableCell align='center'>

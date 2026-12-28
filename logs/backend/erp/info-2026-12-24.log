@@ -1,0 +1,74 @@
+2026-12-24 00:14:59.867 INFO  [main] txu.erp.mainapp.MainAppApplication - Starting MainAppApplication v1.0.0 using Java 25.0.3 with PID 19812 (E:\Data\Project\erp\main-app\target\erp.jar started by TXU-PC in E:\Data\Project\fe\hrm-fe)
+2026-12-24 00:14:59.872 INFO  [main] txu.erp.mainapp.MainAppApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-24 00:15:01.200 INFO  [main] o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-24 00:15:01.277 INFO  [main] o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 67 ms. Found 1 JPA repository interface.
+2026-12-24 00:15:01.975 INFO  [main] o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 18099 (http)
+2026-12-24 00:15:01.990 INFO  [main] o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-18099"]
+2026-12-24 00:15:01.993 INFO  [main] o.a.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-24 00:15:01.993 INFO  [main] o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/11.0.22]
+2026-12-24 00:15:02.027 INFO  [main] o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 2103 ms
+2026-12-24 00:15:02.344 INFO  [main] com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-12-24 00:15:02.681 INFO  [main] com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@1b69fc07
+2026-12-24 00:15:02.683 INFO  [main] com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-12-24 00:15:02.714 INFO  [main] org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-24 00:15:02.769 INFO  [main] org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.1.Final
+2026-12-24 00:15:03.237 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-24 00:15:03.304 INFO  [main] o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://192.168.1.25:5432/txu3?TimeZone=Asia%2FHo_Chi_Minh]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 18.7
+	Default catalog/schema: txu3/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_UNCOMMITTED [default READ_UNCOMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-24 00:15:05.071 INFO  [main] org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-24 00:15:05.081 INFO  [main] o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-24 00:15:05.619 INFO  [main] o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-24 00:15:07.112 INFO  [main] o.s.b.a.e.web.EndpointLinksResolver - Exposing 3 endpoints beneath base path '/actuator'
+2026-12-24 00:15:07.170 INFO  [main] o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-18099"]
+2026-12-24 00:15:07.191 INFO  [main] o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 18099 (http) with context path '/'
+2026-12-24 00:15:07.197 INFO  [main] txu.erp.mainapp.MainAppApplication - Started MainAppApplication in 7.98 seconds (process running for 8.581)
+2026-12-24 00:15:07.303 INFO  [http-nio-18099-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-24 00:15:07.303 INFO  [http-nio-18099-exec-1] o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-24 00:15:07.305 INFO  [http-nio-18099-exec-1] o.s.web.servlet.DispatcherServlet - Completed initialization in 2 ms
+2026-12-24 17:12:37.848 INFO  [main] txu.erp.mainapp.MainAppApplication - Starting MainAppApplication v1.0.0 using Java 25.0.3 with PID 20992 (E:\Data\Project\erp\main-app\target\erp.jar started by TXU-PC in E:\Data\Project\fe\hrm-fe)
+2026-12-24 17:12:37.854 INFO  [main] txu.erp.mainapp.MainAppApplication - No active profile set, falling back to 1 default profile: "default"
+2026-12-24 17:12:39.074 INFO  [main] o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-24 17:12:39.150 INFO  [main] o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 63 ms. Found 1 JPA repository interface.
+2026-12-24 17:12:39.721 INFO  [main] o.s.boot.tomcat.TomcatWebServer - Tomcat initialized with port 18090 (http)
+2026-12-24 17:12:39.737 INFO  [main] o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-18090"]
+2026-12-24 17:12:39.739 INFO  [main] o.a.catalina.core.StandardService - Starting service [Tomcat]
+2026-12-24 17:12:39.739 INFO  [main] o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/11.0.22]
+2026-12-24 17:12:39.767 INFO  [main] o.s.b.w.c.s.WebApplicationContextInitializer - Root WebApplicationContext: initialization completed in 1860 ms
+2026-12-24 17:12:40.054 INFO  [main] com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-12-24 17:12:40.435 INFO  [main] com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@49cceb19
+2026-12-24 17:12:40.441 INFO  [main] com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-12-24 17:12:40.474 INFO  [main] org.hibernate.orm.jpa - HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-24 17:12:40.523 INFO  [main] org.hibernate.orm.core - HHH000001: Hibernate ORM core version 7.4.1.Final
+2026-12-24 17:12:41.040 INFO  [main] o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-24 17:12:41.112 INFO  [main] o.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://192.168.1.25:5432/txu3?TimeZone=Asia%2FHo_Chi_Minh]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 18.7
+	Default catalog/schema: txu3/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_UNCOMMITTED [default READ_UNCOMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-24 17:12:42.820 INFO  [main] org.hibernate.orm.core - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-24 17:12:42.832 INFO  [main] o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-24 17:12:43.271 INFO  [main] o.s.d.j.r.q.QueryEnhancerFactories - Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-24 17:12:44.491 INFO  [main] o.s.b.a.e.web.EndpointLinksResolver - Exposing 3 endpoints beneath base path '/actuator'
+2026-12-24 17:12:44.549 INFO  [main] o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-18090"]
+2026-12-24 17:12:44.574 INFO  [main] o.s.boot.tomcat.TomcatWebServer - Tomcat started on port 18090 (http) with context path '/'
+2026-12-24 17:12:44.583 INFO  [main] txu.erp.mainapp.MainAppApplication - Started MainAppApplication in 7.29 seconds (process running for 7.778)
+2026-12-24 17:12:47.356 INFO  [http-nio-18090-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-24 17:12:47.360 INFO  [http-nio-18090-exec-1] o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+2026-12-24 17:12:47.362 INFO  [http-nio-18090-exec-1] o.s.web.servlet.DispatcherServlet - Completed initialization in 1 ms

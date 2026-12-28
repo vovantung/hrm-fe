@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -110,6 +111,8 @@ type AccountType = {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const TaiKhoanList = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -315,7 +318,7 @@ const TaiKhoanList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" tài khoản = archive qua POST /api/config/accounts/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete tài khoản = archive qua POST /api/config/accounts/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" an account = archive via POST /api/config/accounts/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!accountToDelete) return
@@ -349,7 +352,7 @@ const TaiKhoanList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) tài khoản ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa tài khoản thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteAccountFailed)
       setAccountToDelete(null)
     } finally {
       setDeleting(false)
@@ -403,24 +406,24 @@ const TaiKhoanList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới tài khoản' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createAccount} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới tài khoản'
+              aria-label={t.createAccount}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -434,7 +437,7 @@ const TaiKhoanList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo mã hoặc tên tài khoản'
+          label={t.searchByAccountPh}
           placeholder='VD: 111, Tiền mặt…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -443,7 +446,7 @@ const TaiKhoanList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị tài khoản đã lưu trữ'
+          label={t.showArchivedAccount}
         />
       </Box>
 
@@ -518,20 +521,20 @@ const TaiKhoanList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('code') && <TableCell>Mã tài khoản</TableCell>}
-                  {isColumnVisible('name') && <TableCell>Tên tài khoản</TableCell>}
-                  {isColumnVisible('accountType') && <TableCell>Loại tài khoản</TableCell>}
-                  {isColumnVisible('reconcile') && <TableCell>Đối soát</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('code') && <TableCell>{t.accountCode}</TableCell>}
+                  {isColumnVisible('name') && <TableCell>{t.accountName}</TableCell>}
+                  {isColumnVisible('accountType') && <TableCell>{t.accountType}</TableCell>}
+                  {isColumnVisible('reconcile') && <TableCell>{t.reconciliation}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'code', label: 'Mã tài khoản' },
-                      { key: 'name', label: 'Tên tài khoản' },
-                      { key: 'accountType', label: 'Loại tài khoản' },
-                      { key: 'reconcile', label: 'Đối soát' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'code', label: t.accountCode },
+                      { key: 'name', label: t.accountName },
+                      { key: 'accountType', label: t.accountType },
+                      { key: 'reconcile', label: t.reconciliation },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -561,10 +564,10 @@ const TaiKhoanList = () => {
                     )}
                     {isColumnVisible('name') && <TableCell>{account.name ?? '—'}</TableCell>}
                     {isColumnVisible('accountType') && (
-                      <TableCell>{accountTypeLabel(account.account_type)}</TableCell>
+                      <TableCell>{accountTypeLabel(locale, account.account_type)}</TableCell>
                     )}
                     {isColumnVisible('reconcile') && (
-                      <TableCell>{account.reconcile ? 'Có' : 'Không'}</TableCell>
+                      <TableCell>{account.reconcile ? t.credit : t.no}</TableCell>
                     )}
                     {isColumnVisible('status') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -574,7 +577,7 @@ const TaiKhoanList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) tài khoản' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteAccountTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -592,7 +595,7 @@ const TaiKhoanList = () => {
                 {accounts.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có tài khoản nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có tài khoản nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -619,7 +622,7 @@ const TaiKhoanList = () => {
         onClose={() => !deleting && setAccountToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa tài khoản</DialogTitle>
+        <DialogTitle>{t.deleteAccountTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa tài khoản{' '}
@@ -634,11 +637,9 @@ const TaiKhoanList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setAccountToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setAccountToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa tài khoản'}
+            {deleting ? 'Đang xóa…' : t.deleteAccountTitle}
           </Button>
         </DialogActions>
       </Dialog>

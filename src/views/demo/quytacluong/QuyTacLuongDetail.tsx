@@ -33,6 +33,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -64,6 +65,7 @@ import type { OptionRowType, RuleRelationsType, SalaryRuleRecordType } from './q
 //     saveSalaryRule() overwrites every DTO field: m2m relations (structures/categories/tags) are sent
 //     only after being read via the relations endpoint; analytic_distribution is not edited here (BE keeps it).
 const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -442,7 +444,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         setRecord({ ...(record as SalaryRuleRecordType), name: name.trim(), code: code.trim() })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu quy tắc lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveSalaryRuleFailed)
     } finally {
       setSaving(false)
     }
@@ -452,7 +454,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới quy tắc lương' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createSalaryRule : 'Lưu thay đổi'
   const inputUsedInDefinition = Boolean(record?.input_used_in_definition)
 
   const renderSwitchField = (
@@ -556,9 +558,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
 
   const generalTabContent = (
     <Box>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Điều kiện
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.condition}</Typography>
       <Grid container spacing={4} sx={{ mb: 3 }}>
         {renderSelectField(
           'Dựa trên (điều kiện)',
@@ -572,8 +572,8 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Miền áp dụng (domain)'
-              placeholder="VD: [('country_id', '=', 241)] — áp dụng trên phiếu lương (hr.payslip)"
+              label={t.domainLabel}
+              placeholder={t.domainExample}
               value={conditionDomain}
               onChange={event => setConditionDomain(event.target.value)}
               disabled={saving}
@@ -587,7 +587,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               size='small'
               multiline
               rows={5}
-              label='Điều kiện Python'
+              label={t.pythonCondition}
               value={conditionPython}
               onChange={event => setConditionPython(event.target.value)}
               disabled={saving}
@@ -598,9 +598,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           </Grid>
         )}
       </Grid>
-      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>
-        Tính toán
-      </Typography>
+      <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.computationTab}</Typography>
       <Grid container spacing={4}>
         {renderSelectField('Cách tính', amountSelect, setAmountSelect, AMOUNT_SELECT_OPTIONS)}
         {amountSelect === 'percentage' && (
@@ -609,7 +607,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Cơ sở tính phần trăm'
+                label={t.percentageBase}
                 placeholder='VD: BASIC'
                 value={amountPercentageBase}
                 onChange={event => setAmountPercentageBase(event.target.value)}
@@ -622,7 +620,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 fullWidth
                 size='small'
                 type='number'
-                label='Phần trăm (%)'
+                label={t.percentage}
                 value={amountPercentage}
                 onChange={event => setAmountPercentage(event.target.value)}
                 disabled={saving}
@@ -637,7 +635,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               fullWidth
               size='small'
               type='number'
-              label='Giá trị cố định'
+              label={t.fixedAmount}
               value={amountFix}
               onChange={event => setAmountFix(event.target.value)}
               disabled={saving}
@@ -650,7 +648,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Số lượng (quantity)'
+              label={t.quantity}
               placeholder='VD: 1.0'
               value={quantity}
               onChange={event => setQuantity(event.target.value)}
@@ -666,7 +664,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               size='small'
               multiline
               rows={6}
-              label='Mã Python tính lương'
+              label={t.pythonCodeLabel}
               value={amountPythonCompute}
               onChange={event => setAmountPythonCompute(event.target.value)}
               disabled={saving}
@@ -687,7 +685,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Tên đầu vào'
+          label={t.inputName}
           placeholder='VD: Basic Salary'
           value={inputName}
           onChange={event => setInputName(event.target.value)}
@@ -709,7 +707,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           fullWidth
           size='small'
           type='number'
-          label='Giá trị mặc định'
+          label={t.defaultValue}
           value={inputDefaultValue}
           onChange={event => setInputDefaultValue(event.target.value)}
           disabled={saving || !inputSelectedByDefault}
@@ -720,7 +718,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Hậu tố đầu vào'
+          label={t.inputSuffix}
           placeholder='VD: monthly…'
           value={inputSuffix}
           onChange={event => setInputSuffix(event.target.value)}
@@ -733,7 +731,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           size='small'
           multiline
           rows={3}
-          label='Hướng dẫn người dùng nhập'
+          label={t.inputInstructions}
           value={userInstructions}
           onChange={event => setUserInstructions(event.target.value)}
           disabled={saving}
@@ -743,8 +741,8 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Đang dùng trong định nghĩa?'
-          value={inputUsedInDefinition ? 'Có' : 'Không'}
+          label={t.usedInDefinition}
+          value={inputUsedInDefinition ? t.credit : t.no}
           helperText='Trường hệ thống tính (input_used_in_definition) — chỉ đọc'
           disabled
         />
@@ -763,7 +761,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
             fullWidth
             size='small'
             type='color'
-            label='Màu sắc'
+            label={t.color}
             value={color}
             onChange={event => setColor(event.target.value)}
             disabled={saving}
@@ -773,7 +771,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           <TextField
             fullWidth
             size='small'
-            label='Màu sắc'
+            label={t.color}
             value={color}
             onChange={event => setColor(event.target.value)}
             disabled={saving}
@@ -790,8 +788,8 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Tên hiển thị bổ sung (note)'
-          placeholder='Thông tin thêm in dưới dòng quy tắc này'
+          label={t.additionalDisplayName}
+          placeholder={t.additionalInfoPrintedBelow}
           value={note}
           onChange={event => setNote(event.target.value)}
           disabled={saving}
@@ -803,7 +801,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           size='small'
           multiline
           rows={3}
-          label='Mẫu giải thích (Explanation Template)'
+          label={t.explanationTemplate}
           value={explanationTemplate}
           onChange={event => setExplanationTemplate(event.target.value)}
           disabled={saving}
@@ -833,7 +831,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           fullWidth
           size='small'
           type='number'
-          label='Vòng tính (Round of Computation)'
+          label={t.computationRound}
           value={roundOfComputation}
           onChange={event => setRoundOfComputation(event.target.value)}
           disabled={saving}
@@ -846,7 +844,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           size='small'
           multiline
           rows={2}
-          label='Phân bổ phân tích (analytic_distribution)'
+          label={t.analyticDistribution}
           helperText='Hệ thống quản lý theo cấu hình phân bổ phân tích — trang này chỉ hiển thị để đối chiếu, giữ nguyên khi lưu'
           value={record?.analytic_distribution == null ? '—' : JSON.stringify(record.analytic_distribution)}
           disabled
@@ -858,10 +856,10 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
   const tabs: OdooTabItem[] = [
     { value: 'general', label: 'Chung', icon: 'tabler-info-circle', content: generalTabContent },
     ...((inputUsageEmployee || inputUsagePayslip)
-      ? [{ value: 'input', label: 'Tuỳ chọn đầu vào', icon: 'tabler-input', content: inputTabContent } as OdooTabItem]
+      ? [{ value: 'input', label: t.inputOptionsTab, icon: 'tabler-input', content: inputTabContent } as OdooTabItem]
       : []),
-    { value: 'display', label: 'Hiển thị', icon: 'tabler-eye', content: displayTabContent },
-    { value: 'accounting', label: 'Kế toán', icon: 'tabler-calculator', content: accountingTabContent }
+    { value: 'display', label: t.displayTab, icon: 'tabler-eye', content: displayTabContent },
+    { value: 'accounting', label: t.accounting, icon: 'tabler-calculator', content: accountingTabContent }
   ]
 
   if (loading) {
@@ -910,18 +908,18 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới quy tắc lương' : `Chi tiết quy tắc lương${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createSalaryRule : `Chi tiết quy tắc lương${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -950,14 +948,10 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
       </Box>
 
       {record?.modified_by_user && (
-        <Alert severity='warning' sx={{ mt: 3 }}>
-          Quy tắc này đã được sửa thủ công và sẽ không còn được hệ thống tự động cập nhật.
-        </Alert>
+        <Alert severity='warning' sx={{ mt: 3 }}>{t.manualRuleEditedNotice}</Alert>
       )}
       {record?.created_by_user && (
-        <Alert severity='info' sx={{ mt: 3 }}>
-          Quy tắc này do người dùng tự tạo; hệ thống sẽ không tự động cập nhật nó.
-        </Alert>
+        <Alert severity='info' sx={{ mt: 3 }}>{t.manualRuleCreatedNotice}</Alert>
       )}
 
       {error && (
@@ -971,17 +965,17 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           {/* VI: Khối chính phía trên notebook như form Odoo (main_details): mã/nhóm/cấu trúc/inputtable/quốc gia/trình tự.
               EN: Main block above the notebook like the Odoo form (main_details): code/categories/structures/inputtable/country/sequence. */}
-          <Grid container spacing={4} sx={{ mb: 4 }}>
+          <Grid container spacing={4} sx={{ mb: 4, flexShrink: 0 }}>
             <Grid item xs={12} sm={6} md={8}>
               <TextField
                 fullWidth
                 size='small'
-                label='Tên quy tắc'
-                placeholder='VD: Lương thực nhận'
+                label={t.salaryRuleName}
+                placeholder={t.exampleNetSalary}
                 value={name}
                 onChange={event => setName(event.target.value)}
                 disabled={saving}
@@ -992,7 +986,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Mã'
+                label={t.code}
                 value={code}
                 onChange={event => setCode(event.target.value)}
                 disabled={saving}
@@ -1017,7 +1011,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                     size='small'
                   />
                 }
-                label='Nhận đầu vào: Nhân viên'
+                label={t.inputFromEmployee}
               />
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
@@ -1030,7 +1024,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                     size='small'
                   />
                 }
-                label='Nhận đầu vào: Phiếu lương'
+                label={t.inputFromPayslip}
               />
             </Grid>
             {renderOptionSelectField('Quốc gia', countryId, setCountryId, countries, '(Tất cả quốc gia)')}
@@ -1039,7 +1033,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 fullWidth
                 size='small'
                 type='number'
-                label='Trình tự (sequence)'
+                label={t.sequence}
                 value={sequence}
                 onChange={event => setSequence(event.target.value)}
                 disabled={saving}

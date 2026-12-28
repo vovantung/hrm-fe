@@ -259,17 +259,39 @@ code {
  *     như một khối, chỉ chia bằng đường nét đứt trong panel. Đồng thời padding-top của Card giảm xuống 12px
  *     (bằng padding dọc py của header panel) để hàng tiêu đề của trang ngang/hài hòa với hàng tiêu đề panel phải
  *     thay vì cách mép trên 32px (p: 4) như cũ.
+ *     Khung ngoài trong file này làm theo skin của theme cha ([data-skin] trên LayoutWrapper), KHÔNG đặt cứng một dạng:
+ *     theme cha default → wrapper có bóng customShadows-md như Card mặc định và không viền; theme cha bordered →
+ *     wrapper có viền divider và không bóng (đúng Card outlined). Trước đây wrapper đặt cứng viền divider +
+ *     rule dưới bóc bóng Card trong ở mọi skin nên cả khối lớn luôn hiện dạng bordered dù theme cha là default
+ *     (đính chính 2026-12-27 theo rà soát lại của người dùng) — sx của wrapper không còn đặt border/bóng, hai rule
+ *     theo [data-skin] dưới đây là nguồn duy nhất của khung ngoài.
  * EN: Shared frame for functional pages with a right history panel (txu-history-split class on the wrapper in
  *     HistoryPanelSplit and on the Product pages' own wrapper): the page's root Card drops its own
  *     border/radius/shadow (!important to beat each page's sx) so the wrapper's outer edge is the only frame —
  *     content and panel read as one block split only by the panel's dashed line. The Card's padding-top also
  *     drops to 12px (matching the panel header's vertical padding) so the page title row aligns harmoniously
  *     with the right panel's title row instead of sitting 32px (p: 4) from the top edge as before.
+ *     The outer frame follows the parent theme's skin ([data-skin] on LayoutWrapper), never hardcoded: parent
+ *     default → the wrapper carries the customShadows-md shadow like a default Card and no border; parent
+ *     bordered → a divider border and no shadow (like an outlined Card). Previously the wrapper hardcoded a
+ *     divider border and the rule below stripped the inner Card's shadow in every skin, so the whole block
+ *     always rendered bordered even under a default parent theme (corrected 2026-12-27 after re-checking) —
+ *     the wrappers' sx no longer sets border/shadow; the two [data-skin] rules below are the only outer frame.
  */
 .txu-history-split > .MuiCard-root {
   border-radius: 0 !important;
   border-width: 0 !important;
   box-shadow: none !important;
   padding-top: 12px !important;
+}
+
+/* Xem ghi chú phía trên: khung ngoài theo skin của theme cha (default = bóng như Card mặc định, bordered = viền). */
+.txu-history-split {
+  box-shadow: var(--mui-customShadows-md);
+}
+
+[data-skin='bordered'] .txu-history-split {
+  border: 1px solid var(--mui-palette-divider);
+  box-shadow: none;
 }
 

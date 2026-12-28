@@ -31,6 +31,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { TAX_AMOUNT_TYPE_OPTIONS, TAX_EXIGIBILITY_OPTIONS, TAX_USE_OPTIONS } from './taxTypes'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // VI: Bản ghi chi tiết thuế (GET /api/config/taxes/{id}) trả các cột bảng account_tax theo snake_case.
 // EN: Tax detail records (GET /api/config/taxes/{id}) return account_tax columns in snake_case.
@@ -72,6 +73,8 @@ type OptionType = {
 //     Description and a group tax's child taxes are not in the BE DTO, so they are not edited here: the
 //     description is preserved in the DB on update, and so are a group tax's child taxes.
 const ThueDetail = ({ taxId }: { taxId?: string }) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -310,7 +313,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
         setSuccess('Đã lưu thuế.')
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu thuế thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveTaxFailed)
     } finally {
       setSaving(false)
     }
@@ -320,16 +323,16 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới thuế' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createTax : 'Lưu thay đổi'
 
   // VI: Loại/nhóm của bản ghi cũ có thể nằm ngoài danh sách tải được (giá trị lạ/id đã lưu trữ) — bổ sung chính
   //     giá trị đó vào select tương ứng để form không làm mất dữ liệu khi lưu.
   // EN: A legacy record's type/group may fall outside the loaded lists — add that very value to the matching
   //     select so saving never loses data.
   const amountTypeOptions =
-    amountType && !TAX_AMOUNT_TYPE_OPTIONS.some(option => option.value === amountType)
-      ? [...TAX_AMOUNT_TYPE_OPTIONS, { value: amountType, label: amountType }]
-      : TAX_AMOUNT_TYPE_OPTIONS
+    amountType && !TAX_AMOUNT_TYPE_OPTIONS(locale).some(option => option.value === amountType)
+      ? [...TAX_AMOUNT_TYPE_OPTIONS(locale), { value: amountType, label: amountType }]
+      : TAX_AMOUNT_TYPE_OPTIONS(locale)
 
   const groupSelectOptions =
     taxGroupId && !groupOptions.some(group => String(group.id) === taxGroupId)
@@ -385,18 +388,18 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           {/* VI: Nút quay lại thu nhỏ xuống hộp 32x32 (size small, icon 20px) như trang chi tiết sản phẩm.
               EN: Back button shrunk to a 32x32 box (size small, 20px icon) like the product detail page. */}
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới thuế' : `Chi tiết thuế${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createTax : `Chi tiết thuế${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -465,7 +468,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Tên thuế'
+                label={t.taxName}
                 value={name}
                 onChange={event => setName(event.target.value)}
                 disabled={saving}
@@ -476,7 +479,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
               <TextField
                 fullWidth
                 size='small'
-                label='Số thứ tự'
+                label={t.sequence}
                 value={sequence}
                 onChange={event => setSequence(event.target.value)}
                 disabled={saving}
@@ -485,9 +488,9 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={4}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Loại thuế</InputLabel>
+                <InputLabel>{t.taxType}</InputLabel>
                 <Select
-                  label='Loại thuế'
+                  label={t.taxType}
                   value={amountType}
                   onChange={event => setAmountType(event.target.value)}
                   disabled={saving}
@@ -514,14 +517,14 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={4}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Áp dụng cho</InputLabel>
+                <InputLabel>{t.appliesTo}</InputLabel>
                 <Select
-                  label='Áp dụng cho'
+                  label={t.appliesTo}
                   value={typeTaxUse}
                   onChange={event => setTypeTaxUse(event.target.value)}
                   disabled={saving}
                 >
-                  {TAX_USE_OPTIONS.map(option => (
+                  {TAX_USE_OPTIONS(locale).map(option => (
                     <MenuItem key={option.value} value={option.value}>
                       {option.label}
                     </MenuItem>
@@ -531,15 +534,15 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Nhóm thuế</InputLabel>
+                <InputLabel>{t.taxGroup}</InputLabel>
                 <Select
-                  label='Nhóm thuế'
+                  label={t.taxGroup}
                   value={taxGroupId}
                   onChange={event => setTaxGroupId(event.target.value)}
                   disabled={saving}
                 >
                   <MenuItem value=''>
-                    <em>(Không đặt nhóm)</em>
+                    <em>{t.notSetGroup}</em>
                   </MenuItem>
                   {groupSelectOptions.map(group => (
                     <MenuItem key={group.id} value={String(group.id)}>
@@ -551,15 +554,15 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Quốc gia</InputLabel>
+                <InputLabel>{t.country}</InputLabel>
                 <Select
-                  label='Quốc gia'
+                  label={t.country}
                   value={countryId}
                   onChange={event => setCountryId(event.target.value)}
                   disabled={saving}
                 >
                   <MenuItem value=''>
-                    <em>(Mặc định của hệ thống)</em>
+                    <em>{t.systemDefault}</em>
                   </MenuItem>
                   {countryOptions.map(country => (
                     <MenuItem key={country.id} value={String(country.id)}>
@@ -571,9 +574,9 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Tài khoản thuế</InputLabel>
+                <InputLabel>{t.taxAccount}</InputLabel>
                 <Select
-                  label='Tài khoản thuế'
+                  label={t.taxAccount}
                   value={taxAccountId}
                   onChange={event => setTaxAccountId(event.target.value)}
                   disabled={saving}
@@ -592,15 +595,15 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Tài khoản chuyển tiếp cơ sở tiền mặt</InputLabel>
+                <InputLabel>{t.cashBasisTransitAccount}</InputLabel>
                 <Select
-                  label='Tài khoản chuyển tiếp cơ sở tiền mặt'
+                  label={t.cashBasisTransitAccount}
                   value={cashBasisAccountId}
                   onChange={event => setCashBasisAccountId(event.target.value)}
                   disabled={saving}
                 >
                   <MenuItem value=''>
-                    <em>(Không đặt)</em>
+                    <em>{t.notSet}</em>
                   </MenuItem>
                   {accountOptions.map(account => (
                     <MenuItem key={account.id} value={String(account.id)}>
@@ -613,14 +616,14 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size='small'>
-                <InputLabel>Thời điểm phát sinh thuế</InputLabel>
+                <InputLabel>{t.taxPointLabel}</InputLabel>
                 <Select
-                  label='Thời điểm phát sinh thuế'
+                  label={t.taxPointLabel}
                   value={taxExigibility}
                   onChange={event => setTaxExigibility(event.target.value)}
                   disabled={saving}
                 >
-                  {TAX_EXIGIBILITY_OPTIONS.map(option => (
+                  {TAX_EXIGIBILITY_OPTIONS(locale).map(option => (
                     <MenuItem key={option.value} value={option.value}>
                       {option.label}
                     </MenuItem>
@@ -639,7 +642,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             <Grid item xs={12}>
               <FormControlLabel
                 control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} />}
-                label='Đang sử dụng'
+                label={t.active}
               />
             </Grid>
           </Grid>

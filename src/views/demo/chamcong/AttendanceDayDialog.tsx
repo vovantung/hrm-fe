@@ -31,6 +31,7 @@ import {
   workedHoursFromTimes,
   type AttendanceRecordType
 } from './attendanceUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 type EmployeeInfoType = {
   id: number
@@ -56,10 +57,6 @@ type AttendanceDayDialogProps = {
 // EN: A work day has only TWO wordmark states: Draft → Validated. There is no "Refused" state: "Từ chối"
 //     is the button shown while Validated that sends the state back to Draft (see the status-row buttons);
 //     while Draft only the "Xác nhận" button shows. Null/unknown `state` counts as draft.
-const ATTENDANCE_STATE_STEPS = [
-  { key: 'draft', label: 'Nháp' },
-  { key: 'validated', label: 'Đã xác nhận' }
-] as const
 
 // VI: Chuẩn hoá `state` thô từ API về hai trạng thái của wordmark: chỉ `validated` mới là Đã xác nhận; NULL,
 //     `draft`, `refused` cũ hay giá trị lạ đều coi như Nháp (bản ghi cũ của BE có thể để NULL/lệch hoa-thường).
@@ -89,6 +86,13 @@ function aggregateGroupState(records: AttendanceRecordType[]): string {
 }
 
 const AttendanceStateWordmark = ({ state }: { state?: string | null }) => {
+  const t = useUiText()
+
+  const steps = [
+    { key: 'draft', label: t.draft },
+    { key: 'validated', label: t.confirmed }
+  ]
+
   const theme = useTheme()
   const isLight = theme.palette.mode === 'light'
   const activeIndex = attendanceStateStepIndex(state)
@@ -107,9 +111,9 @@ const AttendanceStateWordmark = ({ state }: { state?: string | null }) => {
     <Box
       sx={{ display: 'flex', userSelect: 'none', flexShrink: 0 }}
       role='status'
-      aria-label='Trạng thái chấm công trong ngày'
+      aria-label={t.attendanceStatusAria}
     >
-      {ATTENDANCE_STATE_STEPS.map((step, index) => {
+      {steps.map((step, index) => {
         const isActive = index === activeIndex
         const isPast = index < activeIndex
 
@@ -222,6 +226,7 @@ const AttendanceShiftEditor = ({
   onDeleted: (id: number) => void
   onLiveHoursChange: (id: number, hours: number | null) => void
 }) => {
+  const t = useUiText()
   const [checkInTime, setCheckInTime] = useState<string>(record.checkIn ? formatTime(record.checkIn) : '')
   const [checkOutTime, setCheckOutTime] = useState<string>(record.checkOut ? formatTime(record.checkOut) : '')
 
@@ -452,9 +457,7 @@ const AttendanceShiftEditor = ({
 
       {confirmDelete ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mt: -2 }}>
-          <Typography sx={{ fontSize: '0.85rem', color: 'error.main', fontWeight: 600 }}>
-            Xóa ca này?
-          </Typography>
+          <Typography sx={{ fontSize: '0.85rem', color: 'error.main', fontWeight: 600 }}>{t.deleteShiftQ}</Typography>
           <Button
             size='small'
             color='error'
@@ -471,9 +474,7 @@ const AttendanceShiftEditor = ({
             onClick={() => setConfirmDelete(false)}
             disabled={busy}
             sx={{ height: 32 }}
-          >
-            Hủy
-          </Button>
+          >{t.cancel}</Button>
         </Box>
       ) : (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mt: -2 }}>
@@ -492,9 +493,7 @@ const AttendanceShiftEditor = ({
             onClick={handleSave}
             disabled={busy}
             sx={{ height: 32 }}
-          >
-            Lưu
-          </Button>
+          >{t.save}</Button>
           {/* VI: Ca mới chưa lưu chưa có gì để xóa — ẩn nút Xóa (form "Tạo" của Odoo cũng không có Delete,
               chỉ bản ghi đã lưu mới có). */}
           {!isCreate && (
@@ -506,9 +505,7 @@ const AttendanceShiftEditor = ({
               onClick={() => setConfirmDelete(true)}
               disabled={busy}
               sx={{ height: 32 }}
-            >
-              Xóa
-            </Button>
+            >{t.delete}</Button>
           )}
         </Box>
       )}
@@ -532,6 +529,7 @@ const AttendanceDayDialog = ({
   records,
   onChanged
 }: AttendanceDayDialogProps) => {
+  const t = useUiText()
   const [items, setItems] = useState<AttendanceRecordType[]>([])
 
   // VI: Giờ làm tạm tính theo hai ô Giờ vào/Giờ ra đang sửa, chưa lưu — để thẻ số liệu ở đầu cửa sổ cập nhật ngay.
@@ -782,8 +780,8 @@ const AttendanceDayDialog = ({
               EN: Gaps around the totals row shrink on both sides: mt: -2 pulls it toward DialogContent's top
               padding (24px → ~16px), mb: 1.5 (6px) instead of the previous mb: 3 (12px) toward the status row. */}
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap', mt: -2, mb: 1.5 }}>
-            <SummaryStat label='Giờ thường' value={formatDurationHours(totalNormal)} />
-            <SummaryStat label='Tăng ca' value={formatDurationHours(totalOvertime)} warning={totalOvertime > 0} />
+            <SummaryStat label={t.normalHours} value={formatDurationHours(totalNormal)} />
+            <SummaryStat label={t.overtime} value={formatDurationHours(totalOvertime)} warning={totalOvertime > 0} />
             {/* VI: Thẻ giờ bị nghỉ lịch chặn do BE dry-run theo hr.time.rule gửi kèm — chỉ hiện khi > 0.
                 Giờ thiếu (`dayMissingHours`) BE vẫn trả nhưng không còn hiển thị ở trang Chấm công.
                 EN: Blocked-leave card from the BE hr.time.rule dry-run — shown only when > 0.
@@ -832,14 +830,14 @@ const AttendanceDayDialog = ({
                     full tooltip + aria-label with span-wrapped disabled tooltip, spinner while applying) but with
                     the box shrunk to 28x28 and an 18px icon to balance the 30px-tall wordmark; the icon keeps the
                     error hue to distinguish the action. */
-                <Tooltip title={stateBusy ? 'Đang lưu…' : 'Từ chối'}>
+                <Tooltip title={stateBusy ? 'Đang lưu…' : t.reject}>
                   <span>
                     <IconButton
                       size='small'
                       color='error'
                       onClick={() => handleGroupStateChange('draft')}
                       disabled={stateBusy}
-                      aria-label={stateBusy ? 'Đang lưu…' : 'Từ chối'}
+                      aria-label={stateBusy ? 'Đang lưu…' : t.reject}
                       sx={{ border: 1, borderColor: 'divider', width: 28, height: 28, flexShrink: 0, fontSize: '1.125rem' }}
                     >
                       {stateBusy ? <CircularProgress size={14} color='inherit' /> : <i className='tabler-ban' />}
@@ -857,14 +855,14 @@ const AttendanceDayDialog = ({
                     background, full tooltip + aria-label with span-wrapped disabled tooltip, spinner while
                     applying) but with the box shrunk to 28x28 and an 18px icon to balance the 30px-tall wordmark;
                     the icon keeps the primary hue to distinguish the action. */
-                <Tooltip title={stateBusy ? 'Đang lưu…' : 'Xác nhận'}>
+                <Tooltip title={stateBusy ? 'Đang lưu…' : t.confirm}>
                   <span>
                     <IconButton
                       size='small'
                       color='primary'
                       onClick={() => handleGroupStateChange('validated')}
                       disabled={stateBusy}
-                      aria-label={stateBusy ? 'Đang lưu…' : 'Xác nhận'}
+                      aria-label={stateBusy ? 'Đang lưu…' : t.confirm}
                       sx={{ border: 1, borderColor: 'divider', width: 28, height: 28, flexShrink: 0, fontSize: '1.125rem' }}
                     >
                       {stateBusy ? <CircularProgress size={14} color='inherit' /> : <i className='tabler-check' />}
@@ -916,9 +914,7 @@ const AttendanceDayDialog = ({
               day's shifts. A day with shifts shows only the view/edit cards above, with no extra create block. */}
           {items.length === 0 && (
             <Box>
-              <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', mb: 2 }}>
-                Ngày này chưa có ca chấm công — nhập giờ vào/ra để tạo ca mới.
-              </Typography>
+              <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', mb: 2 }}>{t.dayNoShiftHint}</Typography>
               <AttendanceShiftEditor
                 record={{ id: null, employeeId: employee?.id ?? null, breakDuration: 0 }}
                 date={date}

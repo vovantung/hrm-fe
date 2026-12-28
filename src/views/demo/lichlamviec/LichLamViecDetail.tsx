@@ -38,6 +38,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -82,6 +83,7 @@ type OptionRowType = {
 //     full-day (duration_based). ⚠️ BE saveResourceCalendar() replaces all attendance lines whenever the
 //     payload carries attendances, so the form always sends the loaded lines along.
 const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -398,7 +400,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
         setRecord({ ...(record as WorkingScheduleRecordType), name: name.trim() })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu lịch làm việc thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveScheduleFailed)
     } finally {
       setSaving(false)
     }
@@ -408,7 +410,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới lịch làm việc' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createSchedule : 'Lưu thay đổi'
 
   const referenceOptions = calendarOptions.filter(option => String(option.id) !== scheduleId)
 
@@ -418,7 +420,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Tên lịch làm việc'
+          label={t.scheduleName}
           value={name}
           onChange={event => setName(event.target.value)}
           disabled={saving}
@@ -427,10 +429,10 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Công ty</InputLabel>
-          <Select label='Công ty' value={companyId} onChange={event => setCompanyId(event.target.value)} disabled={saving}>
+          <InputLabel>{t.company}</InputLabel>
+          <Select label={t.company} value={companyId} onChange={event => setCompanyId(event.target.value)} disabled={saving}>
             <MenuItem value=''>
-              <em>(Hiển thị với tất cả công ty)</em>
+              <em>{t.allCompaniesOption}</em>
             </MenuItem>
             {companies.map(company => (
               <MenuItem key={company.id} value={String(company.id)}>
@@ -442,8 +444,8 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Loại lịch</InputLabel>
-          <Select label='Loại lịch' value={calendarType} onChange={event => setCalendarType(event.target.value)} disabled={saving}>
+          <InputLabel>{t.scheduleType}</InputLabel>
+          <Select label={t.scheduleType} value={calendarType} onChange={event => setCalendarType(event.target.value)} disabled={saving}>
             {CALENDAR_TYPE_OPTIONS.map(option => (
               <MenuItem key={option.value} value={option.value}>
                 {option.label}
@@ -502,15 +504,15 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Lịch tham chiếu</InputLabel>
+          <InputLabel>{t.referenceSchedule}</InputLabel>
           <Select
-            label='Lịch tham chiếu'
+            label={t.referenceSchedule}
             value={referenceCalendarId}
             onChange={event => setReferenceCalendarId(event.target.value)}
             disabled={saving}
           >
             <MenuItem value=''>
-              <em>(Theo công ty)</em>
+              <em>{t.byCompanyOption}</em>
             </MenuItem>
             {referenceOptions.map(calendar => (
               <MenuItem key={calendar.id} value={String(calendar.id)}>
@@ -522,15 +524,15 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Kế hoạch tích lũy</InputLabel>
+          <InputLabel>{t.accrualPlan}</InputLabel>
           <Select
-            label='Kế hoạch tích lũy'
+            label={t.accrualPlan}
             value={leaveAccrualPlanId}
             onChange={event => setLeaveAccrualPlanId(event.target.value)}
             disabled={saving}
           >
             <MenuItem value=''>
-              <em>(Không chọn)</em>
+              <em>{t.notChosen}</em>
             </MenuItem>
             {accrualPlans.map(plan => (
               <MenuItem key={plan.id} value={String(plan.id)}>
@@ -543,7 +545,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       <Grid item xs={12} sm={6} md={4}>
         <FormControlLabel
           control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
-          label='Đang sử dụng'
+          label={t.active}
         />
       </Grid>
       {record && (
@@ -588,28 +590,28 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
         >
           <TableHead>
             <TableRow>
-              <TableCell>{isVariable(calendarType) ? 'Ngày' : 'Thứ'}</TableCell>
+              <TableCell>{isVariable(calendarType) ? t.date : 'Thứ'}</TableCell>
               {isAttendanceColumnVisible('durationBased') && (
-                <TableCell align='center'>Theo thời lượng</TableCell>
+                <TableCell align='center'>{t.byDuration}</TableCell>
               )}
-              {isAttendanceColumnVisible('hourFrom') && <TableCell>Giờ từ</TableCell>}
-              {isAttendanceColumnVisible('hourTo') && <TableCell>Giờ đến</TableCell>}
-              {isAttendanceColumnVisible('durationHours') && <TableCell>Số giờ</TableCell>}
-              {isAttendanceColumnVisible('dayPeriod') && <TableCell>Buổi</TableCell>}
-              {isAttendanceColumnVisible('workEntryType') && <TableCell>Loại thời gian</TableCell>}
-              <TableCell align='center'>Thao tác</TableCell>
+              {isAttendanceColumnVisible('hourFrom') && <TableCell>{t.fromTime}</TableCell>}
+              {isAttendanceColumnVisible('hourTo') && <TableCell>{t.toTime}</TableCell>}
+              {isAttendanceColumnVisible('durationHours') && <TableCell>{t.hours}</TableCell>}
+              {isAttendanceColumnVisible('dayPeriod') && <TableCell>{t.session}</TableCell>}
+              {isAttendanceColumnVisible('workEntryType') && <TableCell>{t.timeType}</TableCell>}
+              <TableCell align='center'>{t.actions}</TableCell>
               {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề, sau cột Thao tác (Thứ/Ngày khóa, nhãn theo
                   calendarType — luôn tick trong popover). EN: Column-picker button in the last header cell, after
                   the Actions column (Weekday/Date locked, label by calendarType — always ticked in the popover). */}
               <ColumnVisibilityPickerCell
-                lockedOptions={[{ key: 'day', label: isVariable(calendarType) ? 'Ngày' : 'Thứ' }]}
+                lockedOptions={[{ key: 'day', label: isVariable(calendarType) ? t.date : 'Thứ' }]}
                 options={[
-                  { key: 'durationBased', label: 'Theo thời lượng' },
-                  { key: 'hourFrom', label: 'Giờ từ' },
-                  { key: 'hourTo', label: 'Giờ đến' },
-                  { key: 'durationHours', label: 'Số giờ' },
-                  { key: 'dayPeriod', label: 'Buổi' },
-                  { key: 'workEntryType', label: 'Loại thời gian' }
+                  { key: 'durationBased', label: t.byDuration },
+                  { key: 'hourFrom', label: t.fromTime },
+                  { key: 'hourTo', label: t.toTime },
+                  { key: 'durationHours', label: t.hours },
+                  { key: 'dayPeriod', label: t.session },
+                  { key: 'workEntryType', label: t.timeType }
                 ]}
                 isColumnVisible={isAttendanceColumnVisible}
                 onToggleColumnVisible={toggleAttendanceColumnVisible}
@@ -662,7 +664,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                         checked={line.durationBased}
                         onChange={event => updateLine(line.key, { durationBased: event.target.checked })}
                         disabled={saving}
-                        inputProps={{ 'aria-label': 'Theo thời lượng' }}
+                        inputProps={{ 'aria-label': t.byDuration }}
                       />
                     </TableCell>
                   )}
@@ -750,7 +752,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                         sx={{ minWidth: 160 }}
                       >
                         <MenuItem value=''>
-                          <em>(Không gắn loại)</em>
+                          <em>{t.noTypeAttached}</em>
                         </MenuItem>
                         {timeTypeOptions.map(type => (
                           <MenuItem key={type.id} value={String(type.id)}>
@@ -762,13 +764,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                     </TableCell>
                   )}
                   <TableCell align='center'>
-                    <Tooltip title='Xoá dòng giờ làm việc'>
+                    <Tooltip title={t.deleteWorkLine}>
                       <IconButton
                         color='error'
                         size='small'
                         onClick={() => removeLine(line.key)}
                         disabled={saving}
-                        aria-label='Xoá dòng giờ làm việc'
+                        aria-label={t.deleteWorkLine}
                       >
                         <i className='tabler-trash' />
                       </IconButton>
@@ -795,18 +797,14 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                   }
                   align='center'
                   sx={{ py: 4, color: 'text.secondary' }}
-                >
-                  Chưa có dòng giờ làm việc nào. Bấm “Thêm dòng giờ làm việc” để khai khung giờ.
-                </TableCell>
+                >{t.noWorkLinesHint}</TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </TableContainer>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mt: 2, flexWrap: 'wrap' }}>
-        <Button variant='outlined' size='small' onClick={addLine} disabled={saving} startIcon={<i className='tabler-plus' />}>
-          Thêm dòng giờ làm việc
-        </Button>
+        <Button variant='outlined' size='small' onClick={addLine} disabled={saving} startIcon={<i className='tabler-plus' />}>{t.addWorkLine}</Button>
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
           Tổng: {formatDecimalHours(summary.totalHours)} giờ trên {summary.distinctDays} ngày
           {summary.distinctDays > 0 ? ` (trung bình ${formatDecimalHours(summary.hoursPerDay)} giờ/ngày)` : ''}
@@ -822,7 +820,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
   )
 
   const tabs = [
-    { value: 'general', label: 'Thông tin chung', icon: 'tabler-info-circle', content: generalTabContent },
+    { value: 'general', label: t.generalInfo, icon: 'tabler-info-circle', content: generalTabContent },
     { value: 'hours', label: 'Giờ làm việc', icon: 'tabler-clock', content: attendanceTabContent }
   ]
 
@@ -872,18 +870,18 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới lịch làm việc' : `Chi tiết lịch làm việc${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createSchedule : `Chi tiết lịch làm việc${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -929,8 +927,8 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           <OdooTabs tabGap='2px' strongTabColors roundedTabCorners tabHeight={38} defaultValue='general' tabs={tabs} />
         </Box>
       </Box>

@@ -31,6 +31,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -70,6 +71,7 @@ const listTooltipSlotProps = { tooltip: { sx: listTextSx } }
 //     hr_employee_type table has no active column, so — as in Odoo (action-565 list: sequence handle,
 //     name, country, employee count, optional company) — there is no archived toggle/archive button.
 const LoaiNhanVienList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -298,33 +300,31 @@ const LoaiNhanVienList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Loại nhân viên
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.employeeTypeLabel2}</Typography>
         </Box>
         <UserHistoryToggleButton />
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới loại nhân viên' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createEmployeeType} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới loại nhân viên'
+              aria-label={t.createEmployeeType}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -334,7 +334,7 @@ const LoaiNhanVienList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên loại nhân viên'
+          label={t.searchByEmployeeTypePh}
           placeholder='VD: Nhân viên…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -390,23 +390,23 @@ const LoaiNhanVienList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên loại nhân viên</TableCell>}
-                  {isColumnVisible('code') && <TableCell>Mã</TableCell>}
-                  {isColumnVisible('country') && <TableCell>Quốc gia</TableCell>}
-                  {isColumnVisible('employees') && <TableCell>Nhân viên</TableCell>}
-                  {isColumnVisible('payrollClosingDate') && <TableCell>Ngày chốt lương</TableCell>}
+                  {isColumnVisible('name') && <TableCell>{t.employeeTypeName}</TableCell>}
+                  {isColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+                  {isColumnVisible('country') && <TableCell>{t.country}</TableCell>}
+                  {isColumnVisible('employees') && <TableCell>{t.employee}</TableCell>}
+                  {isColumnVisible('payrollClosingDate') && <TableCell>{t.payrollClosingDate}</TableCell>}
                   {isColumnVisible('autoPost') && <TableCell>Auto Post</TableCell>}
-                  {isColumnVisible('company') && <TableCell>Công ty</TableCell>}
+                  {isColumnVisible('company') && <TableCell>{t.company}</TableCell>}
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên loại nhân viên' },
-                      { key: 'code', label: 'Mã' },
-                      { key: 'country', label: 'Quốc gia' },
-                      { key: 'employees', label: 'Nhân viên' },
-                      { key: 'payrollClosingDate', label: 'Ngày chốt lương' },
+                      { key: 'name', label: t.employeeTypeName },
+                      { key: 'code', label: t.code },
+                      { key: 'country', label: t.country },
+                      { key: 'employees', label: t.employee },
+                      { key: 'payrollClosingDate', label: t.payrollClosingDate },
                       { key: 'autoPost', label: 'Auto Post' },
-                      { key: 'company', label: 'Công ty' }
+                      { key: 'company', label: t.company }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -443,7 +443,7 @@ const LoaiNhanVienList = () => {
                       </TableCell>
                     )}
                     {isColumnVisible('autoPost') && (
-                      <TableCell>{employeeType.payroll_auto_post ? 'Có' : 'Không'}</TableCell>
+                      <TableCell>{employeeType.payroll_auto_post ? t.credit : t.no}</TableCell>
                     )}
                     {isColumnVisible('company') && (
                       <TableCell>
@@ -458,7 +458,7 @@ const LoaiNhanVienList = () => {
                 {employeeTypes.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có loại nhân viên nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có loại nhân viên nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}

@@ -31,6 +31,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // Util Imports (local)
 import { PAYROLL_CLOSING_DATE_OPTIONS } from './loaiNhanVienTypes'
@@ -50,6 +51,7 @@ import type { EmployeeCountRowType, EmployeeTypeRecordType, OptionRowType } from
 //     block on edit shows country code + this type's employee count/names (Odoo's View-Employees stat).
 //     No active switch — the table has no such column. No employeeTypeId = create; with it = edit.
 const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -201,7 +203,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới loại nhân viên' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createEmployeeType : 'Lưu thay đổi'
 
   const selectedCountryCode = countryId
     ? (countries.find(country => String(country.id) === countryId)?.code ?? record?.country_code ?? '—')
@@ -281,18 +283,18 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới loại nhân viên' : `Chi tiết loại nhân viên${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createEmployeeType : `Chi tiết loại nhân viên${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
@@ -329,7 +331,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
             <TextField
               fullWidth
               size='small'
-              label='Tên loại nhân viên'
+              label={t.employeeTypeName}
               value={name}
               onChange={event => setName(event.target.value)}
               disabled={saving}
@@ -340,7 +342,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
             <TextField
               fullWidth
               size='small'
-              label='Mã'
+              label={t.code}
               value={code}
               onChange={event => setCode(event.target.value)}
               disabled={saving}
@@ -350,15 +352,15 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
           {renderOptionSelect('Công ty', companyId, setCompanyId, companies, '(Tất cả công ty)')}
           <Grid item xs={12} sm={6} md={4}>
             <FormControl fullWidth size='small'>
-              <InputLabel>Ngày chốt lương (Closing Date)</InputLabel>
+              <InputLabel>{t.payrollClosingDate}</InputLabel>
               <Select
-                label='Ngày chốt lương (Closing Date)'
+                label={t.payrollClosingDate}
                 value={payrollClosingDate}
                 onChange={event => setPayrollClosingDate(event.target.value)}
                 disabled={saving}
               >
                 <MenuItem value=''>
-                  <em>(Không đặt)</em>
+                  <em>{t.notSet}</em>
                 </MenuItem>
                 {PAYROLL_CLOSING_DATE_OPTIONS.map(option => (
                   <MenuItem key={option.value} value={option.value}>
@@ -386,7 +388,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
               fullWidth
               size='small'
               type='number'
-              label='Trình tự (sequence)'
+              label={t.sequence}
               value={sequence}
               onChange={event => setSequence(event.target.value)}
               disabled={saving}

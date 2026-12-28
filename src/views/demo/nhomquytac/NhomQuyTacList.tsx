@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -103,6 +104,7 @@ type CategoryRowType = {
 //     trang server-driven dùng chung (useServerPagination + ServerPagination).
 // EN: Salary rule category list from the Java ERP on the shared server-driven pagination skeleton.
 const NhomQuyTacList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -338,7 +340,7 @@ const NhomQuyTacList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" nhóm quy tắc = archive qua POST /api/config/salary-rule-categories/{id}/archive.
+  // VI: t.delete nhóm quy tắc = archive qua POST /api/config/salary-rule-categories/{id}/archive.
   // EN: "Deleting" a category = archive via POST /api/config/salary-rule-categories/{id}/archive.
   async function handleDelete() {
     if (!categoryToDelete) return
@@ -365,7 +367,7 @@ const NhomQuyTacList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) nhóm quy tắc lương ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa nhóm quy tắc lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteRuleCategoryFailed)
       setCategoryToDelete(null)
     } finally {
       setDeleting(false)
@@ -392,33 +394,31 @@ const NhomQuyTacList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Nhóm quy tắc lương
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.salaryRuleCategoryFull}</Typography>
         </Box>
         <UserHistoryToggleButton />
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới nhóm quy tắc lương' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createRuleCategory} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới nhóm quy tắc lương'
+              aria-label={t.createRuleCategory}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -428,7 +428,7 @@ const NhomQuyTacList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo tên hoặc mã nhóm quy tắc'
+          label={t.searchByRuleGroupPh}
           placeholder='VD: BASIC, Phụ cấp…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -437,7 +437,7 @@ const NhomQuyTacList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị nhóm đã lưu trữ'
+          label={t.showArchivedRuleCategory}
         />
       </Box>
 
@@ -495,24 +495,24 @@ const NhomQuyTacList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên nhóm quy tắc</TableCell>}
-                  {isColumnVisible('code') && <TableCell>Mã</TableCell>}
-                  {isColumnVisible('parentCategory') && <TableCell>Danh mục cha</TableCell>}
-                  {isColumnVisible('country') && <TableCell>Quốc gia</TableCell>}
-                  {isColumnVisible('ruleCount') && <TableCell>Số quy tắc</TableCell>}
+                  {isColumnVisible('name') && <TableCell>{t.ruleCategoryName}</TableCell>}
+                  {isColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+                  {isColumnVisible('parentCategory') && <TableCell>{t.parentCategory}</TableCell>}
+                  {isColumnVisible('country') && <TableCell>{t.country}</TableCell>}
+                  {isColumnVisible('ruleCount') && <TableCell>{t.ruleCount}</TableCell>}
                   {isColumnVisible('premiumPay') && <TableCell>Premium Pay</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên nhóm quy tắc' },
-                      { key: 'code', label: 'Mã' },
-                      { key: 'parentCategory', label: 'Danh mục cha' },
-                      { key: 'country', label: 'Quốc gia' },
-                      { key: 'ruleCount', label: 'Số quy tắc' },
+                      { key: 'name', label: t.ruleCategoryName },
+                      { key: 'code', label: t.code },
+                      { key: 'parentCategory', label: t.parentCategory },
+                      { key: 'country', label: t.country },
+                      { key: 'ruleCount', label: t.ruleCount },
                       { key: 'premiumPay', label: 'Premium Pay' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -553,7 +553,7 @@ const NhomQuyTacList = () => {
                       </TableCell>
                     )}
                     {isColumnVisible('premiumPay') && (
-                      <TableCell>{category.is_premium_pay ? 'Có' : '—'}</TableCell>
+                      <TableCell>{category.is_premium_pay ? t.credit : '—'}</TableCell>
                     )}
                     {isColumnVisible('status') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -564,7 +564,7 @@ const NhomQuyTacList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) nhóm quy tắc lương' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteRuleCategoryTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -582,7 +582,7 @@ const NhomQuyTacList = () => {
                 {categories.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có nhóm quy tắc lương nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có nhóm quy tắc lương nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -609,7 +609,7 @@ const NhomQuyTacList = () => {
         onClose={() => !deleting && setCategoryToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa nhóm quy tắc lương</DialogTitle>
+        <DialogTitle>{t.deleteRuleCategoryTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa nhóm quy tắc lương{' '}
@@ -624,11 +624,9 @@ const NhomQuyTacList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setCategoryToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setCategoryToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa nhóm quy tắc lương'}
+            {deleting ? 'Đang xóa…' : t.deleteRuleCategoryTitle}
           </Button>
         </DialogActions>
       </Dialog>

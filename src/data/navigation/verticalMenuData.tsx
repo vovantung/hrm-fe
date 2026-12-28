@@ -3,15 +3,17 @@ import type { VerticalMenuDataType } from '@/types/menuTypes'
 import type { getDictionary } from '@/utils/getDictionary'
 
 const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>): VerticalMenuDataType[] => [
-  // ERP root menus (custom): thứ tự theo yêu cầu người dùng 2026-12-16 — Kế toán trên cùng, Báo cáo kế toán
-  // thứ hai, rồi Nhân sự/Kho (đồng bộ với VerticalMenu/HorizontalMenu). Path Kế toán ở /accounting/*, Nhân sự
+  // ERP root menus (custom): thứ tự theo yêu cầu người dùng 2026-12-16 — Kế toán trên cùng,
+  // rồi Nhân sự/Kho (đồng bộ với VerticalMenu/HorizontalMenu); nhóm Báo cáo nằm trong Kế toán từ 2026-12-27. Path Kế toán ở /accounting/*, Nhân sự
   // ở /hr/*, các nhóm còn lại giữ /demo/*.
   {
     label: dictionary['navigation'].txuKeToan,
     icon: 'tabler-calculator',
 
-    // VI: Ba nhóm con trong Kế toán (theo yêu cầu người dùng 2026-12-16): Nghiệp vụ / Hoá đơn / Cấu hình kế toán.
-    // EN: Three subgroups inside Accounting (per the user's 2026-12-16 request): Operations / Invoices / Configuration.
+    // VI: Bốn nhóm con trong Kế toán (ba nhóm đầu theo yêu cầu người dùng 2026-12-16, nhóm Báo cáo vào trong
+    // từ 2026-12-27): Nghiệp vụ / Hoá đơn / Cấu hình kế toán / Báo cáo.
+    // EN: Four subgroups inside Accounting (first three per the user's 2026-12-16 request, the Reports subgroup
+    // moved inside on 2026-12-27): Operations / Invoices / Configuration / Reports.
     children: [
       {
         label: dictionary['navigation'].txuKeToanNghiepVu,
@@ -24,7 +26,7 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
           },
           {
             label: dictionary['navigation'].txuChungTuThanhToan,
-            icon: 'tabler-cash-bank',
+            icon: 'tabler-cash-banknote',
             href: '/accounting/customer-payments'
           },
           {
@@ -75,32 +77,36 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
             href: '/accounting/thue'
           }
         ]
-      }
-    ]
-  },
-  {
-    label: dictionary['navigation'].txuBaoCaoKeToan,
-    isSection: true,
-    children: [
-      {
-        label: dictionary['navigation'].txuBaoCaoCanDoi,
-        icon: 'tabler-chart-bar',
-        href: '/demo/baocaocandoi'
       },
       {
-        label: dictionary['navigation'].txuBangCanDoiThu,
-        icon: 'tabler-scale',
-        href: '/demo/bangcandoithu'
-      },
-      {
-        label: dictionary['navigation'].txuSoCai,
-        icon: 'tabler-list-details',
-        href: '/demo/socai'
-      },
-      {
-        label: dictionary['navigation'].txuKetQuaKinhDoanh,
-        icon: 'tabler-chart-line',
-        href: '/demo/ketquakinhdoanh'
+        // VI: Nhóm con Báo cáo trong Kế toán (trước đây là menu gốc thứ hai "Báo cáo kế toán"; đổi tên thành
+        // "Báo cáo" và chuyển vào trong Kế toán theo yêu cầu người dùng 2026-12-27 — giữ nguyên URL /demo/*).
+        // EN: Reports subgroup inside Accounting (formerly the second root menu; renamed and moved inside on
+        // 2026-12-27 — /demo/* URLs unchanged).
+        label: dictionary['navigation'].txuBaoCaoKeToan,
+        icon: 'tabler-apps',
+        children: [
+          {
+            label: dictionary['navigation'].txuBaoCaoCanDoi,
+            icon: 'tabler-chart-bar',
+            href: '/demo/baocaocandoi'
+          },
+          {
+            label: dictionary['navigation'].txuBangCanDoiThu,
+            icon: 'tabler-scale',
+            href: '/demo/bangcandoithu'
+          },
+          {
+            label: dictionary['navigation'].txuSoCai,
+            icon: 'tabler-list-details',
+            href: '/demo/socai'
+          },
+          {
+            label: dictionary['navigation'].txuKetQuaKinhDoanh,
+            icon: 'tabler-chart-line',
+            href: '/demo/ketquakinhdoanh'
+          }
+        ]
       }
     ]
   },
@@ -137,7 +143,7 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
   // the 5 configuration pages group into the trailing Payroll Configuration subgroup (mirrors the menu components).
   {
     label: dictionary['navigation'].txuBangLuong,
-    icon: 'tabler-cash-bank',
+    icon: 'tabler-cash-banknote',
     children: [
       {
         label: dictionary['navigation'].txuBangChamCong,

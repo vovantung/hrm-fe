@@ -9,8 +9,13 @@ import { usePathname, useRouter } from 'next/navigation'
 // MUI Imports
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -35,6 +40,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -53,6 +59,25 @@ import type { PickingDetailType, PickingKind } from '@/views/demo/phieukho/picki
 //     fetch transfers exactly 20 records no matter how long the list is.
 const PAGE_SIZE = 20
 
+// VI: Một lựa chọn trong hộp thoại tạo phiếu thủ công (danh mục config dùng chung trả id/name
+//     dạng cột thô; kho còn kèm cột usage để lọc kho nội bộ).
+// EN: One option in the manual-create dialog (the shared config catalogs return raw id/name
+//     columns; locations also carry a usage column used to keep internal locations only).
+type CreateOptionType = {
+  id: number
+  name?: string | null
+  display_name?: string | null
+  usage?: string | null
+}
+
+type CreateLineType = {
+  productId: string
+  quantity: string
+  description: string
+}
+
+const createOptionLabel = (option: CreateOptionType) => option.name ?? option.display_name ?? `#${option.id}`
+
 // VI: Cột Trạng thái ở danh sách dùng wordmark dùng chung ListStatusWordmark (định dạng 1 khối bo góc 3px,
 //     cao 21px + padding dưới 1px, đệm ngang 7px — cùng định dạng cột Trạng thái danh sách Bút toán) hiện
 //     NGUYÊN giá trị state API trả về, không map nhãn/chuẩn hoá/fallback. Wordmark 5 đoạn ở trang chi tiết
@@ -62,17 +87,21 @@ const PAGE_SIZE = 20
 //     displaying the RAW state value returned by the API with no label mapping/case normalisation/fallback.
 //     The detail page's 5-segment wordmark (still using pickingStateLabel) stays as before.
 
-// VI: Danh sách phiếu nhập kho (incoming) hoặc giao hàng (outgoing) từ ERP Java
-//     (GET /acc/stock-pickings/search?pickingType=...) theo sườn phân trang server-driven dùng chung
-//     như các trang hệ thống (useServerPagination + cache trang + prefetch): mỗi lần gọi chỉ tải một
-//     trang, chuyển trang luôn tải lại từ BE. Phiếu kho sinh tự động từ đơn mua/bán đã xác nhận nên
-//     trang này không có nút Tạo mới/Xóa — chỉ xem, mở chi tiết để xác nhận/hủy/trả hàng.
-// EN: Receipt (incoming) or delivery (outgoing) list from the Java ERP
+// VI: Danh sách phiếu nhập kho (incoming), giao hàng (outgoing) hoặc chuyển kho nội bộ (internal)
+//     từ ERP Java (GET /acc/stock-pickings/search?pickingType=...) theo sườn phân trang server-driven
+//     dùng chung như các trang hệ thống (useServerPagination + cache trang + prefetch): mỗi lần gọi
+//     chỉ tải một trang, chuyển trang luôn tải lại từ BE. Ngoài phiếu sinh tự động từ đơn mua/bán đã
+//     xác nhận, trang này còn có nút Tạo phiếu thủ công (hàng đi ngoài đơn; chuyển nội bộ tạo tay
+//     giữa hai kho nội bộ) — không có nút Xóa, mở chi tiết để xác nhận/hủy/trả hàng.
+// EN: Receipt (incoming), delivery (outgoing) or internal transfer list from the Java ERP
 //     (GET /acc/stock-pickings/search?pickingType=...) on the shared server-driven pagination skeleton
-//     like the system pages (useServerPagination + page cache + prefetch): each fetch loads exactly one
-//     page, and page changes always refetch from the BE. Pickings are born from confirmed orders, so this
-//     page has no Create/Delete — view only, opening the detail to validate/cancel/return.
+//     like the system pages (useServerPagination + page cache + prefetch): each fetch loads exactly
+//     one page, and page changes always refetch from the BE. Besides pickings born from confirmed
+//     orders, this list also offers a manual-create button (goods moving outside orders; internal
+//     transfers created by hand between two internal locations) — no Delete, open the detail to
+//     validate/cancel/return.
 const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
+  const t = useUiText()
   const config = pickingKindConfig[kind]
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
@@ -98,10 +127,32 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
   const pickingListRequestSeqRef = useRef(0)
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string>('')
+
+  // VI: Trạng thái nút "Kiểm tra giữ chỗ tất cả phiếu mở" (chỉ trang Phiếu giao): đang gọi API + thông báo thành công.
+  // EN: State for the "Check availability for all open pickings" button (deliveries list only): in-flight flag + success notice.
+  const [reservingAll, setReservingAll] = useState<boolean>(false)
+  const [reserveMessage, setReserveMessage] = useState<string>('')
   const [searchText, setSearchText] = useState<string>('')
   const [stateFilter, setStateFilter] = useState<string>('')
   const [dateFrom, setDateFrom] = useState<string>('')
   const [dateTo, setDateTo] = useState<string>('')
+
+  // VI: Hộp thoại tạo phiếu THỦ CÔNG (không qua đơn; riêng internal chọn kho nguồn/đích): danh mục
+  //     nạp lười khi mở hộp lần đầu, dòng phiếu sửa tại chỗ trong hộp trước khi POST.
+  // EN: The MANUAL-create dialog (not rooted in an order; internal picks source/destination):
+  //     catalogs load lazily on first open, lines are edited in place before the POST.
+  const [createOpen, setCreateOpen] = useState<boolean>(false)
+  const [creating, setCreating] = useState<boolean>(false)
+  const [createError, setCreateError] = useState<string>('')
+  const [createPartnerId, setCreatePartnerId] = useState<string>('')
+  const [createSourceLocationId, setCreateSourceLocationId] = useState<string>('')
+  const [createDestinationLocationId, setCreateDestinationLocationId] = useState<string>('')
+  const [createScheduledDate, setCreateScheduledDate] = useState<string>('')
+  const [createLines, setCreateLines] = useState<CreateLineType[]>([{ productId: '', quantity: '', description: '' }])
+  const [productOptions, setProductOptions] = useState<CreateOptionType[]>([])
+  const [partnerOptions, setPartnerOptions] = useState<CreateOptionType[]>([])
+  const [locationOptions, setLocationOptions] = useState<CreateOptionType[]>([])
+  const [createCatalogsLoaded, setCreateCatalogsLoaded] = useState<boolean>(false)
 
   // VI: Khóa cache của một trang phiếu theo loại phiếu + toàn bộ bộ lọc hiện tại + pageSize + số trang.
   // EN: Cache key of a picking page under the picking type + current filters + pageSize + page number.
@@ -261,6 +312,184 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
     }
   }
 
+  // VI: Kiểm tra giữ chỗ cho MỌI phiếu giao đang mở một lần (endpoint vận hành reserve-open, thứ tự phiếu cũ nhất
+  //     trước): hàng vừa về được giữ tự động sau validate phiếu nhập, nút này là đường chủ động khi tồn được
+  //     giải phóng bằng đường khác (hủy phiếu, sửa quant...). Xong thì tải lại danh sách để trạng thái tươi.
+  // EN: Checks availability for EVERY open delivery at once (the reserve-open operational endpoint, oldest
+  //     picking first): receipts now re-reserve automatically on validation, so this button is the explicit
+  //     path when stock is freed some other way (cancelling a picking, quant edits...). Reloads afterwards.
+  const handleReserveAll = async () => {
+    setReservingAll(true)
+    setError('')
+    setReserveMessage('')
+
+    try {
+      const res = await fetch(`${erpUrl}/acc/stock-pickings/reserve-open`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      }
+
+      const count = Number(json?.data)
+
+      setReserveMessage(
+        Number.isFinite(count) && count > 0
+          ? `Đã kiểm tra giữ chỗ cho ${count} phiếu mở.`
+          : 'Đã kiểm tra giữ chỗ cho các phiếu mở.'
+      )
+      void loadData(pagination.page, searchText, { forceRefresh: true })
+    } catch (exception) {
+      setError(
+        exception instanceof Error
+          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
+          : 'Không gọi được ERP API'
+      )
+    } finally {
+      setReservingAll(false)
+    }
+  }
+
+  // VI: Nạp danh mục cho hộp tạo phiếu từ API config dùng chung (lỗi nguồn phụ không chặn danh sách).
+  // EN: Loads the create-dialog catalogs from the shared config API (a failing side source never
+  //     blocks the list).
+  const fetchCreateOptions = async (model: string): Promise<CreateOptionType[]> => {
+    try {
+      const res = await fetch(`${erpUrl}/api/config/${model}?limit=500&offset=0`)
+
+      if (!res.ok) return []
+
+      const json = await res.json()
+
+      return (json?.data?.items ?? []) as CreateOptionType[]
+    } catch {
+      return []
+    }
+  }
+
+  const openCreateDialog = () => {
+    setCreatePartnerId('')
+    setCreateSourceLocationId('')
+    setCreateDestinationLocationId('')
+    setCreateScheduledDate('')
+    setCreateLines([{ productId: '', quantity: '', description: '' }])
+    setCreateError('')
+    setCreateOpen(true)
+
+    if (!createCatalogsLoaded) {
+      void (async () => {
+        const [products, partners, locations] = await Promise.all([
+          fetchCreateOptions('products'),
+          fetchCreateOptions('partners'),
+          fetchCreateOptions('stock-locations')
+        ])
+
+        setProductOptions(products)
+        setPartnerOptions(partners)
+
+        // VI: Chuyển nội bộ chỉ giữa hai kho usage=internal (BE cũng chặn kho khác nội bộ).
+        // EN: Internal transfers run only between usage=internal locations (the BE rejects others too).
+        setLocationOptions(locations.filter(loc => !loc.usage || loc.usage.toLowerCase() === 'internal'))
+        setCreateCatalogsLoaded(true)
+      })()
+    }
+  }
+
+  // VI: Tạo phiếu thủ công: nhập/giao không qua đơn gọi POST /acc/stock-pickings/manual, chuyển
+  //     nội bộ gọi POST /acc/stock-pickings/internal-transfers; thành công thì mở thẳng chi tiết
+  //     phiếu vừa tạo (BE trả id phiếu mới).
+  // EN: Creates the manual picking: orderless receipts/deliveries call POST
+  //     /acc/stock-pickings/manual, internal transfers call POST
+  //     /acc/stock-pickings/internal-transfers; on success opens the new picking's detail directly
+  //     (the BE returns the new picking id).
+  const handleCreatePicking = async () => {
+    const lines: { productId: number; quantity: number; description?: string }[] = []
+
+    for (const line of createLines) {
+      const quantity = Number(line.quantity)
+
+      if (!line.productId || !Number.isFinite(quantity) || quantity <= 0) {
+        setCreateError('Mỗi dòng phiếu cần chọn sản phẩm và số lượng lớn hơn 0.')
+
+        return
+      }
+
+      lines.push({
+        productId: Number(line.productId),
+        quantity,
+        ...(line.description.trim() ? { description: line.description.trim() } : {})
+      })
+    }
+
+    if (kind === 'internal') {
+      if (!createSourceLocationId || !createDestinationLocationId) {
+        setCreateError('Chọn kho nguồn và kho đích cho phiếu chuyển nội bộ.')
+
+        return
+      }
+
+      if (createSourceLocationId === createDestinationLocationId) {
+        setCreateError('Kho nguồn và kho đích phải khác nhau.')
+
+        return
+      }
+    }
+
+    setCreating(true)
+    setCreateError('')
+
+    try {
+      const scheduledDate = createScheduledDate ? `${createScheduledDate}T00:00:00` : undefined
+      const isInternal = kind === 'internal'
+
+      const body = isInternal
+        ? {
+            sourceLocationId: Number(createSourceLocationId),
+            destinationLocationId: Number(createDestinationLocationId),
+            scheduledDate,
+            lines
+          }
+        : {
+            pickingType: kind,
+            partnerId: createPartnerId ? Number(createPartnerId) : undefined,
+            scheduledDate,
+            lines
+          }
+
+      const res = await fetch(`${erpUrl}/acc/stock-pickings/${isInternal ? 'internal-transfers' : 'manual'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+
+      const json = await res.json().catch(() => null)
+
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      }
+
+      const newId = json?.data?.id as number | undefined
+
+      setCreateOpen(false)
+
+      if (newId != null) {
+        router.push(`${pathname}/${newId}`)
+      } else {
+        void loadData(pagination.page, searchText, { forceRefresh: true })
+      }
+    } catch (exception) {
+      setCreateError(
+        exception instanceof Error ? exception.message: t.manualPayslipCreateFailed
+      )
+    } finally {
+      setCreating(false)
+    }
+  }
+
   // VI: Debounce tìm kiếm/lọc 400ms; lần chạy đầu (mount) cũng tải dữ liệu qua effect này.
   //     Đổi từ khóa/bộ lọc đều quay về trang 1 rồi tải trang đó từ BE.
   // EN: 400ms search/filter debounce; the first run (mount) also loads through this effect.
@@ -341,21 +570,64 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         {/* VI: Nút Tải lại đặt đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (như các trang danh sách hệ thống):
             IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label;
-            hiện spinner 20px lúc đang tải. Phiếu kho không tạo tay từ trang này (sinh từ đơn đã xác nhận) nên không có nút Tạo mới.
+            hiện spinner 20px lúc đang tải. Nút dấu cộng ngay sau là nút tạo phiếu thủ công (hàng đi ngoài đơn / chuyển nội bộ).
             EN: The Reload button sits at the start of the toolbar, right BEFORE the search box (like the system list pages):
             a bordered divider IconButton, 32x32 box (size small, 20px icon) — full label in tooltip + aria-label; shows a 20px
-            spinner while loading. Pickings are not created by hand here (they are born from confirmed orders), so there is no Create button. */}
+            spinner while loading. The plus button right after it creates a picking by hand (orderless goods / internal transfers). */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại'>
+          <Tooltip title={t.reload}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+              </IconButton>
+            </span>
+          </Tooltip>
+          {/* VI: Nút giữ chỗ tất cả (chỉ Phiếu giao): gọi reserve-open cho mọi phiếu mở rồi tải lại trang hiện tại. */}
+          {/* EN: Reserve-for-all button (deliveries only): calls reserve-open for every open picking, then reloads. */}
+          {(kind === 'outgoing' || kind === 'internal') && (
+            <Tooltip title={t.checkReservedAllOpen}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => void handleReserveAll()}
+                  disabled={reservingAll || loading}
+                  aria-label={t.checkReservedAllDeliveryOpen}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {reservingAll ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-package' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+          {/* VI: Nút tạo phiếu THỦ CÔNG (cả ba trang): hàng đi ngoài đơn nhập/giao qua POST
+              /acc/stock-pickings/manual, chuyển nội bộ qua internal-transfers; mở hộp chọn
+              đối tác (tuỳ chọn với nhập/giao), kho nguồn/đích (chuyển nội bộ) và các dòng hàng.
+              EN: Manual-create button (all three pages): orderless receipts/deliveries via POST
+              /acc/stock-pickings/manual, internal transfers via internal-transfers; opens a dialog
+              picking the partner (optional for receipts/deliveries), source/destination (internal)
+              and the product lines. */}
+          <Tooltip
+            title={
+              kind === 'internal'
+                ? 'Tạo phiếu chuyển kho nội bộ'
+                : `Tạo ${config.pickingLabel} thủ công (không qua đơn)`
+            }
+          >
+            <span>
+              <IconButton
+                size='small'
+                onClick={openCreateDialog}
+                disabled={loading}
+                aria-label={kind === 'internal' ? 'Tạo phiếu chuyển kho nội bộ' : 'Tạo phiếu thủ công'}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
               </IconButton>
             </span>
           </Tooltip>
@@ -368,19 +640,26 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
           label={`Tìm theo số phiếu hoặc ${config.partnerLabel.toLowerCase()}`}
-          placeholder={kind === 'incoming' ? 'VD: WH/IN/00001…, công ty ABC…' : 'VD: WH/OUT/00001…, khách hàng XYZ…'}
+          placeholder={
+            kind === 'incoming'
+              ? 'VD: WH/IN/00001…, công ty ABC…'
+              : kind === 'outgoing'
+                ? 'VD: WH/OUT/00001…, khách hàng XYZ…'
+                : 'VD: WH/INT/00001…'
+          }
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControl size='small' sx={{ minWidth: 180 }}>
-          <InputLabel>Trạng thái</InputLabel>
-          <Select label='Trạng thái' value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            <MenuItem value=''>Tất cả</MenuItem>
-            <MenuItem value='draft'>Nháp</MenuItem>
-            <MenuItem value='waiting'>Chờ xử lý</MenuItem>
-            <MenuItem value='assigned'>Sẵn sàng</MenuItem>
-            <MenuItem value='done'>Hoàn thành</MenuItem>
-            <MenuItem value='cancel'>Đã hủy</MenuItem>
+          <InputLabel>{t.status}</InputLabel>
+          <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+            <MenuItem value=''>{t.all}</MenuItem>
+            <MenuItem value='draft'>{t.draft}</MenuItem>
+            <MenuItem value='waiting'>{t.pendingProcessing}</MenuItem>
+            <MenuItem value='confirmed'>{t.pendingReservation}</MenuItem>
+            <MenuItem value='assigned'>{t.readyStatus}</MenuItem>
+            <MenuItem value='done'>{t.completed}</MenuItem>
+            <MenuItem value='cancel'>{t.cancelled}</MenuItem>
           </Select>
         </FormControl>
         <TextField
@@ -406,6 +685,11 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
       {error && (
         <Alert severity='error' sx={{ mb: 3 }}>
           {error}
+        </Alert>
+      )}
+      {reserveMessage && (
+        <Alert severity='success' sx={{ mb: 3 }}>
+          {reserveMessage}
         </Alert>
       )}
 
@@ -468,21 +752,21 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('number') && <TableCell>Số phiếu</TableCell>}
+                  {isColumnVisible('number') && <TableCell>{t.documentNo}</TableCell>}
                   {isColumnVisible('partner') && <TableCell>{config.partnerLabel}</TableCell>}
-                  {isColumnVisible('scheduledDate') && <TableCell>Ngày dự kiến</TableCell>}
-                  {isColumnVisible('doneDate') && <TableCell>Ngày hoàn thành</TableCell>}
+                  {isColumnVisible('scheduledDate') && <TableCell>{t.scheduledDate}</TableCell>}
+                  {isColumnVisible('doneDate') && <TableCell>{t.completionDate}</TableCell>}
                   {isColumnVisible('origin') && <TableCell>{config.originLabel}</TableCell>}
-                  {isColumnVisible('state') && <TableCell align='center'>Trạng thái</TableCell>}
+                  {isColumnVisible('state') && <TableCell align='center'>{t.status}</TableCell>}
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'number', label: 'Số phiếu' },
+                      { key: 'number', label: t.documentNo },
                       { key: 'partner', label: config.partnerLabel },
-                      { key: 'scheduledDate', label: 'Ngày dự kiến' },
-                      { key: 'doneDate', label: 'Ngày hoàn thành' },
+                      { key: 'scheduledDate', label: t.scheduledDate },
+                      { key: 'doneDate', label: t.completionDate },
                       { key: 'origin', label: config.originLabel },
-                      { key: 'state', label: 'Trạng thái' }
+                      { key: 'state', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -504,7 +788,9 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                   const originName =
                     kind === 'incoming'
                       ? (picking.purchaseOrderName ?? picking.origin)
-                      : (picking.saleOrderName ?? picking.origin)
+                      : kind === 'outgoing'
+                        ? (picking.saleOrderName ?? picking.origin)
+                        : (picking.origin ?? null)
 
                   return (
                     <TableRow key={picking.id} hover onClick={() => openDetail(picking.id)} sx={{ cursor: 'pointer' }}>
@@ -512,7 +798,13 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                       {isColumnVisible('number') && (
                         <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{picking.name ?? '—'}</TableCell>
                       )}
-                      {isColumnVisible('partner') && <TableCell>{picking.partnerName ?? '—'}</TableCell>}
+                      {isColumnVisible('partner') && (
+                        <TableCell>
+                          {kind === 'internal'
+                            ? `${picking.sourceLocationName ?? '—'} → ${picking.destinationLocationName ?? '—'}`
+                            : (picking.partnerName ?? '—')}
+                        </TableCell>
+                      )}
                       {isColumnVisible('scheduledDate') && (
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
                       )}
@@ -562,7 +854,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                 {pickings.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : `Không có ${config.pickingLabel} nào khớp điều kiện lọc.`}
+                      {error ? t.erpDataLoadFailed : `Không có ${config.pickingLabel} nào khớp điều kiện lọc.`}
                     </TableCell>
                   </TableRow>
                 )}
@@ -583,6 +875,160 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
           )}
         </>
       )}
+
+      {/* VI: Hộp thoại tạo phiếu thủ công: đối tác tuỳ chọn (nhập/giao), kho nguồn/đích (chuyển
+          nội bộ) và các dòng hàng hoá; phiếu tạo xong ở trạng thái Nháp, xác nhận ở trang chi tiết.
+          EN: The manual-create dialog: optional partner (receipts/deliveries), source/destination
+          (internal) and the product lines; the created picking starts as Draft, validated on its
+          detail page. */}
+      <Dialog open={createOpen} onClose={() => !creating && setCreateOpen(false)} fullWidth maxWidth='sm'>
+        <DialogTitle>
+          {kind === 'internal' ? 'Tạo phiếu chuyển kho nội bộ' : `Tạo ${config.pickingLabel} thủ công`}
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+            {kind === 'internal' ? (
+              <>
+                <FormControl size='small' fullWidth>
+                  <InputLabel>{t.sourceWarehouse}</InputLabel>
+                  <Select
+                    label={t.sourceWarehouse}
+                    value={createSourceLocationId}
+                    onChange={event => setCreateSourceLocationId(event.target.value)}
+                  >
+                    {locationOptions.map(location => (
+                      <MenuItem key={location.id} value={String(location.id)}>
+                        {createOptionLabel(location)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size='small' fullWidth>
+                  <InputLabel>{t.destinationWarehouse}</InputLabel>
+                  <Select
+                    label={t.destinationWarehouse}
+                    value={createDestinationLocationId}
+                    onChange={event => setCreateDestinationLocationId(event.target.value)}
+                  >
+                    {locationOptions.map(location => (
+                      <MenuItem key={location.id} value={String(location.id)}>
+                        {createOptionLabel(location)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {createCatalogsLoaded && locationOptions.length < 2 && (
+                  <Alert severity='warning'>
+                    Hệ thống hiện chỉ có {locationOptions.length} kho nội bộ — chuyển nội bộ cần ít nhất hai kho nội bộ
+                    khác nhau (tạo thêm kho ở mục cấu hình trước).
+                  </Alert>
+                )}
+              </>
+            ) : (
+              <FormControl size='small' fullWidth>
+                <InputLabel>{config.partnerLabel} (tuỳ chọn)</InputLabel>
+                <Select
+                  label={`${config.partnerLabel} (tuỳ chọn)`}
+                  value={createPartnerId}
+                  onChange={event => setCreatePartnerId(event.target.value)}
+                >
+                  <MenuItem value=''>
+                    <em>{t.notSelectedWord}</em>
+                  </MenuItem>
+                  {partnerOptions.map(partner => (
+                    <MenuItem key={partner.id} value={String(partner.id)}>
+                      {createOptionLabel(partner)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+            <TextField
+              size='small'
+              type='date'
+              label={t.scheduledDate}
+              value={createScheduledDate}
+              onChange={event => setCreateScheduledDate(event.target.value)}
+              InputLabelProps={{ shrink: true }}
+            />
+            {createLines.map((line, lineIndex) => (
+              <Box key={lineIndex} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+                <FormControl size='small' sx={{ flexGrow: 1, minWidth: 180 }}>
+                  <InputLabel>{t.product}</InputLabel>
+                  <Select
+                    label={t.product}
+                    value={line.productId}
+                    onChange={event =>
+                      setCreateLines(prev =>
+                        prev.map((item, index) => (index === lineIndex ? { ...item, productId: event.target.value } : item))
+                      )
+                    }
+                  >
+                    {productOptions.map(product => (
+                      <MenuItem key={product.id} value={String(product.id)}>
+                        {createOptionLabel(product)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <TextField
+                  size='small'
+                  label={t.quantity}
+                  value={line.quantity}
+                  onChange={event =>
+                    setCreateLines(prev =>
+                      prev.map((item, index) => (index === lineIndex ? { ...item, quantity: event.target.value } : item))
+                    )
+                  }
+                  sx={{ width: 110 }}
+                />
+                <TextField
+                  size='small'
+                  label={t.narration}
+                  value={line.description}
+                  onChange={event =>
+                    setCreateLines(prev =>
+                      prev.map((item, index) =>
+                        index === lineIndex ? { ...item, description: event.target.value } : item
+                      )
+                    )
+                  }
+                  sx={{ flexGrow: 1, minWidth: 120 }}
+                />
+                <Tooltip title={t.deleteLine}>
+                  <span>
+                    <IconButton
+                      size='small'
+                      disabled={createLines.length <= 1 || creating}
+                      aria-label={t.deleteLine}
+                      onClick={() => setCreateLines(prev => prev.filter((_, index) => index !== lineIndex))}
+                      sx={{ mt: 0.5 }}
+                    >
+                      <i className='tabler-trash' />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              </Box>
+            ))}
+            <Box>
+              <Button
+                size='small'
+                variant='outlined'
+                startIcon={<i className='tabler-plus' />}
+                disabled={creating}
+                onClick={() => setCreateLines(prev => [...prev, { productId: '', quantity: '', description: '' }])}
+              >{t.addLine}</Button>
+            </Box>
+            {createError && <Alert severity='error'>{createError}</Alert>}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCreateOpen(false)} disabled={creating}>{t.cancel}</Button>
+          <Button onClick={() => void handleCreatePicking()} disabled={creating} variant='contained'>
+            {creating ? 'Đang tạo…' : 'Tạo phiếu'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Card>
   )
 }

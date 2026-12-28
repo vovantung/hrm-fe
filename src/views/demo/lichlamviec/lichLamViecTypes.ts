@@ -7,6 +7,8 @@
 //     Attendance lines come in two real shapes: timed (hour_from/hour_to) and duration-based full-day
 //     (duration_based, hours stored as 0, only duration_hours) — this page preserves both shapes on save.
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type WorkingScheduleRecordType = {
   id: number
   name?: string | null
@@ -72,27 +74,93 @@ export type AttendanceDraftLineType = {
   recurrencyUntil?: string | null
 }
 
-export const CALENDAR_TYPE_OPTIONS = [
-  { value: 'fixed', label: 'Cố định (lặp theo tuần)' },
-  { value: 'variable', label: 'Theo ngày cụ thể' },
-  { value: 'undefined', label: 'Chưa xác định' }
-]
+export const CALENDAR_TYPE_OPTIONS = (locale: UiLocale) =>
+  ({
+    vi: [
+      { value: 'fixed', label: 'Cố định (lặp theo tuần)' },
+      { value: 'variable', label: 'Theo ngày cụ thể' },
+      { value: 'undefined', label: 'Chưa xác định' }
+    ],
+    en: [
+      { value: 'fixed', label: 'Fixed (repeats weekly)' },
+      { value: 'variable', label: 'Specific dates' },
+      { value: 'undefined', label: 'Undefined' }
+    ],
+    fr: [
+      { value: 'fixed', label: 'Fixe (répété chaque semaine)' },
+      { value: 'variable', label: 'Dates spécifiques' },
+      { value: 'undefined', label: 'Indéfini' }
+    ],
+    ar: [
+      { value: 'fixed', label: 'ثابت (يتكرر أسبوعياً)' },
+      { value: 'variable', label: 'تواريخ محددة' },
+      { value: 'undefined', label: 'غير محدد' }
+    ]
+  }[locale])
 
-export const WEEKDAY_OPTIONS = [
-  { value: '0', label: 'Thứ Hai' },
-  { value: '1', label: 'Thứ Ba' },
-  { value: '2', label: 'Thứ Tư' },
-  { value: '3', label: 'Thứ năm' },
-  { value: '4', label: 'Thứ Sáu' },
-  { value: '5', label: 'Thứ Bảy' },
-  { value: '6', label: 'Chủ Nhật' }
-]
+export const WEEKDAY_OPTIONS = (locale: UiLocale) =>
+  ({
+    vi: [
+      { value: '0', label: 'Thứ Hai' },
+      { value: '1', label: 'Thứ Ba' },
+      { value: '2', label: 'Thứ Tư' },
+      { value: '3', label: 'Thứ Năm' },
+      { value: '4', label: 'Thứ Sáu' },
+      { value: '5', label: 'Thứ Bảy' },
+      { value: '6', label: 'Chủ Nhật' }
+    ],
+    en: [
+      { value: '0', label: 'Monday' },
+      { value: '1', label: 'Tuesday' },
+      { value: '2', label: 'Wednesday' },
+      { value: '3', label: 'Thursday' },
+      { value: '4', label: 'Friday' },
+      { value: '5', label: 'Saturday' },
+      { value: '6', label: 'Sunday' }
+    ],
+    fr: [
+      { value: '0', label: 'Lundi' },
+      { value: '1', label: 'Mardi' },
+      { value: '2', label: 'Mercredi' },
+      { value: '3', label: 'Jeudi' },
+      { value: '4', label: 'Vendredi' },
+      { value: '5', label: 'Samedi' },
+      { value: '6', label: 'Dimanche' }
+    ],
+    ar: [
+      { value: '0', label: 'الاثنين' },
+      { value: '1', label: 'الثلاثاء' },
+      { value: '2', label: 'الأربعاء' },
+      { value: '3', label: 'الخميس' },
+      { value: '4', label: 'الجمعة' },
+      { value: '5', label: 'السبت' },
+      { value: '6', label: 'الأحد' }
+    ]
+  }[locale])
 
-export const DAY_PERIOD_OPTIONS = [
-  { value: 'full_day', label: 'Cả ngày' },
-  { value: 'morning', label: 'Buổi sáng' },
-  { value: 'afternoon', label: 'Buổi chiều' }
-]
+export const DAY_PERIOD_OPTIONS = (locale: UiLocale) =>
+  ({
+    vi: [
+      { value: 'full_day', label: 'Cả ngày' },
+      { value: 'morning', label: 'Buổi sáng' },
+      { value: 'afternoon', label: 'Buổi chiều' }
+    ],
+    en: [
+      { value: 'full_day', label: 'Full day' },
+      { value: 'morning', label: 'Morning' },
+      { value: 'afternoon', label: 'Afternoon' }
+    ],
+    fr: [
+      { value: 'full_day', label: 'Journée entière' },
+      { value: 'morning', label: 'Matin' },
+      { value: 'afternoon', label: 'Après-midi' }
+    ],
+    ar: [
+      { value: 'full_day', label: 'يوم كامل' },
+      { value: 'morning', label: 'الصباح' },
+      { value: 'afternoon', label: 'بعد الظهر' }
+    ]
+  }[locale])
 
 // VI: Đổi giờ thập phân của Odoo (8.5 = 08:30, widget float_time) sang chuỗi HH:MM cho ô nhập time.
 // EN: Convert Odoo decimal hours (8.5 = 08:30, the float_time widget) to an HH:MM string for time inputs.
@@ -159,20 +227,20 @@ export function summarizeAttendanceLines(
   }
 }
 
-export function calendarTypeLabel(calendarType?: string | null): string {
+export function calendarTypeLabel(locale: UiLocale, calendarType?: string | null): string {
   if (!calendarType) return '—'
 
-  return CALENDAR_TYPE_OPTIONS.find(option => option.value === calendarType)?.label ?? calendarType
+  return CALENDAR_TYPE_OPTIONS(locale).find(option => option.value === calendarType)?.label ?? calendarType
 }
 
-export function dayPeriodLabel(dayPeriod?: string | null): string {
+export function dayPeriodLabel(locale: UiLocale, dayPeriod?: string | null): string {
   if (!dayPeriod) return '—'
 
-  return DAY_PERIOD_OPTIONS.find(option => option.value === dayPeriod)?.label ?? dayPeriod
+  return DAY_PERIOD_OPTIONS(locale).find(option => option.value === dayPeriod)?.label ?? dayPeriod
 }
 
-export function weekdayLabel(dayOfWeek?: number | string | null): string {
+export function weekdayLabel(locale: UiLocale, dayOfWeek?: number | string | null): string {
   if (dayOfWeek == null || dayOfWeek === '') return '—'
 
-  return WEEKDAY_OPTIONS.find(option => option.value === String(dayOfWeek))?.label ?? String(dayOfWeek)
+  return WEEKDAY_OPTIONS(locale).find(option => option.value === String(dayOfWeek))?.label ?? String(dayOfWeek)
 }

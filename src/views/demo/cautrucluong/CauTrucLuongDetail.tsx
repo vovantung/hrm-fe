@@ -38,6 +38,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -66,6 +67,34 @@ type RuleDraftType = {
   structureIds: number[]
 }
 
+// VI: Định dạng bảng trên tab Quy tắc lương sao chép từ trang Quy tắc lương (QuyTacLuongList — cùng chuẩn
+//     trang Bút toán): một chuẩn font duy nhất (system-sans, 0.85rem) cho ô bảng và các bề mặt gắn với bảng
+//     (Tooltip, popover chọn cột).
+// EN: Salary Rules tab table format copied from the Salary Rules page (QuyTacLuongList — the same journal-page
+//     standard): a single font standard (system-sans, 0.85rem) for table cells and table-attached surfaces
+//     (Tooltip, column-picker popover).
+const LIST_TEXT_FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
+
+const LIST_TEXT_FONT_SIZE = '0.85rem'
+const listTextSx = { fontFamily: LIST_TEXT_FONT_FAMILY, fontSize: LIST_TEXT_FONT_SIZE }
+const listTooltipSlotProps = { tooltip: { sx: listTextSx } }
+
+// VI: Nút xoá/gỡ trong dòng cao đúng 21px như trang Quy tắc lương (IconButton small mặc định 30px đội độ cao
+//     dòng lên 43px): display:flex + width fit-content để nút là khối block cao đúng 21px căn giữa ô.
+// EN: The in-row remove button is exactly 21px tall like the Salary Rules page (a default size-small
+//     IconButton is 30px and pushes rows to 43px): display:flex + fit-content width makes it a true
+//     21px-tall block centered in the cell.
+const rowDeleteButtonSx = {
+  display: 'flex',
+  width: 'fit-content',
+  mx: 'auto',
+  height: 21,
+  paddingTop: 0,
+  paddingBottom: 0,
+  lineHeight: 1
+}
+
 // VI: Trang chi tiết cấu trúc lương (`hr.payroll.structure`) và tạo mới — cùng một form theo sườn trang chi
 //     tiết nhân viên (header cố định quay lại + Lưu, notebook tab cuộn trong Card cao cố định). Không có
 //     structureId = tạo mới; có = sửa. Tab Quy tắc lương mirror trang Quy tắc lương trên form Odoo (action
@@ -85,6 +114,7 @@ type RuleDraftType = {
 //     workEntryTypeIds/inputTypeIds are legacy keys echoed from relations but ignored by the BE (Odoo 20 has
 //     no such fields and txu3 has no relation tables — verified live to cause SQL 500 if written).
 const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -126,10 +156,11 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
   const [ruleDrafts, setRuleDrafts] = useState<RuleDraftType[]>([])
   const [touchedRuleIds, setTouchedRuleIds] = useState<Set<number>>(new Set())
 
-  // VI: Cột hiển thị của bảng quy tắc lương thuần chữ (Tên quy tắc luôn hiện). Ẩn cột chỉ ẩn hiển thị — form của
-  //     dòng trong state và click dòng mở hộp thoại sửa giữ nguyên, giá trị vẫn nguyên khi lưu cấu trúc.
-  // EN: Visible columns of the plain-text salary-rules table (Rule name always shown). Hiding a column only hides
-  //     it — each row's form in state and the row-click edit dialog stay intact, values kept whole on save.
+  // VI: Cột hiển thị của bảng quy tắc lương thuần chữ (STT luôn hiện, như trang Quy tắc lương). Ẩn cột chỉ ẩn hiển
+  //     thị — form của dòng trong state và click dòng mở hộp thoại sửa giữ nguyên, giá trị vẫn nguyên khi lưu cấu trúc.
+  // EN: Visible columns of the plain-text salary-rules table (the index column is always shown, like the Salary
+  //     Rules page). Hiding a column only hides it — each row's form in state and the row-click edit dialog stay
+  //     intact, values kept whole on save.
   const { isColumnVisible: isRuleColumnVisible, toggleColumnVisible: toggleRuleColumnVisible } = useColumnVisibility()
 
   // VI: Danh mục cho bảng chữ trên tab Quy tắc lương và cho hộp thoại sửa quy tắc (tên đối tác/tài khoản/
@@ -617,7 +648,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         void loadData()
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu cấu trúc lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveStructureFailed)
     } finally {
       setSaving(false)
     }
@@ -627,7 +658,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới cấu trúc lương' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createPayrollStructure : 'Lưu thay đổi'
   const attachLocked = !relationsLoaded && !isCreate
   const availableForPicker = allRules.filter(rule => !ruleDrafts.some(draft => draft.existingId === rule.id))
 
@@ -683,7 +714,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Tên cấu trúc'
+          label={t.structureNameLabel}
           placeholder='VD: Lương thông thường'
           value={name}
           onChange={event => setName(event.target.value)}
@@ -695,7 +726,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Mã cấu trúc'
+          label={t.payrollStructureCode}
           value={code}
           onChange={event => setCode(event.target.value)}
           disabled={saving}
@@ -709,7 +740,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         <TextField
           fullWidth
           size='small'
-          label='Tên phiếu lương'
+          label={t.payslipNameLabel}
           value={payslipName}
           onChange={event => setPayslipName(event.target.value)}
           disabled={saving}
@@ -720,7 +751,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           fullWidth
           size='small'
           type='number'
-          label='Trình tự (sequence)'
+          label={t.sequence}
           value={sequence}
           onChange={event => setSequence(event.target.value)}
           disabled={saving}
@@ -732,10 +763,10 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
       </Grid>
       <Grid item xs={12} sm={6} md={4}>
         <FormControl fullWidth size='small'>
-          <InputLabel>Loại nhân viên áp dụng</InputLabel>
+          <InputLabel>{t.applicableEmployeeTypes}</InputLabel>
           <Select
             multiple
-            label='Loại nhân viên áp dụng'
+            label={t.applicableEmployeeTypes}
             value={employeeTypeIds}
             onChange={event => setEmployeeTypeIds(event.target.value as number[])}
             disabled={saving || attachLocked}
@@ -797,7 +828,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           control={
             <Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />
           }
-          label='Đang sử dụng'
+          label={t.active}
         />
       </Grid>
       <Grid item xs={12}>
@@ -825,15 +856,15 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         <>
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 3, flexWrap: 'wrap' }}>
             <FormControl size='small' sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}>
-              <InputLabel>Quy tắc lương có sẵn</InputLabel>
+              <InputLabel>{t.existingSalaryRule}</InputLabel>
               <Select
-                label='Quy tắc lương có sẵn'
+                label={t.existingSalaryRule}
                 value={pickerRuleId}
                 onChange={event => setPickerRuleId(event.target.value)}
                 disabled={saving || attachLocked}
               >
                 <MenuItem value=''>
-                  <em>(Chọn quy tắc để gắn)</em>
+                  <em>{t.selectRuleToAttach}</em>
                 </MenuItem>
                 {availableForPicker.map(rule => (
                   <MenuItem key={rule.id} value={String(rule.id)}>
@@ -849,18 +880,14 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
               onClick={attachExistingRule}
               disabled={saving || attachLocked || !pickerRuleId}
               startIcon={<i className='tabler-plus' />}
-            >
-              Gắn vào cấu trúc
-            </Button>
+            >{t.attachToStructure}</Button>
             <Button
               variant='outlined'
               size='small'
               onClick={openNewRuleDialog}
               disabled={saving || attachLocked}
               startIcon={<i className='tabler-plus' />}
-            >
-              Thêm quy tắc mới
-            </Button>
+            >{t.addNewRule}</Button>
           </Box>
           {attachLocked && (
             <Alert severity='warning' sx={{ mb: 3 }}>
@@ -870,60 +897,74 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           )}
         </>
       )}
-      <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: '2px' }}>
+      <TableContainer>
         <Table
           size='small'
-          stickyHeader
           sx={theme => ({
-            // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
-            //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
-            // EN: Column/row format like the journal tables: solid divider top rule, alpha-0.08 dotted vertical
-            //     separators between columns (lighter than the row lines); no dot at the boundary before the
-            //     trailing "Choose displayed columns" button column.
+            // VI: Định dạng cột/dòng như trang Quy tắc lương (QuyTacLuongList) / bảng Bút toán: gạch trên cùng solid
+            //     divider, nét chấm dọc alpha 0.08 giữa các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước
+            //     cột nút "Chọn cột hiển thị" ở cuối bảng.
+            // EN: Column/row format like the Salary Rules page (QuyTacLuongList) / journal tables: solid divider top
+            //     rule, alpha-0.08 dotted vertical separators between columns (lighter than the row lines); no dot at
+            //     the boundary before the trailing "Choose displayed columns" button column.
             borderCollapse: 'separate',
             borderSpacing: 0,
             borderTop: `1px solid ${theme.palette.divider}`,
             '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
               borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+            },
+
+            // VI: Ô bảng dùng định dạng của trang Quy tắc lương (QuyTacLuongList): chuẩn font duy nhất system-sans
+            //     0.85rem (LIST_TEXT_*) và màu chữ đậm nhất (đen theme sáng, trắng theme tối).
+            // EN: Table cells use the Salary Rules page format (QuyTacLuongList): the single system-sans 0.85rem
+            //     standard (LIST_TEXT_*) and strongest text color (black in light theme, white in dark).
+            '& .MuiTableCell-root': {
+              fontSize: LIST_TEXT_FONT_SIZE,
+              fontFamily: LIST_TEXT_FONT_FAMILY,
+              color: theme.palette.mode === 'light' ? '#000000' : '#ffffff'
             }
           })}
         >
           <TableHead>
             <TableRow>
-              <TableCell>Tên quy tắc</TableCell>
-              {isRuleColumnVisible('code') && <TableCell>Mã</TableCell>}
-              {isRuleColumnVisible('category') && <TableCell>Nhóm lương</TableCell>}
-              {isRuleColumnVisible('sequence') && <TableCell>Trình tự</TableCell>}
-              {isRuleColumnVisible('partner') && <TableCell>Đối tác</TableCell>}
-              {isRuleColumnVisible('accountDebit') && <TableCell>Tài khoản Nợ</TableCell>}
-              {isRuleColumnVisible('accountCredit') && <TableCell>Tài khoản Có</TableCell>}
-              {isRuleColumnVisible('debitTag') && <TableCell>Tag Nợ</TableCell>}
-              {isRuleColumnVisible('creditTag') && <TableCell>Tag Có</TableCell>}
-              <TableCell align='center'>Thao tác</TableCell>
-              {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề, sau cột Thao tác (Tên quy tắc khóa — luôn tick
-                  trong popover). EN: Column-picker button in the last header cell, after the Actions column
-                  (Rule name locked — always ticked in the popover). */}
+              <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
+              {isRuleColumnVisible('name') && <TableCell>{t.salaryRuleName}</TableCell>}
+              {isRuleColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+              {isRuleColumnVisible('category') && <TableCell>{t.salaryCategory}</TableCell>}
+              {isRuleColumnVisible('sequence') && <TableCell>{t.sequence}</TableCell>}
+              {isRuleColumnVisible('partner') && <TableCell>{t.partner}</TableCell>}
+              {isRuleColumnVisible('accountDebit') && <TableCell>{t.debitAccount}</TableCell>}
+              {isRuleColumnVisible('accountCredit') && <TableCell>{t.creditAccount}</TableCell>}
+              {isRuleColumnVisible('debitTag') && <TableCell>{t.debitTag}</TableCell>}
+              {isRuleColumnVisible('creditTag') && <TableCell>{t.creditTag}</TableCell>}
+              <TableCell align='center'>{t.actions}</TableCell>
+              {/* VI: Nút chọn cột hiển thị ở ô cuối hàng tiêu đề, sau cột Thao tác (STT khóa — luôn tick trong
+                  popover), cùng định dạng trang Quy tắc lương. EN: Column-picker button in the last header cell,
+                  after the Actions column (index locked — always ticked in the popover), same format as the
+                  Salary Rules page. */}
               <ColumnVisibilityPickerCell
-                lockedOptions={[{ key: 'ruleName', label: 'Tên quy tắc' }]}
+                lockedOptions={[{ key: 'stt', label: 'STT' }]}
                 options={[
-                  { key: 'code', label: 'Mã' },
-                  { key: 'category', label: 'Nhóm lương' },
-                  { key: 'sequence', label: 'Trình tự' },
-                  { key: 'partner', label: 'Đối tác' },
-                  { key: 'accountDebit', label: 'Tài khoản Nợ' },
-                  { key: 'accountCredit', label: 'Tài khoản Có' },
-                  { key: 'debitTag', label: 'Tag Nợ' },
-                  { key: 'creditTag', label: 'Tag Có' }
+                  { key: 'name', label: t.salaryRuleName },
+                  { key: 'code', label: t.code },
+                  { key: 'category', label: t.salaryCategory },
+                  { key: 'sequence', label: t.sequence },
+                  { key: 'partner', label: t.partner },
+                  { key: 'accountDebit', label: t.debitAccount },
+                  { key: 'accountCredit', label: t.creditAccount },
+                  { key: 'debitTag', label: t.debitTag },
+                  { key: 'creditTag', label: t.creditTag }
                 ]}
                 isColumnVisible={isRuleColumnVisible}
                 onToggleColumnVisible={toggleRuleColumnVisible}
+                popoverTextSx={listTextSx}
               />
             </TableRow>
           </TableHead>
           <TableBody>
             {/* VI: Bảng thuần chữ (không ô nhập) — bấm một dòng mở hộp thoại sửa quy tắc; sửa qua hộp thoại rồi áp dụng vào dòng.
                 EN: Plain-text table (no inputs) — clicking a row opens the rule edit dialog; edits apply into the row. */}
-            {ruleDrafts.map(draft => (
+            {ruleDrafts.map((draft, draftIndex) => (
               <TableRow
                 key={draft.key}
                 hover
@@ -932,7 +973,12 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                 }}
                 sx={{ cursor: !isCreate && !attachLocked ? 'pointer' : 'default' }}
               >
-                <TableCell sx={{ fontWeight: 500 }}>{draft.form.name || '—'}</TableCell>
+                {/* VI: Cột STT đầu bảng như trang Quy tắc lương: số thứ tự trong bảng (không phải id thật của quy tắc).
+                    EN: The leading index column like the Salary Rules page: the row number in the table (not the rule's real id). */}
+                <TableCell align='center' sx={{ width: 52 }}>{draftIndex + 1}</TableCell>
+                {isRuleColumnVisible('name') && (
+                  <TableCell sx={{ fontWeight: 500 }}>{draft.form.name || '—'}</TableCell>
+                )}
                 {isRuleColumnVisible('code') && <TableCell>{draft.form.code || '—'}</TableCell>}
                 {isRuleColumnVisible('category') && (
                   <TableCell>{namesByIds(categories, draft.form.categoryIds)}</TableCell>
@@ -954,20 +1000,22 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                   <TableCell>{namesByIds(tags, draft.form.creditTagIds)}</TableCell>
                 )}
                 <TableCell align='center' onClick={event => event.stopPropagation()}>
-                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
-                    <Tooltip title={draft.existingId != null ? 'Gỡ khỏi cấu trúc này' : 'Xoá dòng quy tắc mới'}>
-                      <IconButton
-                        color='error'
-                        size='small'
-                        onClick={() => removeDraft(draft.key)}
-                        disabled={saving || isCreate || attachLocked}
-                        aria-label='Gỡ quy tắc khỏi cấu trúc'
-                      >
-                        <i className='tabler-trash' />
-                      </IconButton>
-                    </Tooltip>
-                    </Box>
-                  </TableCell>
+                  <Tooltip
+                    title={draft.existingId != null ? 'Gỡ khỏi cấu trúc này' : 'Xoá dòng quy tắc mới'}
+                    slotProps={listTooltipSlotProps}
+                  >
+                    <IconButton
+                      color='error'
+                      size='small'
+                      sx={rowDeleteButtonSx}
+                      onClick={() => removeDraft(draft.key)}
+                      disabled={saving || isCreate || attachLocked}
+                      aria-label='Gỡ quy tắc khỏi cấu trúc'
+                    >
+                      <i className='tabler-trash' />
+                    </IconButton>
+                  </Tooltip>
+                </TableCell>
                   {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                   <TableCell />
                 </TableRow>
@@ -977,6 +1025,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                 <TableCell
                   colSpan={
                     1 +
+                    (isRuleColumnVisible('name') ? 1 : 0) +
                     (isRuleColumnVisible('code') ? 1 : 0) +
                     (isRuleColumnVisible('category') ? 1 : 0) +
                     (isRuleColumnVisible('sequence') ? 1 : 0) +
@@ -989,7 +1038,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                     1
                   }
                   align='center'
-                  sx={{ py: 4, color: 'text.secondary' }}
+                  sx={{ py: 6, color: 'text.secondary' }}
                 >
                   {isCreate
                     ? 'Lưu cấu trúc trước rồi mới gắn quy tắc lương được.'
@@ -1009,8 +1058,8 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
   )
 
   const tabs = [
-    { value: 'general', label: 'Thông tin chung', icon: 'tabler-info-circle', content: generalTabContent },
-    { value: 'rules', label: 'Quy tắc lương', icon: 'tabler-list-check', content: rulesTabContent }
+    { value: 'general', label: t.generalInfo, icon: 'tabler-info-circle', content: generalTabContent },
+    { value: 'rules', label: t.salaryRule, icon: 'tabler-list-check', content: rulesTabContent }
   ]
 
   if (loading) {
@@ -1059,18 +1108,18 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới cấu trúc lương' : `Chi tiết cấu trúc lương${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createPayrollStructure : `Chi tiết cấu trúc lương${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -1116,8 +1165,8 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         </Alert>
       )}
 
-      <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           <OdooTabs tabGap='2px' strongTabColors roundedTabCorners tabHeight={38} defaultValue='general' tabs={tabs} />
         </Box>
       </Box>

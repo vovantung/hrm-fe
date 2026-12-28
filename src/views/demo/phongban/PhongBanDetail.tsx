@@ -32,6 +32,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
 
 // Util Imports (local)
 import { DEPARTMENT_COLOR_OPTIONS } from './phongBanTypes'
@@ -50,6 +51,8 @@ import type { DepartmentRecordType, EmployeeCountRowType, OptionRowType } from '
 //     members, child departments and plan count (the Odoo form's stat buttons). No departmentId =
 //     create; with it = edit.
 const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -240,7 +243,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
         setRecord({ ...(record as DepartmentRecordType), name: name.trim() })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu phòng ban thất bại')
+      setError(exception instanceof Error ? exception.message: t.saveDepartmentFailed)
     } finally {
       setSaving(false)
     }
@@ -250,7 +253,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? 'Tạo mới phòng ban' : 'Lưu thay đổi'
+  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createDepartment : 'Lưu thay đổi'
 
   const renderOptionSelect = (
     label: string,
@@ -325,18 +328,18 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
-          <Tooltip title='Quay lại danh sách'>
+          <Tooltip title={t.backToList}>
             <IconButton
               size='small'
               onClick={goBackToList}
-              aria-label='Quay lại danh sách'
+              aria-label={t.backToList}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? 'Tạo mới phòng ban' : `Chi tiết phòng ban${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createDepartment : `Chi tiết phòng ban${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
@@ -381,7 +384,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Tên phòng ban'
+              label={t.departmentName}
               value={name}
               onChange={event => setName(event.target.value)}
               disabled={saving}
@@ -401,9 +404,9 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
           )}
           <Grid item xs={12} sm={6} md={4}>
             <FormControl fullWidth size='small'>
-              <InputLabel>Màu sắc</InputLabel>
-              <Select label='Màu sắc' value={color} onChange={event => setColor(event.target.value)} disabled={saving}>
-                {DEPARTMENT_COLOR_OPTIONS.map(option => (
+              <InputLabel>{t.color}</InputLabel>
+              <Select label={t.color} value={color} onChange={event => setColor(event.target.value)} disabled={saving}>
+                {DEPARTMENT_COLOR_OPTIONS(locale).map(option => (
                   <MenuItem key={option.value} value={option.value}>
                     {option.label}
                   </MenuItem>
@@ -414,14 +417,14 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
           <Grid item xs={12} sm={6} md={4}>
             <FormControlLabel
               control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
-              label='Đang sử dụng'
+              label={t.active}
             />
           </Grid>
 
           {!isCreate && (
             <>
               <Grid item xs={12} sm={6} md={8}>
-                <TextField fullWidth size='small' label='Tên đầy đủ' value={displayCompleteName} disabled />
+                <TextField fullWidth size='small' label={t.fullName} value={displayCompleteName} disabled />
               </Grid>
               <Grid item xs={12} sm={6} md={4}>
                 <TextField

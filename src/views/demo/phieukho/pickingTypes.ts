@@ -15,6 +15,18 @@ export type PickingMoveType = {
   description?: string | null
   demandQty?: number | string | null
   doneQty?: number | string | null
+
+  // VI: Số lượng dòng đang giữ chỗ ở kho nguồn (chỉ phiếu giao/chuyển nội bộ; null ở BE cũ và
+  //     phiếu nhập luôn 0) — ô Đã thực hiện mặc định theo số này ở phiếu giao.
+  // EN: Quantity this move currently reserves at the source location (deliveries/internal only;
+  //     null from older BEs and always 0 on receipts) — the Done input defaults to it on deliveries.
+  reservedQty?: number | string | null
+
+  // VI: Phân bổ phần đã giữ chỗ theo từng lot/serial (chỉ sản phẩm có theo dõi ở phiếu giao/chuyển
+  //     nội bộ; rỗng/null ở dòng không theo dõi, phiếu nhập và BE cũ) — FE điền sẵn ô lot/serial.
+  // EN: The reserved part split per lot/serial (tracked products on deliveries/internal transfers
+  //     only; empty/null on untracked moves, receipts and older BEs) — pre-fills the lot/serial input.
+  reservedLots?: { lotId?: number | string | null; lotName?: string | null; quantity?: number | string | null }[] | null
   uomName?: string | null
   state?: string | null
   tracking?: string | null
@@ -51,11 +63,14 @@ export type PickingDetailType = {
   moves?: PickingMoveType[] | null
 }
 
-// VI: Cấu hình theo loại phiếu: trang nhập (incoming, đơn gốc là đơn mua) và trang giao
-//     (outgoing, đơn gốc là đơn bán) dùng chung một sườn danh sách/chi tiết.
-// EN: Per-picking-type config: the receipts page (incoming, origin is a purchase order) and
-//     the deliveries page (outgoing, origin is a sale order) share one list/detail skeleton.
-export type PickingKind = 'incoming' | 'outgoing'
+// VI: Cấu hình theo loại phiếu: trang nhập (incoming, đơn gốc là đơn mua), trang giao
+//     (outgoing, đơn gốc là đơn bán) và trang chuyển kho nội bộ (internal, không đơn gốc —
+//     luồng kho hiện bằng kho nguồn → kho đích) dùng chung một sườn danh sách/chi tiết.
+// EN: Per-picking-type config: the receipts page (incoming, origin is a purchase order), the
+//     deliveries page (outgoing, origin is a sale order) and the internal transfers page
+//     (internal, no origin order — the stock flow shows as source → destination) share one
+//     list/detail skeleton.
+export type PickingKind = 'incoming' | 'outgoing' | 'internal'
 
 export const pickingKindConfig: Record<
   PickingKind,
@@ -83,19 +98,29 @@ export const pickingKindConfig: Record<
     originSlug: 'baogia',
     originLabel: 'Đơn bán',
     pickingLabel: 'phiếu giao hàng'
+  },
+  internal: {
+    slug: 'internal-transfers',
+    listTitle: 'Chuyển kho nội bộ',
+    partnerLabel: 'Luồng kho',
+    originSlug: 'internal-transfers',
+    originLabel: 'Nguồn gốc',
+    pickingLabel: 'phiếu chuyển kho nội bộ'
   }
 }
 
 // VI: Slug trang chi tiết theo loại phiếu (phiếu trả của phiếu nhập là phiếu giao và ngược lại);
-//     chuyển kho nội bộ (internal) chưa có trang riêng nên trả null (chỉ hiển thị thông tin).
+//     chuyển kho nội bộ có trang riêng /demo/internal-transfers từ 2026-12-26.
 // EN: Detail-page slug per picking type (a receipt's return is a delivery and vice versa);
-//     internal transfers have no page yet, hence null (information only).
+//     internal transfers have their own /demo/internal-transfers page since 2026-12-26.
 export const pickingSlugForType = (pickingType?: string | null): string | null => {
   switch ((pickingType ?? '').toLowerCase()) {
     case 'incoming':
       return 'receipts'
     case 'outgoing':
       return 'deliveries'
+    case 'internal':
+      return 'internal-transfers'
     default:
       return null
   }
@@ -112,7 +137,9 @@ export const pickingStateLabel = (value?: string | null) => {
     case 'waiting':
       return 'Chờ xử lý'
     case 'confirmed':
-      return 'Đã xác nhận'
+      return 'Chờ xử lý'
+    case 'partially_available':
+      return 'Giữ một phần'
     case 'assigned':
     case 'ready':
       return 'Sẵn sàng'
@@ -145,18 +172,20 @@ export const pickingTypeLabel = (value?: string | null) => {
 }
 
 // VI: Ánh xạ trạng thái phiếu sang chỉ số bước trên wordmark (Nháp → Chờ xử lý → Sẵn sàng →
-//     Hoàn thành → Đã hủy; confirmed/assigned/ready cùng ở bước Sẵn sàng). Trạng thái lạ trả -1:
+//     Hoàn thành → Đã hủy; confirmed = chờ giữ chỗ/hàng nên cùng bước Chờ xử lý với waiting,
+//     assigned/ready = đã giữ được hàng ở bước Sẵn sàng). Trạng thái lạ trả -1:
 //     không đoạn nào sáng, header hiện chip trạng thái thay thế (như các trang chi tiết khác).
 // EN: Map the picking state to a wordmark step index (Draft → Waiting → Ready → Done →
-//     Cancelled; confirmed/assigned/ready share the Ready step). Unknown states return -1:
+//     Cancelled; confirmed = waiting for reservation/stock, so it shares the Waiting step with
+//     waiting, while assigned/ready = stock reserved sits at Ready). Unknown states return -1:
 //     no segment lit and the header falls back to a state chip (like the other details).
 export function pickingStateStepIndex(state?: string | null): number {
   switch ((state ?? '').toLowerCase()) {
     case 'draft':
       return 0
     case 'waiting':
-      return 1
     case 'confirmed':
+      return 1
     case 'assigned':
     case 'ready':
       return 2
@@ -168,14 +197,6 @@ export function pickingStateStepIndex(state?: string | null): number {
       return -1
   }
 }
-
-export const PICKING_STATUS_STEPS = [
-  { key: 'draft', label: 'Nháp' },
-  { key: 'waiting', label: 'Chờ xử lý' },
-  { key: 'assigned', label: 'Sẵn sàng' },
-  { key: 'done', label: 'Hoàn thành' },
-  { key: 'cancel', label: 'Đã hủy' }
-]
 
 // VI: Định dạng ngày ISO của BE sang dd/mm/yyyy (BE trả LocalDateTime dạng ISO cho các mốc ngày phiếu).
 // EN: Formats the BE ISO date to dd/mm/yyyy (the BE returns LocalDateTime ISO values for picking dates).

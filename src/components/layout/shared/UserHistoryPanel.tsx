@@ -37,6 +37,9 @@ import {
   saveProductHistoryPanelState
 } from '@/views/demo/sanpham/productHistory'
 
+// Hook Imports
+import { useUiLocale, useUiText } from '@/hooks/useUiText'
+
 // VI: Icon theo loại hoạt động để panel lịch sử dễ đọc lướt (màu lỗi dùng error, còn lại kế thừa màu chữ phụ) —
 //     cùng bảng icon với panel lịch sử trang Sản phẩm.
 // EN: Per-kind icons so the history panel scans quickly (errors use the error color, the rest inherit secondary) —
@@ -52,8 +55,8 @@ const KIND_ICONS: Record<UserActivityKind, string> = {
   error: 'tabler-alert-triangle'
 }
 
-function formatActivityTime(at: number): string {
-  return new Intl.DateTimeFormat('vi-VN', {
+function formatActivityTime(at: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -65,22 +68,26 @@ function formatActivityTime(at: number): string {
 // VI: Right panel lịch sử người dùng dùng chung cho các trang chức năng (trừ Báo cáo kế toán và Sản phẩm) —
 //     panel THUỘC trang chức năng đang mở: chỉ hiện sự kiện của chính trang đó (lọc theo khóa trang trong
 //     userHistory.ts) và mọi điều khiển của panel (kéo độ rộng, X đóng, thùng rác xóa lịch sử) chỉ tác động
-//     trạng thái của trang này. Hiện tại tự ghi sự kiện mở trang khi chuyển trang; thu hẹp/mở rộng bằng cách kéo
+//     trạng thái của trang này. Ghi lịch sử đã tắt toàn cục từ 2026-12-25 (logUserActivity là no-op trong
+//     userHistory.ts) và panel mặc định đóng ở tất cả các trang; thu hẹp/mở rộng bằng cách kéo
 //     đường phân cách nét đứt dọc bên trái panel, đóng hẳn bằng nút X trên header panel (mở lại bằng
 //     UserHistoryToggleButton ở góc phải hàng tiêu đề của trang — nút đó cũng chỉ điều khiển panel của trang đang mở).
 // EN: Shared right-side user-history panel for the functional pages (except Accounting Reports and Product) —
 //     the panel BELONGS to the currently open functional page: it only shows that page's own events (filtered by
 //     page key in userHistory.ts) and every panel control (drag width, X close, trash clear) touches only this
-//     page's state. It currently logs page-open events on navigation automatically; resizable by dragging the
+//     page's state. History recording is globally off since 2026-12-25 (logUserActivity is a no-op in
+//     userHistory.ts) and the panel defaults to closed on every page; resizable by dragging the
 //     dashed vertical divider on its left, fully closable via the X button in the panel header (reopen with
 //     UserHistoryToggleButton at the top-right of the page title row — that button likewise drives only the
 //     open page's panel).
 export const UserHistoryPanel = () => {
+  const t = useUiText()
+  const locale = useUiLocale()
   const pathname = usePathname()
   const routeInfo = getUserHistoryRouteInfo(pathname)
   const pageKey = routeInfo?.key ?? ''
   const [events, setEvents] = useState<UserActivityEvent[]>([])
-  const [panelState, setPanelState] = useState<UserHistoryPanelState>({ open: true, width: DEFAULT_PANEL_WIDTH })
+  const [panelState, setPanelState] = useState<UserHistoryPanelState>({ open: false, width: DEFAULT_PANEL_WIDTH })
   const panelRef = useRef<HTMLDivElement | null>(null)
   const dragWidthRef = useRef<number>(DEFAULT_PANEL_WIDTH)
 
@@ -175,7 +182,7 @@ export const UserHistoryPanel = () => {
         onPointerDown={handleDragStart}
         role='separator'
         aria-orientation='vertical'
-        aria-label='Kéo để thay đổi độ rộng panel lịch sử'
+        aria-label={t.resizeHistoryPanel}
         sx={{
           position: 'absolute',
           top: 0,
@@ -209,24 +216,24 @@ export const UserHistoryPanel = () => {
         }}
       >
         <i className='tabler-history' />
-        <Typography sx={{ flexGrow: 1, fontSize: '0.85rem', fontWeight: 600 }}>Lịch sử trên trang</Typography>
+        <Typography sx={{ flexGrow: 1, fontSize: '0.85rem', fontWeight: 600 }}>{t.historyTitle}</Typography>
         {events.length > 0 && (
-          <Tooltip title='Xóa lịch sử'>
+          <Tooltip title={t.clearHistory}>
             <IconButton
               size='small'
               onClick={() => clearUserActivity(pageKey)}
-              aria-label='Xóa lịch sử'
+              aria-label={t.clearHistory}
               sx={{ width: 28, height: 28 }}
             >
               <i className='tabler-trash' />
             </IconButton>
           </Tooltip>
         )}
-        <Tooltip title='Đóng panel lịch sử'>
+        <Tooltip title={t.closeHistoryPanel}>
           <IconButton
             size='small'
             onClick={() => updatePanelState({ open: false, width: panelState.width })}
-            aria-label='Đóng panel lịch sử'
+            aria-label={t.closeHistoryPanel}
             sx={{ width: 28, height: 28 }}
           >
             <i className='tabler-x' />
@@ -236,7 +243,7 @@ export const UserHistoryPanel = () => {
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, py: 1 }}>
         {events.length === 0 ? (
           <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', py: 2 }}>
-            Chưa có hoạt động nào trên trang {routeInfo?.label ?? 'này'} trong phiên làm việc này.
+            {t.noHistoryOnPage(routeInfo?.label ?? t.thisPage)}
           </Typography>
         ) : (
           events.map(event => (
@@ -268,7 +275,7 @@ export const UserHistoryPanel = () => {
                 )}
               </Box>
               <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary', whiteSpace: 'nowrap', pt: 0.25 }}>
-                {formatActivityTime(event.at)}
+                {formatActivityTime(event.at, locale)}
               </Typography>
             </Box>
           ))
@@ -297,6 +304,7 @@ export const UserHistoryPanel = () => {
 //     wordmark details place it at the end of the wordmark row like the journal page), so it sits in exactly the
 //     same spot on list and detail/create pages — no shifting when moving between parent and child pages.
 export const UserHistoryToggleButton = () => {
+  const t = useUiText()
   const pathname = usePathname()
   const routeInfo = getUserHistoryRouteInfo(pathname)
 
@@ -308,10 +316,10 @@ export const UserHistoryToggleButton = () => {
   const pageKey = routeInfo?.showPanel ? routeInfo.key : ''
   const hasOwnPanel = isProductPage || !!pageKey
 
-  const [panelState, setPanelState] = useState<UserHistoryPanelState>({ open: true, width: DEFAULT_PANEL_WIDTH })
+  const [panelState, setPanelState] = useState<UserHistoryPanelState>({ open: false, width: DEFAULT_PANEL_WIDTH })
 
   const [productPanelState, setProductPanelState] = useState<UserHistoryPanelState>({
-    open: true,
+    open: false,
     width: DEFAULT_PANEL_WIDTH
   })
 
@@ -337,11 +345,7 @@ export const UserHistoryToggleButton = () => {
 
   const activePanelState = isProductPage ? productPanelState : panelState
 
-  const label = !hasOwnPanel
-    ? 'Trang hiện tại không có panel lịch sử'
-    : activePanelState.open
-      ? 'Đóng panel lịch sử'
-      : 'Mở panel lịch sử'
+  const label = !hasOwnPanel ? t.historyUnavailable : activePanelState.open ? t.closeHistoryPanel : t.openHistoryPanel
 
   return (
     <Tooltip title={label}>

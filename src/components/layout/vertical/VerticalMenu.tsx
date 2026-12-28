@@ -83,18 +83,20 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
         menuSectionStyles={menuSectionStyles(verticalNavOptions, theme)}
       >
         {/* Author: Vo Van Tung; 25/7/2025 */}
-        {/* VI: Thứ tự menu gốc theo yêu cầu người dùng 2026-12-16: Kế toán trên cùng, Báo cáo kế toán thứ hai;
-            tiếp theo Nhân sự/Kho/Mua hàng/Bán hàng. Path Kế toán nằm ở /accounting/*, Nhân sự ở /hr/*, các nhóm
+        {/* VI: Thứ tự menu gốc theo yêu cầu người dùng 2026-12-16: Kế toán trên cùng; tiếp theo Nhân sự/Kho/
+            Mua hàng/Bán hàng (nhóm Báo cáo trước đây đứng thứ hai nay nằm trong Kế toán từ 2026-12-27).
+            Path Kế toán nằm ở /accounting/*, Nhân sự ở /hr/*, các nhóm
             còn lại giữ /demo/* (redirect từ path /demo/* cũ ở next.config.ts).
-            EN: Root-menu order per the user's 2026-12-16 request: Accounting first, Accounting Reports second;
-            then HR/Warehousing/Purchase/Sales. Accounting pages live under /accounting/*, HR under /hr/*, the
+            EN: Root-menu order per the user's 2026-12-16 request: Accounting first;
+            then HR/Warehousing/Purchase/Sales (the Reports group formerly second now sits inside Accounting
+            since 2026-12-27). Accounting pages live under /accounting/*, HR under /hr/*, the
             remaining groups keep /demo/* (redirects from the old /demo/* paths live in next.config.ts). */}
-        {/* VI: Trong menu Kế toán, các trang gom thành 3 nhóm con (theo yêu cầu người dùng 2026-12-16):
-            Nghiệp vụ (Bút toán/Chứng từ thanh toán/Đối soát), Hoá đơn (bán/mua), Cấu hình kế toán
-            (Sổ nhật ký/Hệ thống tài khoản/Hệ thống tiền tệ/Hệ thống thuế).
-            EN: Inside the Accounting menu, pages group into 3 subgroups (per the user's 2026-12-16 request):
-            Operations (Journal Entries/Payments/Reconciliation), Invoices (customer/vendor), Accounting
-            Configuration (Journals/Chart of Accounts/Currencies/Taxes). */}
+        {/* VI: Trong menu Kế toán, các trang gom thành 4 nhóm con (ba nhóm đầu theo yêu cầu người dùng 2026-12-16,
+            nhóm Báo cáo vào trong từ 2026-12-27): Nghiệp vụ (Bút toán/Chứng từ thanh toán/Đối soát), Hoá đơn (bán/mua),
+            Cấu hình kế toán (Sổ nhật ký/Hệ thống tài khoản/Hệ thống tiền tệ/Hệ thống thuế), Báo cáo (cân đối/cân đối thử/sổ cái/kết quả kinh doanh).
+            EN: Inside the Accounting menu, pages group into 4 subgroups (first three per the user's 2026-12-16 request,
+            Reports moved inside on 2026-12-27): Operations (Journal Entries/Payments/Reconciliation), Invoices (customer/vendor),
+            Accounting Configuration (Journals/Chart of Accounts/Currencies/Taxes), Reports (balance sheet/trial balance/general ledger/P&L). */}
         <SubMenu label={dictionary['navigation'].txuKeToan} icon={<i className='tabler-calculator' />} className='txu-root-menu'>
           <SubMenu
             label={dictionary['navigation'].txuKeToanNghiepVu}
@@ -104,7 +106,7 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
             <MenuItem href={`/${locale}/accounting/entries`} icon={<i className='tabler-receipt' />}>
               {dictionary['navigation'].txuButToan}
             </MenuItem>
-            <MenuItem href={`/${locale}/accounting/customer-payments`} icon={<i className='tabler-cash-bank' />}>
+            <MenuItem href={`/${locale}/accounting/customer-payments`} icon={<i className='tabler-cash-banknote' />}>
               {dictionary['navigation'].txuChungTuThanhToan}
             </MenuItem>
             <MenuItem href={`/${locale}/accounting/reconcile`} icon={<i className='tabler-link' />}>
@@ -141,20 +143,24 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
               {dictionary['navigation'].txuThue}
             </MenuItem>
           </SubMenu>
-        </SubMenu>
-        <SubMenu label={dictionary['navigation'].txuBaoCaoKeToan} icon={<i className='tabler-apps' />}>
-          <MenuItem href={`/${locale}/demo/baocaocandoi`} icon={<i className='tabler-chart-bar' />}>
-            {dictionary['navigation'].txuBaoCaoCanDoi}
-          </MenuItem>
-          <MenuItem href={`/${locale}/demo/bangcandoithu`} icon={<i className='tabler-scale' />}>
-            {dictionary['navigation'].txuBangCanDoiThu}
-          </MenuItem>
-          <MenuItem href={`/${locale}/demo/socai`} icon={<i className='tabler-list-details' />}>
-            {dictionary['navigation'].txuSoCai}
-          </MenuItem>
-          <MenuItem href={`/${locale}/demo/ketquakinhdoanh`} icon={<i className='tabler-chart-line' />}>
-            {dictionary['navigation'].txuKetQuaKinhDoanh}
-          </MenuItem>
+          <SubMenu
+            label={dictionary['navigation'].txuBaoCaoKeToan}
+            icon={<i className='tabler-apps' />}
+            className='txu-group-submenu'
+          >
+            <MenuItem href={`/${locale}/demo/baocaocandoi`} icon={<i className='tabler-chart-bar' />}>
+              {dictionary['navigation'].txuBaoCaoCanDoi}
+            </MenuItem>
+            <MenuItem href={`/${locale}/demo/bangcandoithu`} icon={<i className='tabler-scale' />}>
+              {dictionary['navigation'].txuBangCanDoiThu}
+            </MenuItem>
+            <MenuItem href={`/${locale}/demo/socai`} icon={<i className='tabler-list-details' />}>
+              {dictionary['navigation'].txuSoCai}
+            </MenuItem>
+            <MenuItem href={`/${locale}/demo/ketquakinhdoanh`} icon={<i className='tabler-chart-line' />}>
+              {dictionary['navigation'].txuKetQuaKinhDoanh}
+            </MenuItem>
+          </SubMenu>
         </SubMenu>
         <SubMenu label={dictionary['navigation'].txuNhanSu} icon={<i className='tabler-users-group' />}>
           <MenuItem href={`/${locale}/hr/employees`} icon={<i className='tabler-users' />}>
@@ -174,7 +180,7 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
             nằm trực tiếp trong Bảng lương; 5 trang cấu hình gom vào nhóm con Cấu hình bảng lương ở cuối.
             EN: Payroll root menu (per the user's 2026-12-19 request): timesheet/leave/payslip pages sit directly under
             Payroll; the 5 configuration pages group into the trailing Payroll Configuration subgroup. */}
-        <SubMenu label={dictionary['navigation'].txuBangLuong} icon={<i className='tabler-cash-bank' />}>
+        <SubMenu label={dictionary['navigation'].txuBangLuong} icon={<i className='tabler-cash-banknote' />}>
           <MenuItem href={`/${locale}/hr/chamcong`} icon={<i className='tabler-calendar-check' />}>
             {dictionary['navigation'].txuBangChamCong}
           </MenuItem>
@@ -225,6 +231,9 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
           <MenuItem href={`/${locale}/demo/deliveries`} icon={<i className='tabler-logout' />}>
             {dictionary['navigation'].txuGiaoHang}
           </MenuItem>
+          <MenuItem href={`/${locale}/demo/internal-transfers`} icon={<i className='tabler-exchange' />}>
+            {dictionary['navigation'].txuChuyenKhoNoiBo}
+          </MenuItem>
         </SubMenu>
         <SubMenu label={dictionary['navigation'].txuMuaHang} icon={<i className='tabler-shopping-cart' />}>
           <MenuItem href={`/${locale}/demo/yeucaubaogia`} icon={<i className='tabler-file-text' />}>
@@ -266,6 +275,9 @@ const VerticalMenu = ({ dictionary, scrollMenu }: Props) => {
               EN: Documentation opens in a new browser tab (target _blank) so the working business screen stays put. */}
           <MenuItem href={`/${locale}/demo/tailieu`} icon={<i className='tabler-book-2' />} target='_blank'>
             {dictionary['navigation'].txuHuongDanSuDung}
+          </MenuItem>
+          <MenuItem href={`/${locale}/demo/tailieumoi`} icon={<i className='tabler-book-2' />} target='_blank'>
+            {dictionary['navigation'].txuTaiLieuMoi}
           </MenuItem>
           {/* VI: Trang chạy kiểm thử nằm trong dashboard (không tab mới) để theo dõi run nền và đối chiếu
               số liệu trên các trang nghiệp vụ ngay trong ứng dụng.

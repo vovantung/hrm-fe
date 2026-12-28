@@ -38,6 +38,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
+import { useUiText } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -115,6 +116,7 @@ type RuleType = {
 //     (useServerPagination + ServerPagination): each fetch loads exactly one page (BE limit/offset, total drives the
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const QuyTacLuongList = () => {
+  const t = useUiText()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -398,7 +400,7 @@ const QuyTacLuongList = () => {
     router.push(`${pathname}/${id}`)
   }
 
-  // VI: "Xóa" quy tắc lương = archive qua POST /api/config/salary-rules/{id}/archive (ERP không xóa cứng, giống Odoo).
+  // VI: t.delete quy tắc lương = archive qua POST /api/config/salary-rules/{id}/archive (ERP không xóa cứng, giống Odoo).
   // EN: "Deleting" an rule = archive via POST /api/config/salary-rules/{id}/archive (the ERP never hard-deletes, like Odoo).
   async function handleDelete() {
     if (!ruleToDelete) return
@@ -432,7 +434,7 @@ const QuyTacLuongList = () => {
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(`Đã xóa (lưu trữ) quy tắc lương ${deletedName}.`)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Xóa quy tắc lương thất bại')
+      setError(exception instanceof Error ? exception.message: t.deleteSalaryRuleFailed)
       setRuleToDelete(null)
     } finally {
       setDeleting(false)
@@ -467,9 +469,7 @@ const QuyTacLuongList = () => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Quy tắc lương
-          </Typography>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.salaryRule}</Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
@@ -486,24 +486,24 @@ const QuyTacLuongList = () => {
             list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
             aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title='Tải lại' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
             <span>
               <IconButton
                 size='small'
                 onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
                 disabled={loading}
-                aria-label='Tải lại'
+                aria-label={t.reload}
                 sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
               >
                 {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title='Tạo mới quy tắc lương' slotProps={listTooltipSlotProps}>
+          <Tooltip title={t.createSalaryRule} slotProps={listTooltipSlotProps}>
             <IconButton
               size='small'
               onClick={() => router.push(`${pathname}/create`)}
-              aria-label='Tạo mới quy tắc lương'
+              aria-label={t.createSalaryRule}
               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-plus' />
@@ -517,7 +517,7 @@ const QuyTacLuongList = () => {
         <TextField
           size='small'
           sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label='Tìm theo mã hoặc tên quy tắc lương'
+          label={t.searchBySalaryRulePh}
           placeholder='VD: BASIC, Lương thực nhận…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
@@ -526,7 +526,7 @@ const QuyTacLuongList = () => {
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
-          label='Hiển thị quy tắc lương đã lưu trữ'
+          label={t.showArchivedSalaryRule}
         />
       </Box>
 
@@ -601,24 +601,24 @@ const QuyTacLuongList = () => {
               <TableHead>
                 <TableRow>
                   <TableCell align='center' sx={{ width: 52 }}>STT</TableCell>
-                  {isColumnVisible('name') && <TableCell>Tên quy tắc lương</TableCell>}
-                  {isColumnVisible('code') && <TableCell>Mã</TableCell>}
-                  {isColumnVisible('payrollStructure') && <TableCell>Cấu trúc lương</TableCell>}
-                  {isColumnVisible('salaryCategory') && <TableCell>Nhóm lương</TableCell>}
-                  {isColumnVisible('partner') && <TableCell>Đối tác</TableCell>}
-                  {isColumnVisible('country') && <TableCell>Quốc gia</TableCell>}
-                  {isColumnVisible('status') && <TableCell align='center'>Trạng thái</TableCell>}
-                  <TableCell align='center'>Thao tác</TableCell>
+                  {isColumnVisible('name') && <TableCell>{t.salaryRuleName}</TableCell>}
+                  {isColumnVisible('code') && <TableCell>{t.code}</TableCell>}
+                  {isColumnVisible('payrollStructure') && <TableCell>{t.payrollStructure}</TableCell>}
+                  {isColumnVisible('salaryCategory') && <TableCell>{t.salaryCategory}</TableCell>}
+                  {isColumnVisible('partner') && <TableCell>{t.partner}</TableCell>}
+                  {isColumnVisible('country') && <TableCell>{t.country}</TableCell>}
+                  {isColumnVisible('status') && <TableCell align='center'>{t.status}</TableCell>}
+                  <TableCell align='center'>{t.actions}</TableCell>
                   <ColumnVisibilityPickerCell
                     lockedOptions={[{ key: 'stt', label: 'STT' }]}
                     options={[
-                      { key: 'name', label: 'Tên quy tắc lương' },
-                      { key: 'code', label: 'Mã' },
-                      { key: 'payrollStructure', label: 'Cấu trúc lương' },
-                      { key: 'salaryCategory', label: 'Nhóm lương' },
-                      { key: 'partner', label: 'Đối tác' },
-                      { key: 'country', label: 'Quốc gia' },
-                      { key: 'status', label: 'Trạng thái' }
+                      { key: 'name', label: t.salaryRuleName },
+                      { key: 'code', label: t.code },
+                      { key: 'payrollStructure', label: t.payrollStructure },
+                      { key: 'salaryCategory', label: t.salaryCategory },
+                      { key: 'partner', label: t.partner },
+                      { key: 'country', label: t.country },
+                      { key: 'status', label: t.status }
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
@@ -683,7 +683,7 @@ const QuyTacLuongList = () => {
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
-                      <Tooltip title='Xóa (lưu trữ) quy tắc lương' slotProps={listTooltipSlotProps}>
+                      <Tooltip title={t.archiveDeleteSalaryRuleTitle} slotProps={listTooltipSlotProps}>
                         <IconButton
                           color='error'
                           size='small'
@@ -701,7 +701,7 @@ const QuyTacLuongList = () => {
                 {rules.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? 'Chưa tải được dữ liệu từ ERP.' : 'Không có quy tắc lương nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : 'Không có quy tắc lương nào khớp điều kiện tìm kiếm.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -728,7 +728,7 @@ const QuyTacLuongList = () => {
         onClose={() => !deleting && setRuleToDelete(null)}
         sx={listDialogSx}
       >
-        <DialogTitle>Xóa quy tắc lương</DialogTitle>
+        <DialogTitle>{t.deleteSalaryRuleTitle}</DialogTitle>
         <DialogContent>
           <Typography>
             Bạn có chắc muốn xóa quy tắc lương{' '}
@@ -743,11 +743,9 @@ const QuyTacLuongList = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button variant='outlined' onClick={() => setRuleToDelete(null)} disabled={deleting}>
-            Hủy
-          </Button>
+          <Button variant='outlined' onClick={() => setRuleToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : 'Xóa quy tắc lương'}
+            {deleting ? 'Đang xóa…' : t.deleteSalaryRuleTitle}
           </Button>
         </DialogActions>
       </Dialog>

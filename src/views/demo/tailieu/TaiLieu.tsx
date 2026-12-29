@@ -1889,10 +1889,33 @@ const TaiLieu = () => {
           )}
 
           {/* Mục lục dạng cuộn ngang cho màn hình hẹp / tablet */}
+          {/* VI: Hàng menu ngang này (thay panel dọc khi dưới lg) ghim sticky ngay dưới header dính nên đứng yên
+              khi cuộn nội dung thay vì cuốn theo content như trước; top theo chiều cao header thật (sm: 64px +
+              viền 1px = 65px; xs cộng thêm hàng tìm kiếm riêng ≈110px). Nền bao quanh text cao 48px = chiều cao
+              gốc 34px (chip 24px + đệm dưới 10px) + 14px, đặt bằng height tường minh và canh giữa chip trong nền;
+              phần đệm trên/dưới tăng thêm ở lượt trước đã bỏ, kích thước chip/text giữ nguyên. */}
+          {/* EN: This horizontal menu row (replacing the vertical panel below lg) sticks right under the sticky
+              header, so it stays put while the content scrolls instead of scrolling away with it as before;
+              top follows the real header height (sm: 64px + 1px border = 65px; xs adds the separate search
+              row at ≈110px). The background around the text is 48px tall = the original 34px height (24px
+              chip + 10px bottom padding) + 14px, set via an explicit height with the chips centered in it;
+              the extra top/bottom padding from the previous change is removed and the chip/text size is
+              unchanged. */}
           <Stack
             direction='row'
             spacing={1}
-            sx={{ display: { xs: 'flex', lg: 'none' }, overflowX: 'auto', pb: 1.25, mb: 1, maxWidth: '100%' }}
+            sx={{
+              display: { xs: 'flex', lg: 'none' },
+              overflowX: 'auto',
+              position: 'sticky',
+              top: { xs: 110, sm: 65 },
+              zIndex: 900,
+              bgcolor: 'background.paper',
+              height: 48,
+              alignItems: 'center',
+              mb: 1,
+              maxWidth: '100%'
+            }}
             useFlexGap
           >
             {readingOrder.map(item => {

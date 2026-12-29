@@ -39,6 +39,10 @@ import { useTheme } from '@mui/material/styles'
 // Config Imports
 import themeConfig from '@configs/themeConfig'
 
+// Component Imports
+import LanguageDropdown from '@components/layout/shared/LanguageDropdown'
+import ModeDropdown from '@components/layout/shared/ModeDropdown'
+
 import { getDocumentTitleLabel } from '@/utils/userHistory'
 
 import { ARCH_SECTIONS, type ArchBlock, type ArchSection, type ArchSubsection } from './kienTrucData'
@@ -118,9 +122,9 @@ const Permalink = ({ id }: { id: string }) => (
       scrollToId(id)
     }}
     sx={{
-      // VI: Mốc cuộn 85px = header 64px + viền 1px + khoảng thở; màn xs header cao thêm hàng tìm kiếm riêng nên 140px.
-      // EN: Scroll margin 85px = 64px header + 1px border + breathing room; on xs the header grows by its own search row, so 140px.
-      scrollMarginTop: { xs: 140, sm: 85 },
+      // VI: Mốc cuộn 85px = header 64px + viền 1px + khoảng thở; màn xs hàng header cao 48px và không còn hàng tìm kiếm riêng nên 81.5px.
+      // EN: Scroll margin 85px = 64px header + 1px border + breathing room; on xs the header row is 48px tall with no separate search row, so 81.5px.
+      scrollMarginTop: { xs: 81.5, sm: 85 },
       opacity: 0,
       ml: 1,
       fontSize: '0.7em',
@@ -138,6 +142,29 @@ const TaiLieuKienTruc = () => {
   const theme = useTheme()
 
   const [query, setQuery] = useState('')
+
+  // VI: Dialog tìm kiếm: nút icon kính lúp ở cuối thanh header mở một dialog nhỏ chỉ bao quanh ô tìm kiếm
+  //     (kèm nút đóng nhỏ) trên nền đen trong suốt phủ toàn cửa sổ, căn giữa ngang và hướng lên phía trên
+  //     màn hình khoảng 20% (top 20vh); bấm nền, nút đóng hoặc Escape để đóng. Ô trong dialog dùng chung
+  //     state query nên gõ là lọc ngay.
+  // EN: Search dialog: the magnifier icon button at the header row's right end opens a small dialog that only
+  //     wraps the search box (with a small close button) over a transparent black layer covering the whole
+  //     window, centered horizontally and shifted toward the top of the screen by about 20% (top 20vh);
+  //     clicking the backdrop, the close button or pressing Escape closes it. The dialog box shares the query
+  //     state, so typing filters immediately.
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    if (!searchOpen) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSearchOpen(false)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [searchOpen])
   const [activeId, setActiveId] = useState<string>(ARCH_SECTIONS[0].id)
 
   // VI: Mở một mục lớn: đổi mục đang hiển thị ở content và đưa trang về đầu (giống trang Hướng dẫn sử dụng).
@@ -260,7 +287,7 @@ const TaiLieuKienTruc = () => {
     const update = () => {
       if (Date.now() < subClickSuppressUntilRef.current) return
 
-      const line = window.innerWidth < 600 ? 150 : 100
+      const line = window.innerWidth < 600 ? 91.5 : 100
       let current = activeSubItems[0].id
 
       const doc = document.scrollingElement ?? document.documentElement
@@ -415,7 +442,7 @@ const TaiLieuKienTruc = () => {
     fontSize: '1.55rem',
     mt: 6,
     mb: 1.75,
-    scrollMarginTop: { xs: 140, sm: 85 },
+    scrollMarginTop: { xs: 81.5, sm: 85 },
     pb: 1,
     borderBottom: '1px solid',
     borderColor: 'divider'
@@ -429,7 +456,7 @@ const TaiLieuKienTruc = () => {
     fontSize: '1.22rem',
     mt: 4,
     mb: 1.25,
-    scrollMarginTop: { xs: 140, sm: 85 }
+    scrollMarginTop: { xs: 81.5, sm: 85 }
   } as const
 
   const h4Sx = {
@@ -440,7 +467,7 @@ const TaiLieuKienTruc = () => {
     fontSize: '1.04rem',
     mt: 3,
     mb: 0.75,
-    scrollMarginTop: { xs: 140, sm: 85 }
+    scrollMarginTop: { xs: 81.5, sm: 85 }
   } as const
 
   // VI: Thân bài dùng cỡ lớn hơn chuẩn toàn cục và màu chữ đậm hơn, chỉ áp trong trang này (như trang Hướng dẫn).
@@ -572,8 +599,8 @@ const TaiLieuKienTruc = () => {
 
       <Box sx={{ px: 1.5, pt: 2.25 }}>
         <Typography variant='body2' sx={{ lineHeight: 1.7, fontSize: '0.88rem', color: 'text.primary' }}>
-          Mẹo: gõ từ khoá vào ô tìm kiếm trên thanh header để lọc nhanh các mục, rồi bấm vào mục trong cây này để
-          nhảy tới.
+          Mẹo: bấm icon kính lúp trên thanh header rồi gõ từ khoá vào ô tìm kiếm trong dialog để lọc nhanh các mục, rồi
+          bấm vào mục trong cây này để nhảy tới.
         </Typography>
       </Box>
     </Stack>
@@ -598,13 +625,22 @@ const TaiLieuKienTruc = () => {
           alignItems='center'
           justifyContent='space-between'
           sx={{
-            height: 64,
+            // VI: Hàng header cao 48px ở xs (chế độ di động <600px, giảm thêm 16px từ 64px theo yêu cầu
+            //     người dùng) và 64px từ sm trở lên; ở xs không còn hàng tìm kiếm riêng dưới hàng header
+            //     (đã thu gọn thành nút icon kính lúp mở lớp phủ tìm kiếm) nên tổng header xs chỉ còn hàng
+            //     header + viền dưới (xem mốc top của hàng menu ngang và scrollMarginTop xs).
+            // EN: The header row is 48px tall at xs (mobile mode <600px, a further 16px lower than 64px
+            //     per the user's request) and 64px from sm up; at xs there is no separate search row under the
+            //     header row anymore (collapsed into a magnifier icon button opening the search overlay), so
+            //     the total xs header is just the row plus its bottom border (see the horizontal menu row's
+            //     sticky top and the xs scrollMarginTop).
+            height: { xs: 48, sm: 64 },
             pl: { xs: MOBILE_MARGIN, lg: 3.5 },
 
-            // VI: Mép phải ô tìm kiếm sát thẳng mép phải của CỘT NỘI DUNG ở mọi bề rộng cửa sổ (như trang Hướng dẫn):
+            // VI: Mép phải cụm nút phải (nút chế độ ngoài cùng) sát thẳng mép phải của CỘT NỘI DUNG ở mọi bề rộng cửa sổ (như trang Hướng dẫn):
             //     khối header trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn cửa sổ dưới lg)
             //     và đệm phải header bằng lề phải cột nội dung: 18px (layoutPadding) dưới lg, 0 ở lg, 350px ở xl.
-            // EN: The search box's right edge sits FLUSH with the CONTENT column's right border at every window width
+            // EN: The right button group's right edge (the outermost mode button) sits FLUSH with the CONTENT column's right border at every window width
             //     (like the user guide): the header block matches the combined block below (1700px at xl; 1310px at
             //     lg; full window below lg) and header right padding equals the content's right margin: 18px
             //     (layoutPadding) below lg, 0 at lg, 350px at xl.
@@ -626,48 +662,102 @@ const TaiLieuKienTruc = () => {
             <Chip label='Tài liệu kiến trúc hệ thống' size='small' variant='outlined' sx={{ fontWeight: 600, display: { xs: 'none', md: 'flex' } }} />
           </Stack>
 
-          {/* VI: Ô tìm kiếm canh phải ở cuối hàng header (space-between trên hàng, vẫn giãn tối đa 460px như trang Hướng dẫn). */}
-          {/* EN: Search box right-aligned at the end of the header row (space-between on the row, still flexes to 460px like the guide). */}
-          <TextField
-            size='small'
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder='Tìm trong tài liệu… (Keycloak, Saga, Jenkins… bất kỳ từ khoá nào)'
-            sx={{ flex: 1, maxWidth: 460, display: { xs: 'none', sm: 'flex' } }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position='start'>
-                  <i className='tabler-search' />
-                </InputAdornment>
-              ),
-              endAdornment: query ? (
-                <InputAdornment position='end'>
-                  <IconButton size='small' onClick={() => setQuery('')} aria-label='Xoá tìm kiếm'>
-                    <i className='tabler-x' style={{ fontSize: 16 }} />
-                  </IconButton>
-                </InputAdornment>
-              ) : undefined
-            }}
-          />
+          {/* VI: Cụm nút phải ở cuối hàng header (space-between trên hàng): nút icon kính lúp là điểm vào tìm kiếm duy nhất ở
+              mọi bề rộng cửa sổ, bấm vào mở dialog tìm kiếm nhỏ căn giữa cửa sổ ở khoảng 20% từ trên xuống (xem khối dialog ngay
+              dưới header) thay cho ô tìm kiếm nằm thẳng trên hàng header trước đây, như trang Hướng dẫn. Ngay bên phải nút search là
+              hai nút icon ngôn ngữ và chế độ dùng chung của thanh điều hướng ứng dụng (LanguageDropdown đổi locale en/vi/fr/ar theo URL
+              hiện tại; ModeDropdown đổi sáng/tối/hệ thống qua settings toàn cục), như trang Hướng dẫn.
+              EN: The right-hand button group at the end of the header row (space-between on the row): the magnifier icon button is the
+              sole entry to search at every window width — clicking it opens the small search dialog centered in the window at about 20%
+              from the top (see the dialog block right below the header) instead of the search box sitting in the header row as before, like
+              the guide page. Immediately to the right of the search button sit the app navbar's shared language and mode icon buttons
+              (LanguageDropdown switches the en/vi/fr/ar locale following the current URL; ModeDropdown switches light/dark/system via the
+              global settings), like the guide page. */}
+          <Stack direction='row' alignItems='center' sx={{ flexShrink: 0 }}>
+            <IconButton
+              size='small'
+              onClick={() => setSearchOpen(true)}
+              aria-label='Tìm trong tài liệu'
+              sx={{ flexShrink: 0 }}
+            >
+              <i className='tabler-search' />
+            </IconButton>
+            <LanguageDropdown />
+            <ModeDropdown />
+          </Stack>
         </Stack>
-        {/* Ô tìm kiếm riêng cho màn hình hẹp */}
-        <Box sx={{ display: { xs: 'block', sm: 'none' }, px: MOBILE_MARGIN, pb: 1.5 }}>
-          <TextField
-            size='small'
-            fullWidth
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder='Tìm trong tài liệu…'
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position='start'>
-                  <i className='tabler-search' />
-                </InputAdornment>
-              )
-            }}
-          />
-        </Box>
       </Box>
+
+      {/* VI: Dialog tìm kiếm (mở từ nút icon kính lúp trên header ở mọi bề rộng): nền đen trong suốt phủ toàn cửa
+          sổ chính, dialog nhỏ căn giữa ngang và hướng lên phía trên màn hình khoảng 20% (pt 20vh) chỉ vừa bao quanh
+          ô tìm kiếm kèm nút đóng nhỏ ngay bên phải ô; ô tìm kiếm dùng chung state query nên gõ là truy vấn/lọc kết quả
+          ngay; bấm nền đen, nút đóng hoặc Escape đóng dialog và quay lại cửa sổ chính.
+          EN: Search dialog (opened from the magnifier icon button on the header at every width): a transparent black
+          layer covering the whole main window, with a small dialog centered horizontally and shifted toward the top of
+          the screen by about 20% (pt 20vh) that tightly wraps just the search box plus a small close button right beside
+          it; the search box shares the query state so typing queries/filters immediately; clicking the black backdrop,
+          the close button or pressing Escape closes the dialog and returns to the main window. */}
+      {searchOpen && (
+        <Box
+          onClick={() => setSearchOpen(false)}
+          sx={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1300,
+            bgcolor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'flex-start',
+            px: MOBILE_MARGIN,
+            pt: '20vh'
+          }}
+        >
+          <Box
+            onClick={e => e.stopPropagation()}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              width: '100%',
+              maxWidth: 500,
+              bgcolor: 'background.paper',
+              borderRadius: 2,
+
+              // VI: Đệm 11px ở mọi phía: trên/dưới 11px (tăng 7px so với đệm 4px trước) làm hộp thoại cao hơn đúng 14px,
+              //     và lề trái của textbox cũng 11px bằng lề trên/dưới theo yêu cầu người dùng.
+              // EN: 11px padding on every side: top/bottom 11px (7px more than the previous 4px) makes the dialog exactly 14px
+              //     taller, and the textbox's left margin is also 11px, equal to the top/bottom margins per the user's request.
+              p: '11px'
+            }}
+          >
+            <TextField
+              autoFocus
+              size='small'
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder='Tìm trong tài liệu… (Keycloak, Saga, Jenkins… bất kỳ từ khoá nào)'
+              sx={{ flex: 1, minWidth: 0 }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position='start'>
+                    <i className='tabler-search' />
+                  </InputAdornment>
+                ),
+                endAdornment: query ? (
+                  <InputAdornment position='end'>
+                    <IconButton size='small' onClick={() => setQuery('')} aria-label='Xoá tìm kiếm'>
+                      <i className='tabler-x' style={{ fontSize: 16 }} />
+                    </IconButton>
+                  </InputAdornment>
+                ) : undefined
+              }}
+            />
+            <IconButton size='small' onClick={() => setSearchOpen(false)} aria-label='Đóng tìm kiếm' sx={{ flexShrink: 0 }}>
+              <i className='tabler-x' />
+            </IconButton>
+          </Box>
+        </Box>
+      )}
 
       {/* VI: Panel trái (350px) + content + panel phải (350px, từ xl) là MỘT khối chung canh giữa trang (như trang Hướng dẫn). */}
       {/* EN: Left panel (350px) + content + right panel (350px, from xl) form ONE combined block centered on the page (like the guide). */}
@@ -787,17 +877,19 @@ const TaiLieuKienTruc = () => {
           {/* Mục lục dạng cuộn ngang cho màn hình hẹp / tablet */}
           {/* VI: Hàng menu ngang này (thay panel dọc khi dưới lg) ghim sticky ngay dưới header dính nên đứng yên
               khi cuộn nội dung thay vì cuốn theo content như trước; top theo chiều cao header thật đo được (sm: 64px +
-              viền 1px = 65px; xs cộng thêm hàng tìm kiếm riêng = 107.5px) nên khoảng cách tới header phía trên
-              bằng 0 (kèm đệm trên cột nội dung dưới lg = 0 ở trên). Khung mỗi chip cao 38px (24px gốc + 20px
-              theo yêu cầu trước, rồi giảm lại 6px — tăng ròng 14px); nền hàng cao 62px để chip canh giữa với
-              khoảng thở 12px mỗi phía như trước (nền 48px/chip 24px). */}
+              viền 1px = 65px; xs hàng header cao 48px + viền 1px = 49px, không còn hàng tìm kiếm riêng)
+              nên khoảng cách tới header phía trên
+              bằng 0 (kèm đệm trên cột nội dung dưới lg = 0 ở trên). Khung mỗi chip cao 34px (24px gốc + 20px
+              theo yêu cầu trước, rồi giảm 6px, nay giảm thêm 4px theo yêu cầu người dùng — tăng ròng 10px);
+              nền hàng cao 52px (giảm thêm 10px từ 62px) để chip canh giữa với khoảng thở 9px mỗi phía. */}
           {/* EN: This horizontal menu row (replacing the vertical panel below lg) sticks right under the sticky
               header, so it stays put while the content scrolls instead of scrolling away with it as before;
               top follows the real header height (sm: 64px + 1px border = 65px; xs adds the separate search
-              row at ≈110px), so the gap to the header above is 0 (together with the 0 top padding of the
-              content column below lg above). Each chip frame is 38px tall (original 24px + 20px per the
-              earlier request, then reduced by 6px — a net +14px); the row background is 62px tall so chips
-              stay centered with the same 12px slack per side as before (48px background / 24px chip). */}
+              row on the shorter 48px header row, 49px total with no separate search row), so the gap to the header above is 0 (together with the 0 top padding of the
+              content column below lg above). Each chip frame is 34px tall (original 24px + 20px per the
+              earlier request, then reduced by 6px, now reduced by 4px more per the user's request — a net
+              +10px); the row background is 52px tall (10px lower than the previous 62px) so chips stay
+              centered with 9px of slack per side. */}
           <Stack
             direction='row'
             spacing={1}
@@ -805,10 +897,10 @@ const TaiLieuKienTruc = () => {
               display: { xs: 'flex', lg: 'none' },
               overflowX: 'auto',
               position: 'sticky',
-              top: { xs: 110, sm: 65 },
+              top: { xs: 49, sm: 65 },
               zIndex: 900,
               bgcolor: 'background.paper',
-              height: 62,
+              height: 52,
               alignItems: 'center',
               mb: 1,
               maxWidth: '100%'
@@ -824,14 +916,14 @@ const TaiLieuKienTruc = () => {
                 color={activeId === section.id ? 'primary' : 'default'}
                 variant={activeId === section.id ? 'filled' : 'outlined'}
                 onClick={() => selectSection(section.id)}
-                sx={{ fontWeight: 600, whiteSpace: 'nowrap', height: '38px' }}
+                sx={{ fontWeight: 600, whiteSpace: 'nowrap', height: '34px' }}
               />
             ))}
           </Stack>
 
           <Stack spacing={0}>
             {/* ── Mục lớn đang xem ─────────────────────────────────────────────── */}
-            <Box id={activeSection.id} sx={{ scrollMarginTop: { xs: 140, sm: 85 } }}>
+            <Box id={activeSection.id} sx={{ scrollMarginTop: { xs: 81.5, sm: 85 } }}>
               {activeSection.number === ARCH_SECTIONS[0].number && (
                 <Typography component='h1' className='doc-heading' sx={{ fontWeight: 800, color: 'text.primary', fontSize: '2.15rem', lineHeight: 1.25, mt: 0.5 }}>
                   {DOC_TITLE}

@@ -295,33 +295,33 @@ const SaleOrderStatusBar = ({ state }: { state?: string | null }) => {
 //     INVOICED/TO_INVOICE/NO và NOT_DELIVERED… nên chuẩn hoá hoa/thường).
 // EN: Invoice/delivery status labels on the Other Information tab (Odoo 20 selection vocabulary; the BE
 //     returns enum names INVOICED/TO_INVOICE/NO and NOT_DELIVERED…, hence case normalisation).
-const saleInvoiceStatusLabel = (value?: string | null) => {
+const saleInvoiceStatusLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'no':
-      return 'Không có hóa đơn cần xuất'
+      return t.noInvoiceToIssue
     case 'to invoice':
-      return 'Cần xuất hoá đơn'
+      return t.invoiceToIssue
     case 'invoiced':
-      return 'Đã xuất hoá đơn hết'
+      return t.allInvoicesIssued
     case 'upselling':
-      return 'Cơ hội bán thêm'
+      return t.upsellOpportunity
     default:
       return value ?? '—'
   }
 }
 
-const saleDeliveryStatusLabel = (value?: string | null) => {
+const saleDeliveryStatusLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'pending':
     case 'not_delivered':
-      return 'Chưa giao'
+      return t.notDelivered
     case 'started':
-      return 'Đã bắt đầu'
+      return t.startedLabel
     case 'partial':
-      return 'Đã giao một phần'
+      return t.partiallyDelivered
     case 'full':
     case 'delivered':
-      return 'Đã giao hết'
+      return t.fullyDelivered
     default:
       return value ?? '—'
   }
@@ -331,50 +331,50 @@ const saleDeliveryStatusLabel = (value?: string | null) => {
 //     NOT_PAID/PAID… và trạng thái phiếu kho của Odoo — chuẩn hoá hoa/thường).
 // EN: Customer-invoice/delivery status labels on the Related Documents tab (the BE returns
 //     DRAFT/POSTED/CANCEL, NOT_PAID/PAID… enum names and Odoo picking states — case-normalised).
-const billStateLabel = (value?: string | null) => {
+const billStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     case 'posted':
-      return 'Đã ghi sổ'
+      return t.postedParen
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return value ?? '—'
   }
 }
 
-const billPaymentStateLabel = (value?: string | null) => {
+const billPaymentStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'not_paid':
-      return 'Chưa thanh toán'
+      return t.unpaid
     case 'in_payment':
-      return 'Đang thanh toán'
+      return t.payingLabel
     case 'partial':
-      return 'Thanh toán một phần'
+      return t.partiallyPaidLabel
     case 'paid':
-      return 'Đã thanh toán'
+      return t.paid
     case 'reversed':
-      return 'Đã đảo chiều'
+      return t.reversedLabel
     default:
       return value ?? '—'
   }
 }
 
-const pickingStateLabel = (value?: string | null) => {
+const pickingStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     case 'waiting':
-      return 'Chờ xử lý'
+      return t.pendingProcessing
     case 'confirmed':
-      return 'Đã xác nhận'
+      return t.validatedParen
     case 'assigned':
-      return 'Sẵn sàng'
+      return t.readyStatus
     case 'done':
-      return 'Hoàn thành'
+      return t.completed
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return value ?? '—'
   }
@@ -898,7 +898,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
     const json = await res.json().catch(() => null)
 
     if (!res.ok || json?.success === false) {
-      throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     applyRecord(json.data as SaleOrderDetailType)
@@ -923,7 +923,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
         if (cancelled) return
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`)
+          throw new Error(json?.message || t.erpApiHttpErrorAtUrlMessage(res.status, erpUrl, erpUrl))
         }
 
         applyRecord(json.data as SaleOrderDetailType)
@@ -1175,7 +1175,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const data = json.data as SaleOrderDetailType
@@ -1229,7 +1229,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       await loadDetail(orderNumericId)
@@ -1264,7 +1264,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const invoiceId = json?.data?.id
@@ -1300,7 +1300,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDialogAction(null)
@@ -1349,7 +1349,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
       label: t.untaxedAmountLabel,
       value: editable ? formatMoney(previewUntaxedTotal) : formatMoney(record?.amountUntaxed)
     },
-    { label: 'Thuế GTGT:', value: editable ? '—' : formatMoney(record?.amountTax) },
+    { label: t.vatTaxLabel, value: editable ? '—' : formatMoney(record?.amountTax) },
     { label: t.total, value: editable ? '—' : formatMoney(record?.amountTotal), bold: true }
   ]
 
@@ -1375,7 +1375,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
   const linesTabContent = (
     <Box>
       <Grid container spacing={4}>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <FormControl fullWidth size='small'>
             <InputLabel>{t.customerRequired}</InputLabel>
             <Select
@@ -1395,7 +1395,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
             </Select>
           </FormControl>
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
@@ -1408,7 +1408,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
           />
         </Grid>
         {showValidityDate && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -1421,7 +1421,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
             />
           </Grid>
         )}
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField label={t.currency} value={record?.currencyName ?? '—'} />
         </Grid>
       </Grid>
@@ -1690,8 +1690,8 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
               <TableRow>
                 <TableCell colSpan={orderLinesColSpan} align='center' sx={{ py: 4, color: 'text.secondary' }}>
                   {linesMissing
-                    ? 'Không tải được dòng hàng từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.'
-                    : 'Chưa có dòng sản phẩm nào.'}
+                    ? t.orderLinesLoadError
+                    : t.noProductLinesYet}
                 </TableCell>
               </TableRow>
             )}
@@ -1736,7 +1736,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
 
   const otherTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch
@@ -1745,10 +1745,10 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
               onChange={event => setRequirePayment(event.target.checked)}
             />
           }
-          label='Yêu cầu thanh toán'
+          label={t.paymentRequestLabel}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch
@@ -1757,14 +1757,14 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
               onChange={event => setRequireSignature(event.target.checked)}
             />
           }
-          label='Yêu cầu chữ ký'
+          label={t.signatureRequestLabel}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={t.invoiceStatus} value={saleInvoiceStatusLabel(record?.invoiceStatus)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.invoiceStatus} value={saleInvoiceStatusLabel(t, record?.invoiceStatus)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái giao hàng' value={saleDeliveryStatusLabel(record?.deliveryStatus)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.deliveryStatusLabel} value={saleDeliveryStatusLabel(t, record?.deliveryStatus)} />
       </Grid>
       <Grid item xs={12}>
         <TextField
@@ -1875,16 +1875,16 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell sx={{ fontWeight: 500 }}>
-                    {invoice.name && invoice.name !== '/' ? invoice.name : '(Chứng từ nháp)'}
+                    {invoice.name && invoice.name !== '/' ? invoice.name : t.draftDocumentLabel}
                   </TableCell>
                   {relatedInvoicesCols.isColumnVisible('invoiceDate') && (
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(invoice.invoiceDate)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('state') && (
-                    <TableCell align='center'>{billStateLabel(invoice.state)}</TableCell>
+                    <TableCell align='center'>{billStateLabel(t, invoice.state)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('paymentState') && (
-                    <TableCell>{billPaymentStateLabel(invoice.paymentState)}</TableCell>
+                    <TableCell>{billPaymentStateLabel(t, invoice.paymentState)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('amountTotal') && (
                     <TableCell align='right'>{formatMoney(invoice.amountTotal)}</TableCell>
@@ -1941,13 +1941,13 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
                   <TableRow
                     key={picking.id}
                     hover={Boolean(pickingSlug)}
-                    title={pickingSlug ? 'Mở chi tiết phiếu kho này' : undefined}
+                    title={pickingSlug ? t.openStockPickingDetail : undefined}
                     onClick={pickingSlug ? () => openPicking(picking) : undefined}
                     sx={{ cursor: pickingSlug ? 'pointer' : 'default' }}
                   >
                     <TableCell sx={{ fontWeight: 500 }}>{picking.name ?? '—'}</TableCell>
                     {relatedDeliveriesCols.isColumnVisible('state') && (
-                      <TableCell align='center'>{pickingStateLabel(picking.state)}</TableCell>
+                      <TableCell align='center'>{pickingStateLabel(t, picking.state)}</TableCell>
                     )}
                     {relatedDeliveriesCols.isColumnVisible('scheduledDate') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
@@ -1969,7 +1969,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
     </Box>
   )
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createQuotation : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createQuotation : t.saveChangesLabel
 
   const showSend = !isCreate && normalizedState === 'draft'
   const showConfirm = !isCreate && (normalizedState === 'draft' || normalizedState === 'sent')
@@ -2136,7 +2136,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createQuotation : record?.name ?? `Báo giá #${saleOrderId ?? ''}`}
+            {isCreate ? t.createQuotation : record?.name ?? t.quotationNumberLabel(saleOrderId ?? '')}
           </Typography>
         </Box>
 
@@ -2161,38 +2161,38 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
                 saving || acting
               )}
             {showSend &&
-              actionButton('Gửi báo giá', <i className='tabler-send' />, () =>
-                void runAction('send', 'Đã gửi báo giá cho khách hàng.', true)
+              actionButton(t.sendQuotation, <i className='tabler-send' />, () =>
+                void runAction('send', t.quotationSentToCustomer, true)
               )}
             {showConfirm &&
-              actionButton('Xác nhận đơn hàng', <i className='tabler-check' />, () =>
-                void runAction('confirm', 'Đã xác nhận đơn bán hàng.', true)
+              actionButton(t.confirmOrder, <i className='tabler-check' />, () =>
+                void runAction('confirm', t.salesOrderConfirmed, true)
               )}
             {showCreateInvoice &&
               actionButton(
                 createInvoiceBlockedByPolicy
-                  ? 'Chưa lập được hoá đơn: mọi dòng đã khớp số dư theo mốc chính sách hoá đơn của sản phẩm (theo số đặt hoặc đã giao) — phần lệch còn lại chỉ so với tổng số đặt'
-                  : 'Tạo hoá đơn bán hàng / chứng từ hoàn theo chênh lệch đơn–hoá đơn',
+                  ? t.cannotCreateInvoiceMatched
+                  : t.createInvoiceOrRefundByDifference,
                 <i className='tabler-file-invoice' />,
                 () => void handleCreateInvoice(),
                 busy || createInvoiceBlockedByPolicy
               )}
-            {showCancel && actionButton('Hủy báo giá', <i className='tabler-ban' />, () => setDialogAction('cancel'))}
+            {showCancel && actionButton(t.cancelQuotation, <i className='tabler-ban' />, () => setDialogAction('cancel'))}
             {showResetToQuotation &&
               actionButton(
-                'Đưa về báo giá: sửa lượng theo hoá đơn rồi xác nhận lại (tăng: sinh phiếu giao bổ sung phần tăng; giảm dưới đã giao: sinh phiếu nhập trả phần vượt)',
+                t.resetToQuotationHint,
                 <i className='tabler-arrow-back-up' />,
                 () =>
                   void runAction(
                     'draft',
-                    'Đã đưa đơn về báo giá — sửa lượng dòng (tăng/giảm đều được) rồi bấm Xác nhận để sinh phiếu giao bổ sung phần tăng hoặc phiếu nhập trả phần vượt đã giao.'
+                    t.orderResetToQuotationSuccess
                   )
               )}
             {showBackToDraft &&
-              actionButton('Đặt lại báo giá', <i className='tabler-arrow-back-up' />, () =>
-                void runAction('draft', 'Đã đặt lại báo giá thành nháp.')
+              actionButton(t.resetQuotation, <i className='tabler-arrow-back-up' />, () =>
+                void runAction('draft', t.quotationResetToDraft)
               )}
-            {showDelete && actionButton('Xóa báo giá', <i className='tabler-trash' />, () => setDialogAction('delete'))}
+            {showDelete && actionButton(t.deleteQuotationTitle, <i className='tabler-trash' />, () => setDialogAction('delete'))}
             {acting && <CircularProgress size={36} />}
           </Box>
         </Box>
@@ -2224,7 +2224,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
             tabHeight={38}
             defaultValue='lines'
             tabs={[
-              { value: 'lines', label: 'Chi tiết đơn hàng', icon: 'tabler-list-details', content: linesTabContent },
+              { value: 'lines', label: t.orderDetails, icon: 'tabler-list-details', content: linesTabContent },
               { value: 'other', label: t.otherInfo, icon: 'tabler-info-circle', content: otherTabContent },
 
               // VI: Tab Chứng từ liên quan chỉ hiện với báo giá đã lưu (bản nháp mới tạo chưa có chứng từ liên quan).
@@ -2234,7 +2234,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
                 : [
                     {
                       value: 'related',
-                      label: `Chứng từ liên quan${relatedInvoices.length + relatedDeliveries.length > 0 ? ` (${relatedInvoices.length + relatedDeliveries.length})` : ''}`,
+                      label: `${t.relatedDocumentsTab}${relatedInvoices.length + relatedDeliveries.length > 0 ? ` (${relatedInvoices.length + relatedDeliveries.length})` : ''}`,
                       icon: 'tabler-link',
                       content: relatedTabContent
                     }
@@ -2245,12 +2245,12 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
       </Box>
 
       <Dialog open={dialogAction !== null} onClose={() => !busy && setDialogAction(null)}>
-        <DialogTitle>{dialogAction === 'delete' ? t.deleteQuotation : 'Hủy báo giá'}</DialogTitle>
+        <DialogTitle>{dialogAction === 'delete' ? t.deleteQuotation : t.cancelQuotation}</DialogTitle>
         <DialogContent>
           <Typography>
             {dialogAction === 'delete'
-              ? `Bạn có chắc muốn xóa hẳn ${record?.name ?? 'báo giá này'}? Thao tác này không thể hoàn tác.`
-              : `Bạn có chắc muốn hủy ${record?.name ?? 'báo giá này'}? Báo giá đã hủy có thể đặt lại nháp hoặc xóa hẳn.`}
+              ? t.confirmDeleteQuotationForever(record?.name ?? t.thisQuotationName)
+              : t.confirmCancelQuotation(record?.name ?? t.thisQuotationName)}
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -2263,12 +2263,12 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
               if (dialogAction === 'delete') {
                 await handleDelete()
               } else {
-                await runAction('cancel', 'Đã hủy báo giá.')
+                await runAction('cancel', t.quotationCancelled)
                 setDialogAction(null)
               }
             }}
           >
-            {busy ? 'Đang xử lý…' : dialogAction === 'delete' ? t.delete : 'Hủy đơn'}
+            {busy ? t.processingLabel : dialogAction === 'delete' ? t.delete : t.cancelLeaveBtn}
           </Button>
         </DialogActions>
       </Dialog>

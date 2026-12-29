@@ -169,7 +169,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const calendar = json?.data as WorkingScheduleRecordType
@@ -226,8 +226,8 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -271,7 +271,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên lịch làm việc là bắt buộc.')
+      setError(t.workScheduleNameRequired)
 
       return
     }
@@ -279,18 +279,18 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
     const variable = isVariable(calendarType)
 
     for (const [index, line] of lines.entries()) {
-      const rowLabel = `Dòng giờ làm việc ${index + 1}`
+      const rowLabel = t.workHoursLineLabel(index + 1)
 
       if (variable && !line.date) {
         setSuccess('')
-        setError(`${rowLabel}: ngày cụ thể là bắt buộc với lịch theo ngày.`)
+        setError(t.specificDateRequiredForDailySchedule(rowLabel))
 
         return
       }
 
       if (!variable && !line.dayOfWeek) {
         setSuccess('')
-        setError(`${rowLabel}: thứ trong tuần là bắt buộc.`)
+        setError(t.weekdayRequired(rowLabel))
 
         return
       }
@@ -300,13 +300,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
 
         if (!Number.isFinite(duration) || duration <= 0) {
           setSuccess('')
-          setError(`${rowLabel}: số giờ theo thời lượng phải lớn hơn 0.`)
+          setError(t.durationHoursMustBePositive(rowLabel))
 
           return
         }
       } else if (!(timeStringToDecimal(line.hourTo) > timeStringToDecimal(line.hourFrom))) {
         setSuccess('')
-        setError(`${rowLabel}: giờ đến phải lớn hơn giờ từ.`)
+        setError(t.endTimeMustBeAfterStartTime(rowLabel))
 
         return
       }
@@ -385,7 +385,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -397,7 +397,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu lịch làm việc.')
+        setSuccess(t.workScheduleSaved)
         setRecord({ ...(record as WorkingScheduleRecordType), name: name.trim() })
       }
     } catch (exception) {
@@ -411,13 +411,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createSchedule : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createSchedule : t.saveChangesLabel
 
   const referenceOptions = calendarOptions.filter(option => String(option.id) !== scheduleId)
 
   const generalTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={8}>
+      <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
         <TextField
           fullWidth
           size='small'
@@ -428,7 +428,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
           required
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.company}</InputLabel>
           <Select label={t.company} value={companyId} onChange={event => setCompanyId(event.target.value)} disabled={saving}>
@@ -437,13 +437,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
             </MenuItem>
             {companies.map(company => (
               <MenuItem key={company.id} value={String(company.id)}>
-                {company.name ?? `Công ty #${company.id}`}
+                {company.name ?? t.companyIdLabel(company.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.scheduleType}</InputLabel>
           <Select label={t.scheduleType} value={calendarType} onChange={event => setCalendarType(event.target.value)} disabled={saving}>
@@ -455,55 +455,55 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='number'
-          label='Giờ mỗi tuần'
-          helperText={isFixedType ? 'Tự tính từ các dòng giờ làm việc (lịch cố định)' : undefined}
+          label={t.hoursPerWeek2}
+          helperText={isFixedType ? t.autoCalculatedFromWorkHourLinesFixed : undefined}
           value={isFixedType ? String(summary.totalHours) : hoursPerWeekInput}
           onChange={event => setHoursPerWeekInput(event.target.value)}
           disabled={saving || isFixedType}
           inputProps={{ min: 0, step: 'any' }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
-          label='Giờ trung bình mỗi ngày'
-          helperText='Tự tính từ các dòng giờ làm việc'
-          value={formatDecimalHours(summary.distinctDays > 0 ? summary.hoursPerDay : record?.hours_per_day)}
+          label={t.averageHoursPerDay}
+          helperText={t.autoCalculatedFromWorkHourLines}
+          value={formatDecimalHours(locale, summary.distinctDays > 0 ? summary.hoursPerDay : record?.hours_per_day)}
           disabled
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='number'
-          label='Ngày mỗi tuần'
-          helperText={isFixedType ? 'Tự tính từ các dòng giờ làm việc (lịch cố định)' : undefined}
+          label={t.daysPerWeek2}
+          helperText={isFixedType ? t.autoCalculatedFromWorkHourLinesFixed : undefined}
           value={isFixedType ? String(summary.distinctDays) : daysPerWeekInput}
           onChange={event => setDaysPerWeekInput(event.target.value)}
           disabled={saving || isFixedType}
           inputProps={{ min: 0, step: 'any' }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='number'
-          label='Giờ toàn thời gian bắt buộc'
+          label={t.requiredFullTimeHours}
           value={fullTimeRequiredHours}
           onChange={event => setFullTimeRequiredHours(event.target.value)}
           disabled={saving}
           inputProps={{ min: 0, step: 'any' }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.referenceSchedule}</InputLabel>
           <Select
@@ -517,13 +517,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
             </MenuItem>
             {referenceOptions.map(calendar => (
               <MenuItem key={calendar.id} value={String(calendar.id)}>
-                {calendar.name ?? `Lịch #${calendar.id}`}
+                {calendar.name ?? t.calendarIdLabel(calendar.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.accrualPlan}</InputLabel>
           <Select
@@ -537,13 +537,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
             </MenuItem>
             {accrualPlans.map(plan => (
               <MenuItem key={plan.id} value={String(plan.id)}>
-                {plan.name ?? `Kế hoạch #${plan.id}`}
+                {plan.name ?? t.planIdLabel(plan.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
           label={t.active}
@@ -551,14 +551,14 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       </Grid>
       {record && (
         <>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Số nhân viên dùng lịch này' value={formatDecimalHours(record.employees_count)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.employeesUsingScheduleLabel} value={formatDecimalHours(locale, record.employees_count)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Số tài nguyên công việc' value={formatDecimalHours(record.work_resources_count)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.workResourceCountLabel} value={formatDecimalHours(locale, record.work_resources_count)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Số ngày lễ liên quan' value={formatDecimalHours(record.associated_leaves_count)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.relatedHolidayCountLabel} value={formatDecimalHours(locale, record.associated_leaves_count)} disabled />
           </Grid>
         </>
       )}
@@ -568,8 +568,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
   const attendanceTabContent = (
     <Box>
       <Typography variant='body2' sx={{ color: 'text.secondary', fontStyle: 'italic', mb: 3 }}>
-        Các khung giờ làm việc của lịch này. Bật “Theo thời lượng” cho dòng cả ngày tính theo số giờ (như lịch
-        40 giờ/tuần), tắt để khai giờ bắt đầu–kết thúc từng ca.
+        {t.workingScheduleAttendanceLinesNote}
       </Typography>
       <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: '2px' }}>
         <Table
@@ -591,7 +590,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
         >
           <TableHead>
             <TableRow>
-              <TableCell>{isVariable(calendarType) ? t.date : 'Thứ'}</TableCell>
+              <TableCell>{isVariable(calendarType) ? t.date : t.weekdayLabel}</TableCell>
               {isAttendanceColumnVisible('durationBased') && (
                 <TableCell align='center'>{t.byDuration}</TableCell>
               )}
@@ -605,7 +604,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                   calendarType — luôn tick trong popover). EN: Column-picker button in the last header cell, after
                   the Actions column (Weekday/Date locked, label by calendarType — always ticked in the popover). */}
               <ColumnVisibilityPickerCell
-                lockedOptions={[{ key: 'day', label: isVariable(calendarType) ? t.date : 'Thứ' }]}
+                lockedOptions={[{ key: 'day', label: isVariable(calendarType) ? t.date : t.weekdayLabel }]}
                 options={[
                   { key: 'durationBased', label: t.byDuration },
                   { key: 'hourFrom', label: t.fromTime },
@@ -716,7 +715,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                           sx={{ minWidth: 90 }}
                         />
                       ) : (
-                        formatDecimalHours(computedDuration)
+                        formatDecimalHours(locale, computedDuration)
                       )}
                     </TableCell>
                   )}
@@ -758,7 +757,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                         {timeTypeOptions.map(type => (
                           <MenuItem key={type.id} value={String(type.id)}>
                             {type.code ? `${type.code} — ` : ''}
-                            {type.name ?? `Loại #${type.id}`}
+                            {type.name ?? t.typeIdLabel(type.id)}
                           </MenuItem>
                         ))}
                       </Select>
@@ -807,14 +806,13 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mt: 2, flexWrap: 'wrap' }}>
         <Button variant='outlined' size='small' onClick={addLine} disabled={saving} startIcon={<i className='tabler-plus' />}>{t.addWorkLine}</Button>
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Tổng: {formatDecimalHours(summary.totalHours)} giờ trên {summary.distinctDays} ngày
-          {summary.distinctDays > 0 ? ` (trung bình ${formatDecimalHours(summary.hoursPerDay)} giờ/ngày)` : ''}
+          {t.attendanceLinesTotalLabel(formatDecimalHours(locale, summary.totalHours), summary.distinctDays)}
+          {summary.distinctDays > 0 ? t.averageHoursPerDaySuffix(formatDecimalHours(locale, summary.hoursPerDay)) : ''}
         </Typography>
       </Box>
       {!isCreate && lines.length === 0 && (
         <Typography variant='body2' sx={{ color: 'warning.main', mt: 2 }}>
-          Chưa tải được dòng giờ làm việc nào của lịch này — lưu ngay sẽ thay toàn bộ dòng giờ bằng danh sách trống.
-          Hãy tải lại trang trước khi lưu nếu lịch này vốn có khung giờ.
+          {t.workingScheduleLinesLoadFailedNote}
         </Typography>
       )}
     </Box>
@@ -822,7 +820,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
 
   const tabs = [
     { value: 'general', label: t.generalInfo, icon: 'tabler-info-circle', content: generalTabContent },
-    { value: 'hours', label: 'Giờ làm việc', icon: 'tabler-clock', content: attendanceTabContent }
+    { value: 'hours', label: t.workingHoursLabel, icon: 'tabler-clock', content: attendanceTabContent }
   ]
 
   if (loading) {
@@ -882,12 +880,12 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createSchedule : `Chi tiết lịch làm việc${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createSchedule : `${t.workingScheduleDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -912,8 +910,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Lịch làm việc mới sẽ được tạo qua POST {erpUrl}/api/config/resource-calendars. Chỉ tên lịch là bắt buộc;
-          khai các dòng giờ ở tab Giờ làm việc.
+          {t.newWorkingScheduleNote(erpUrl)}
         </Typography>
       )}
 

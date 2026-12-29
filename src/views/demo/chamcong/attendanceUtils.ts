@@ -7,6 +7,8 @@
 // EN: Attendance data from the Java attendance list endpoint (AttendanceResponse):
 //     GET /hrm/hr/attendances/search?... returns PageResponse { items, totalCount, hasNext }
 //     (200/call cap — the attendance sheet loads every 200-record page until totalCount is reached).
+import type { UiLocale } from '@/utils/uiText'
+
 export type AttendanceRecordType = {
   id?: number | null
   employeeId?: number | null
@@ -114,27 +116,34 @@ export function recordOvertimeHours(record: AttendanceRecordType): number {
   return Math.max(Number(record.overtimeHours) || 0, 0)
 }
 
-export function formatHours(value?: number | string | null): string {
+export function formatHours(locale: UiLocale, value?: number | string | null): string {
   if (value == null || value === '') return '—'
 
   const num = typeof value === 'string' ? Number(value) : value
 
   if (Number.isNaN(num)) return String(value)
 
-  return new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(num)
+  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(num)
 }
 
 // VI: Đổi số giờ thập phân sang diễn đạt giờ/phút cho tooltip (vd 7.75 -> "7 giờ 45 phút", 0.5 -> "30 phút").
 // EN: Convert decimal hours to hour/minute wording for tooltips (e.g. 7.75 -> "7 giờ 45 phút", 0.5 -> "30 phút").
-export function formatDurationHours(value?: number | string | null): string {
+export function formatDurationHours(locale: UiLocale, value?: number | string | null): string {
   const totalMinutes = Math.round(Math.max(Number(value) || 0, 0) * 60)
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
+  const hourWord =
+    locale === 'vi' ? 'giờ' : locale === 'en' ? (hours === 1 ? 'hour' : 'hours') : locale === 'fr' ? (hours === 1 ? 'heure' : 'heures') : 'ساعات'
+  const minuteWord =
+    locale === 'vi' ? 'phút' : locale === 'en' ? (minutes === 1 ? 'minute' : 'minutes') : locale === 'fr' ? (minutes === 1 ? 'minute' : 'minutes') : 'دقائق'
 
-  if (hours > 0 && minutes > 0) return `${hours} giờ ${minutes} phút`
-  if (hours > 0) return `${hours} giờ`
+  if (hours > 0 && minutes > 0) return `${hours} ${hourWord} ${minutes} ${minuteWord}`
+  if (hours > 0) return `${hours} ${hourWord}`
 
-  return `${minutes} phút`
+  return `${minutes} ${minuteWord}`
 }
 
 // VI: Số giờ làm việc tính từ cặp giờ Việt Nam (HH:mm) trừ nghỉ giữa ca — dùng cho các thẻ số liệu ở đầu cửa sổ
@@ -199,26 +208,42 @@ export function toVnDateKey(value?: string | null): string {
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`
 }
 
-export function formatDateDmY(dateStr: string): string {
+export function formatDateDmY(locale: UiLocale, dateStr: string): string {
   const parts = dateStr.split('-')
 
-  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr
+  if (parts.length !== 3) return dateStr
+
+  const [year, month, day] = parts.map(Number)
+
+  if (!year || !month || !day) return dateStr
+
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(Date.UTC(year, month - 1, day)))
 }
 
-const WEEKDAY_LONG_VI = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
+const WEEKDAY_LONG_BY_LOCALE: Record<UiLocale, string[]> = {
+  vi: ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  fr: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+}
 
 // VI: Nhãn ngày đầy đủ kiểu "Thứ Hai, 01/06/2026" cho phần đầu nội dung cửa sổ ngày công (ngày tính theo UTC
 //     để không lệch thứ do múi giờ trình duyệt). Chuỗi không hợp lệ thì trả lại đúng chuỗi đã nhận.
 // EN: Full date label like "Thứ Hai, 01/06/2026" for the day window's content header (day math uses UTC so the
 //     browser timezone cannot shift the weekday). Invalid input is returned unchanged.
-export function formatWeekdayVi(dateStr: string): string {
+export function formatWeekday(locale: UiLocale, dateStr: string): string {
   const [year, month, day] = dateStr.split('-').map(Number)
 
   if (!year || !month || !day) return dateStr
 
-  const weekday = WEEKDAY_LONG_VI[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+  const weekday = WEEKDAY_LONG_BY_LOCALE[locale][new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
 
-  return `${weekday}, ${formatDateDmY(dateStr)}`
+  return `${weekday}, ${formatDateDmY(locale, dateStr)}`
 }
 
 function pad2(value: number): string {

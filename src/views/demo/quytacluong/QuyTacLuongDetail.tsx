@@ -33,7 +33,7 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -41,10 +41,10 @@ import type { OdooTabItem } from '@/components/erp/OdooTabs'
 
 // Util Imports (local)
 import {
-  AMOUNT_SELECT_OPTIONS,
-  APPEARS_ON_PAYSLIP_OPTIONS,
-  CONDITION_SELECT_OPTIONS,
-  PYTHON_VARS_HELP,
+  getAmountSelectOptions,
+  getAppearsOnPayslipOptions,
+  getConditionSelectOptions,
+  getPythonVarsHelp,
   normalizeAmountSelect,
   normalizeConditionSelect
 } from './quyTacLuongTypes'
@@ -66,6 +66,7 @@ import type { OptionRowType, RuleRelationsType, SalaryRuleRecordType } from './q
 //     only after being read via the relations endpoint; analytic_distribution is not edited here (BE keeps it).
 const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -181,7 +182,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const rule = json?.data as SalaryRuleRecordType
@@ -256,8 +257,8 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -272,35 +273,35 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên quy tắc lương là bắt buộc.')
+      setError(t.salaryRuleNameRequired)
 
       return
     }
 
     if (!code.trim()) {
       setSuccess('')
-      setError('Mã quy tắc lương là bắt buộc.')
+      setError(t.salaryRuleCodeRequired)
 
       return
     }
 
     if (!relationsLoaded) {
       setSuccess('')
-      setError('Chưa tải được cấu trúc/nhóm/tag hiện tại của quy tắc từ ERP — hãy tải lại trang trước khi lưu.')
+      setError(t.salaryRuleStructureNotLoadedMessage)
 
       return
     }
 
     if (structureIds.length === 0) {
       setSuccess('')
-      setError('Quy tắc lương phải thuộc ít nhất một cấu trúc lương.')
+      setError(t.salaryRuleStructureRequired)
 
       return
     }
 
     if (conditionSelect === 'python' && !conditionPython.trim()) {
       setSuccess('')
-      setError('Điều kiện Python là bắt buộc khi điều kiện theo biểu thức Python.')
+      setError(t.pythonConditionRequired)
 
       return
     }
@@ -308,14 +309,14 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     if (amountSelect === 'percentage') {
       if (conditionSelect !== 'property_input' && !amountPercentageBase.trim()) {
         setSuccess('')
-        setError('Cơ sở tính phần trăm là bắt buộc khi tính theo phần trăm.')
+        setError(t.percentageBaseRequired)
 
         return
       }
 
       if (!Number.isFinite(Number(amountPercentage))) {
         setSuccess('')
-        setError('Phần trăm tính lương phải là một số.')
+        setError(t.salaryPercentageMustBeNumber)
 
         return
       }
@@ -323,21 +324,21 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
 
     if (amountSelect === 'fix' && !Number.isFinite(Number(amountFix))) {
       setSuccess('')
-      setError('Giá trị cố định phải là một số.')
+      setError(t.fixedAmountMustBeNumber)
 
       return
     }
 
     if (amountSelect === 'code' && !amountPythonCompute.trim()) {
       setSuccess('')
-      setError('Mã Python tính lương là bắt buộc khi tính theo mã Python.')
+      setError(t.payrollPythonCodeRequired)
 
       return
     }
 
     if (amountSelect !== 'code' && amountSelect !== 'property_input' && !quantity.trim()) {
       setSuccess('')
-      setError('Số lượng là bắt buộc với cách tính này.')
+      setError(t.quantityRequiredForComputation)
 
       return
     }
@@ -355,7 +356,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     //     allows saving with the section left blank.
     if ((inputUsageEmployee || (inputUsagePayslip && conditionSelect === 'property_input')) && !inputSectionId && sections.length > 0) {
       setSuccess('')
-      setError('Phần đầu vào là bắt buộc với quy tắc nhận đầu vào này.')
+      setError(t.inputSectionRequired)
 
       return
     }
@@ -428,7 +429,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -440,7 +441,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu quy tắc lương.')
+        setSuccess(t.salaryRuleSavedMessage)
         setRecord({ ...(record as SalaryRuleRecordType), name: name.trim(), code: code.trim() })
       }
     } catch (exception) {
@@ -454,7 +455,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createSalaryRule : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createSalaryRule : t.saveChangesLabel
   const inputUsedInDefinition = Boolean(record?.input_used_in_definition)
 
   const renderSwitchField = (
@@ -463,7 +464,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     onChange: (value: boolean) => void,
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControlLabel
         control={<Switch checked={checked} onChange={event => onChange(event.target.checked)} disabled={saving || disabled} size='small' />}
         label={label}
@@ -478,7 +479,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     options: { value: string; label: string }[],
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -499,7 +500,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     options: OptionRowType[],
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select
@@ -516,7 +517,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         >
           {options.map(option => (
             <MenuItem key={option.id} value={option.id}>
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -533,7 +534,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
     disabled = false,
     helperText?: string
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -542,12 +543,12 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           </MenuItem>
           {value &&
             !options.some(option => String(option.id) === value) && (
-              <MenuItem value={value}>{`Mục #${value}`}</MenuItem>
+              <MenuItem value={value}>{t.itemByValue(value)}</MenuItem>
             )}
           {options.map(option => (
             <MenuItem key={option.id} value={String(option.id)}>
               {option.code ? `${option.code} — ` : ''}
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -561,10 +562,10 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
       <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.condition}</Typography>
       <Grid container spacing={4} sx={{ mb: 3 }}>
         {renderSelectField(
-          'Dựa trên (điều kiện)',
+          t.basedOnConditionLabel,
           conditionSelect,
           setConditionSelect,
-          CONDITION_SELECT_OPTIONS,
+          getConditionSelectOptions(locale),
           inputUsedInDefinition
         )}
         {conditionSelect === 'domain' && (
@@ -593,17 +594,17 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               disabled={saving}
             />
             <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-              {PYTHON_VARS_HELP}
+              {getPythonVarsHelp(locale)}
             </Typography>
           </Grid>
         )}
       </Grid>
       <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.computationTab}</Typography>
       <Grid container spacing={4}>
-        {renderSelectField('Cách tính', amountSelect, setAmountSelect, AMOUNT_SELECT_OPTIONS)}
+        {renderSelectField(t.computationMethodLabel, amountSelect, setAmountSelect, getAmountSelectOptions(locale))}
         {amountSelect === 'percentage' && (
           <>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -615,7 +616,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 required={conditionSelect !== 'property_input'}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -630,7 +631,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           </>
         )}
         {amountSelect === 'fix' && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -644,7 +645,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           </Grid>
         )}
         {amountSelect !== 'code' && amountSelect !== 'property_input' && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -670,18 +671,18 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               disabled={saving}
             />
             <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-              {PYTHON_VARS_HELP}
+              {getPythonVarsHelp(locale)}
             </Typography>
           </Grid>
         )}
-        {renderOptionSelectField('Đối tác (khoản phải đóng của công ty)', partnerId, setPartnerId, partners, '(Không chọn)')}
+        {renderOptionSelectField(t.partnerCompanyPayableLabel, partnerId, setPartnerId, partners, t.notChosen)}
       </Grid>
     </Box>
   )
 
   const inputTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -693,16 +694,16 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
         />
       </Grid>
       {renderOptionSelectField(
-        'Phần (section)',
+        t.salaryRuleSectionLabel,
         inputSectionId,
         setInputSectionId,
         sections,
-        '(Không chọn)',
+        t.notChosen,
         false,
-        sections.length === 0 ? 'Chưa có phần đầu vào nào trong hệ thống — có thể lưu để trống phần.' : undefined
+        sections.length === 0 ? t.noInputSectionsHint : undefined
       )}
-      {renderSwitchField('Chọn mặc định', inputSelectedByDefault, setInputSelectedByDefault)}
-      <Grid item xs={12} sm={6} md={4}>
+      {renderSwitchField(t.defaultSelectionLabel, inputSelectedByDefault, setInputSelectedByDefault)}
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -714,7 +715,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           inputProps={{ step: 'any' }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -737,13 +738,13 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           disabled={saving}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           label={t.usedInDefinition}
           value={inputUsedInDefinition ? t.credit : t.no}
-          helperText='Trường hệ thống tính (input_used_in_definition) — chỉ đọc'
+          helperText={t.computedFieldReadonlyHint}
           disabled
         />
       </Grid>
@@ -752,10 +753,10 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
 
   const displayTabContent = (
     <Grid container spacing={4}>
-      {renderSelectField('Hiển thị trên phiếu lương', appearsOnPayslip, setAppearsOnPayslip, APPEARS_ON_PAYSLIP_OPTIONS)}
-      {renderSwitchField('Hiện trong mục thông tin bổ sung trên PDF', displayInPdfExtraInfo, setDisplayInPdfExtraInfo)}
-      {renderSwitchField('Chỉ là tiêu đề (Title only)', titleOnly, setTitleOnly)}
-      <Grid item xs={12} sm={6} md={4}>
+      {renderSelectField(t.showOnPayslipLabel, appearsOnPayslip, setAppearsOnPayslip, getAppearsOnPayslipOptions(locale))}
+      {renderSwitchField(t.showInPdfAdditionalInfoLabel, displayInPdfExtraInfo, setDisplayInPdfExtraInfo)}
+      {renderSwitchField(t.titleOnlyLabel, titleOnly, setTitleOnly)}
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         {/^#[0-9a-fA-F]{6}$/.test(color) ? (
           <TextField
             fullWidth
@@ -778,12 +779,12 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           />
         )}
       </Grid>
-      {renderSwitchField('In đậm', bold, setBold)}
-      {renderSwitchField('In nghiêng', italic, setItalic)}
-      {renderSwitchField('Gạch chân', underline, setUnderline)}
-      {renderSwitchField('Thụt đầu dòng (Indented)', indented, setIndented)}
-      {renderSwitchField('Để trống phía trên (Space Above)', spaceAbove, setSpaceAbove)}
-      {renderSwitchField('Ẩn số tiền (Hide Amount)', hideAmount, setHideAmount)}
+      {renderSwitchField(t.boldLabel, bold, setBold)}
+      {renderSwitchField(t.italicLabel, italic, setItalic)}
+      {renderSwitchField(t.underlineLabel, underline, setUnderline)}
+      {renderSwitchField(t.indentedLabel, indented, setIndented)}
+      {renderSwitchField(t.spaceAboveLabel, spaceAbove, setSpaceAbove)}
+      {renderSwitchField(t.hideAmountLabel, hideAmount, setHideAmount)}
       <Grid item xs={12}>
         <TextField
           fullWidth
@@ -812,21 +813,21 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
 
   const accountingTabContent = (
     <Grid container spacing={4}>
-      {renderOptionSelectField('Tài khoản ghi Nợ', accountDebitId, setAccountDebitId, accounts, '(Không)')}
-      {renderOptionSelectField('Tài khoản ghi Có', accountCreditId, setAccountCreditId, accounts, '(Không)')}
-      {renderMultiSelectField('Tag thuế GTGT dòng Nợ', debitTagIds, setDebitTagIds, tags, !accountDebitId)}
-      {renderMultiSelectField('Tag thuế GTGT dòng Có', creditTagIds, setCreditTagIds, tags, !accountCreditId)}
-      {renderSwitchField('Tách dòng bút toán theo tên (Split on names)', splitMoveLines, setSplitMoveLines)}
-      {renderSwitchField('Loại trừ khỏi số thực nhận (Excluded from Net)', notComputedInNet, setNotComputedInNet)}
+      {renderOptionSelectField(t.debitAccountLabel, accountDebitId, setAccountDebitId, accounts, t.noneLabel)}
+      {renderOptionSelectField(t.creditAccountLabel, accountCreditId, setAccountCreditId, accounts, t.noneLabel)}
+      {renderMultiSelectField(t.debitLineVatTagLabel, debitTagIds, setDebitTagIds, tags, !accountDebitId)}
+      {renderMultiSelectField(t.creditLineVatTagLabel, creditTagIds, setCreditTagIds, tags, !accountCreditId)}
+      {renderSwitchField(t.splitOnNamesLabel, splitMoveLines, setSplitMoveLines)}
+      {renderSwitchField(t.excludedFromNetLabel, notComputedInNet, setNotComputedInNet)}
       {/* VI: Đúng arch Odoo: ô này invisible khi batch_payroll_move_lines bật (cờ readonly hệ thống tính) — ở đây khoá thay vì ẩn.
           EN: Per the Odoo arch: this field is invisible when batch_payroll_move_lines is on (a readonly computed flag) — locked here instead of hidden. */}
       {renderSwitchField(
-        'Đặt nhân viên trên dòng bút toán',
+        t.employeeOnJournalLineLabel,
         employeeMoveLine,
         setEmployeeMoveLine,
         Boolean(record?.batch_payroll_move_lines)
       )}
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -845,7 +846,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           multiline
           rows={2}
           label={t.analyticDistribution}
-          helperText='Hệ thống quản lý theo cấu hình phân bổ phân tích — trang này chỉ hiển thị để đối chiếu, giữ nguyên khi lưu'
+          helperText={t.analyticAllocationPageHint}
           value={record?.analytic_distribution == null ? '—' : JSON.stringify(record.analytic_distribution)}
           disabled
         />
@@ -919,12 +920,12 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createSalaryRule : `Chi tiết quy tắc lương${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createSalaryRule : `${t.salaryRuleDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -970,7 +971,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
           {/* VI: Khối chính phía trên notebook như form Odoo (main_details): mã/nhóm/cấu trúc/inputtable/quốc gia/trình tự.
               EN: Main block above the notebook like the Odoo form (main_details): code/categories/structures/inputtable/country/sequence. */}
           <Grid container spacing={4} sx={{ mb: 4, flexShrink: 0 }}>
-            <Grid item xs={12} sm={6} md={8}>
+            <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
               <TextField
                 fullWidth
                 size='small'
@@ -982,7 +983,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -993,15 +994,15 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 required
               />
             </Grid>
-            {renderMultiSelectField('Nhóm lương (Categories)', categoryIds, setCategoryIds, categories)}
+            {renderMultiSelectField(t.salaryCategoriesLabel, categoryIds, setCategoryIds, categories)}
             {renderMultiSelectField(
-              'Cấu trúc lương',
+              t.payrollStructureParen,
               structureIds,
               setStructureIds,
               structures,
               inputUsedInDefinition
             )}
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={
                   <Switch
@@ -1014,7 +1015,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 label={t.inputFromEmployee}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={
                   <Switch
@@ -1027,8 +1028,8 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 label={t.inputFromPayslip}
               />
             </Grid>
-            {renderOptionSelectField('Quốc gia', countryId, setCountryId, countries, '(Tất cả quốc gia)')}
-            <Grid item xs={12} sm={6} md={4}>
+            {renderOptionSelectField(t.country, countryId, setCountryId, countries, t.allCountriesOption)}
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -1041,11 +1042,11 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
               />
             </Grid>
             {renderSwitchField(
-              'Tính vào chi phí người sử dụng lao động (Employer Cost)',
+              t.employerCostLabel,
               appearsOnEmployeeCostDashboard,
               setAppearsOnEmployeeCostDashboard
             )}
-            {renderSwitchField('Đang sử dụng', active, setActive)}
+            {renderSwitchField(t.active, active, setActive)}
           </Grid>
           <OdooTabs tabGap='2px' strongTabColors roundedTabCorners tabHeight={38} defaultValue='general' tabs={tabs} />
         </Box>

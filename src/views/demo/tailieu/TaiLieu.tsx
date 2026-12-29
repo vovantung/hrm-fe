@@ -18,6 +18,12 @@
 //     tables/workflows/diagrams/technical block...) keep their rendering mechanism. No sticky breadcrumb row
 //     at the top of the content (the left panel already shows navigation). Still in (blank-layout-pages) with
 //     its own Odoo-docs header, no Print / "Open ERP app" buttons.
+// VI: Từ 2026-12-29, lề ngang/dọc khi chưa có panel trái (dưới lg: xs/sm/md) dùng đúng
+//     themeConfig.layoutPadding (18px), khớp lề khối nội dung của các trang ứng dụng (bút toán, nhân sự...)
+//     và không nhảy lề ở điểm gãy md = 900px (trước đây 8px/10px ở xs rồi vọt lên 24px ở md).
+// EN: Since 2026-12-29, margins while the left panel is absent (below lg: xs/sm/md) use
+//     themeConfig.layoutPadding (18px), matching the app pages' content margin (journal, employees...)
+//     with no margin jump at the md = 900px breakpoint (previously 8px/10px at xs, then 24px at md).
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -40,6 +46,9 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 
+// Config Imports
+import themeConfig from '@configs/themeConfig'
+
 import { getDocumentTitleLabel } from '@/utils/userHistory'
 
 import {
@@ -58,6 +67,12 @@ import {
   type DocFunction
 } from './docsData'
 import { DOC_TECH } from './docsTechData'
+
+// VI: Lề chuẩn của các trang ứng dụng (StyledMain / StyledHeader dùng themeConfig.layoutPadding), áp cho
+//     hàng header, ô tìm kiếm và cột nội dung của trang tài liệu khi chưa có panel (dưới lg: xs/sm/md).
+// EN: Standard margin of the app pages (StyledMain / StyledHeader use themeConfig.layoutPadding), applied to
+//     the docs header, search box and content column while no panel is shown (below lg: xs/sm/md).
+const MOBILE_MARGIN = `${themeConfig.layoutPadding}px`
 
 const scrollToId = (id: string) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -1628,19 +1643,17 @@ const TaiLieu = () => {
           justifyContent='space-between'
           sx={{
             height: 64,
-            pl: { xs: 2, md: 3.5 },
+            pl: { xs: MOBILE_MARGIN, lg: 3.5 },
 
-            // VI: Mép phải ô tìm kiếm SÁT thẳng mép phải của CỘT NỘI DUNG (không còn khoảng đệm lề) ở mọi
-            //     bề rộng cửa sổ: bề ngang khối header luôn trùng bề ngang khối chung bên dưới (1700px ở xl;
-            //     1310px = panel trái 350px + content tối đa 960px ở lg; toàn bộ cửa sổ dưới lg khi không còn
-            //     panel nào) và đệm phải header chỉ đúng bằng bề ngang panel phải ở xl (350px), các màn nhỏ
-            //     hơn là 0 vì content kéo tới tận mép phải khối chung.
-            // EN: The search box's right edge sits FLUSH with the CONTENT column's right border (no inset gap
-            //     left) at every window width: the header block always matches the combined block below (1700px
-            //     at xl; 1310px = 350px left panel + max 960px content at lg; the full window below lg when no
-            //     panel remains) and the header right padding is exactly the right panel's width at xl (350px),
-            //     0 below, where the content runs to the block's right edge.
-            pr: { xs: 0, md: 0, lg: 0, xl: '350px' },
+            // VI: Mép phải ô tìm kiếm SÁT thẳng mép phải của CỘT NỘI DUNG ở mọi bề rộng cửa sổ: bề ngang
+            //     khối header luôn trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn bộ cửa
+            //     sổ dưới lg) và đệm phải header bằng đúng lề phải cột nội dung: 18px (layoutPadding) dưới lg,
+            //     0 ở lg (content có pr 15px), 350px = bề ngang panel phải ở xl.
+            // EN: The search box's right edge stays FLUSH with the CONTENT column's right border at every
+            //     window width: the header block always matches the combined block below (1700px at xl; 1310px
+            //     at lg; full window below lg) and header right padding equals the content column's right margin:
+            //     18px (layoutPadding) below lg, 0 at lg (content pr 15px), 350px = right panel width at xl.
+            pr: { xs: MOBILE_MARGIN, lg: 0, xl: '350px' },
             maxWidth: { xs: 'none', lg: 1310, xl: 1700 },
             mx: 'auto'
           }}
@@ -1695,7 +1708,7 @@ const TaiLieu = () => {
               at each function section. */}
         </Stack>
         {/* Ô tìm kiếm riêng cho màn hình hẹp */}
-        <Box sx={{ display: { xs: 'block', sm: 'none' }, px: 2, pb: 1.5 }}>
+        <Box sx={{ display: { xs: 'block', sm: 'none' }, px: MOBILE_MARGIN, pb: 1.5 }}>
           <TextField
             size='small'
             fullWidth
@@ -1828,16 +1841,18 @@ const TaiLieu = () => {
             // VI: Trên desktop (từ lg, khi hiện panel trái 350px), text content cách mép phải của panel trái
             //     khoảng 15px (pl 15px + bỏ canh giữa mx auto ở lg để khoảng cách luôn đúng 15px ở mọi bề rộng);
             //     padding phải cũng giảm xuống 15px ở lg cho cân với phía trái (panel cách mép trái khối ~14px,
-            //     text cách panel 15px) thay vì 48px như trước. Dưới lg không có panel nên giữ padding ngang
-            //     20px (xs) / 48px (md) như cũ.
+            //     text cách panel 15px) thay vì 48px như trước. Dưới lg không có panel nên mọi bề rộng
+            //     (xs/sm/md) dùng lề chuẩn của trang ứng dụng (themeConfig.layoutPadding = 18px), không nhảy
+            //     lên 24px ở md = 900px rồi tụt về 18px ở 899px.
             // EN: On desktop (lg and up, with the 350px left panel shown), content text sits about 15px from
             //     the panel's right edge (pl 15px + mx auto disabled at lg so the gap stays 15px at any width);
             //     right padding also drops to 15px at lg to balance the left side (panel text ~14px from the
             //     block's left edge, content text 15px from the panel) instead of the previous 48px. Below lg
-            //     there is no panel, so the previous 20px (xs) / 48px (md) side padding is kept.
-            pl: { xs: 2.5, md: 6, lg: '15px' },
-            pr: { xs: 2.5, md: 6, lg: '15px' },
-            py: 3.5,
+            //     there is no panel, so every width (xs/sm/md) uses the app-standard 18px (layoutPadding)
+            //     margin — no jump to 24px at md = 900px and back to 18px at 899px.
+            pl: { xs: MOBILE_MARGIN, lg: '15px' },
+            pr: { xs: MOBILE_MARGIN, lg: '15px' },
+            py: { xs: MOBILE_MARGIN, lg: 3.5 },
 
             // VI: Trần 960px chỉ còn ở lg (còn panel trái); dưới lg không còn panel nào nên content rộng
             //     100% toàn cửa sổ thay vì bị khóa cứng 960px canh giữa như trước.

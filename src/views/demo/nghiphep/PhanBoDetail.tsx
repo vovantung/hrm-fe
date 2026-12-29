@@ -37,7 +37,8 @@ import { alpha, useTheme } from '@mui/material/styles'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
+import type { UiLocale } from '@/utils/uiText'
 
 // Util Imports (local)
 import {
@@ -124,7 +125,7 @@ const AllocationStateWordmark = ({ allocation }: { allocation: TimeOffAllocation
         ]
 
   return (
-    <Box sx={{ display: 'flex', userSelect: 'none', flexShrink: 0 }} role='status' aria-label='Trạng thái phân bổ'>
+    <Box sx={{ display: 'flex', userSelect: 'none', flexShrink: 0 }} role='status' aria-label={t.allocationStatusLabel}>
       {steps.map((step, index) => {
         const isActive = index === activeIndex
         const isPast = index < activeIndex
@@ -168,18 +169,23 @@ const AllocationStateWordmark = ({ allocation }: { allocation: TimeOffAllocation
 //     loại giờ quy đổi theo tỉ lệ giờ/ngày của chính phân bổ, loại ngày hiện thẳng số ngày.
 // EN: Display a quantity STORED IN DAYS (BE max_leaves/leaves_taken) in the allocation's unit: hour
 //     types convert via the allocation's own hours/days ratio, day types show days directly.
-function formatStoredDaysQty(record: TimeOffAllocationRecordType, daysValue?: number | string | null): string {
+function formatStoredDaysQty(
+  t: ReturnType<typeof useUiText>,
+  locale: UiLocale,
+  record: TimeOffAllocationRecordType,
+  daysValue?: number | string | null
+): string {
   if ((record.typeRequestUnit ?? '').trim().toLowerCase() === 'hour') {
     const grantDays = Number(record.numberOfDays)
     const grantHours = Number(record.numberOfHours)
     const days = Number(daysValue)
 
     if (Number.isFinite(days) && grantDays > 0 && Number.isFinite(grantHours)) {
-      return formatLeaveHours(days * (grantHours / grantDays))
+      return formatLeaveHours(locale, days * (grantHours / grantDays))
     }
   }
 
-  return `${formatLeaveDays(daysValue)} ngày`
+  return t.allocationDaysValueLabel(formatLeaveDays(locale, daysValue))
 }
 
 // VI: Trang chi tiết (phê duyệt/xem/sửa) và tạo mới phân bổ ngày nghỉ — một form dùng chung theo
@@ -192,6 +198,7 @@ function formatStoredDaysQty(record: TimeOffAllocationRecordType, daysValue?: nu
 //     a single action_approve button labelled Approve/Validate by the can_* flags.
 const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -271,7 +278,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
   const notesLocked = formDisabled || (!isCreate && stateKey !== 'confirm')
 
   const isHourType = (selectedWet?.request_unit ?? '').trim().toLowerCase() === 'hour'
-  const amountLabel = isHourType ? 'Số lượng phân bổ (giờ)' : 'Số lượng phân bổ (ngày)'
+  const amountLabel = isHourType ? t.allocationQuantityHoursLabel : t.allocationQuantityDaysLabel
 
   const syncFormFromRecord = (rec: TimeOffAllocationRecordType) => {
     setRecord(rec)
@@ -326,15 +333,15 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       syncFormFromRecord((json?.data ?? json) as TimeOffAllocationRecordType)
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa (endpoint phân bổ cần JVM đã khởi động lại bản mới).`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningAllocationError(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -371,35 +378,35 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
 
     if (!formEmployeeId) {
       setSuccess('')
-      setError('Chưa chọn nhân viên.')
+      setError(t.employeeNotSelectedError)
 
       return
     }
 
     if (!wetId) {
       setSuccess('')
-      setError('Chưa chọn loại phân bổ.')
+      setError(t.allocationTypeNotSelectedError)
 
       return
     }
 
     if (!formDateFrom) {
       setSuccess('')
-      setError('Chưa chọn ngày bắt đầu hiệu lực.')
+      setError(t.allocationEffectiveStartNotSelectedError)
 
       return
     }
 
     if (formDateTo && formDateTo < formDateFrom) {
       setSuccess('')
-      setError('Ngày hết hiệu lực phải sau hoặc bằng ngày bắt đầu hiệu lực.')
+      setError(t.allocationEffectiveEndAfterStartError)
 
       return
     }
 
     if (!(amount > 0)) {
       setSuccess('')
-      setError(isHourType ? 'Số giờ phân bổ phải lớn hơn 0.' : 'Số ngày phân bổ phải lớn hơn 0.')
+      setError(isHourType ? t.allocationHoursPositiveError : t.allocationDaysPositiveError)
 
       return
     }
@@ -438,7 +445,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const saved = (json?.data ?? json) as TimeOffAllocationRecordType
@@ -451,7 +458,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
         }
       } else {
         if (saved?.id != null) syncFormFromRecord(saved)
-        setSuccess('Đã lưu phân bổ ngày nghỉ.')
+        setSuccess(t.allocationSavedMessage)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveAllocationFailed)
@@ -478,7 +485,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const updated = (json?.data ?? json) as TimeOffAllocationRecordType
@@ -487,10 +494,10 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
 
       setSuccess(
         action === 'refuse'
-          ? 'Đã từ chối phân bổ.'
+          ? t.allocationRejectedMessage
           : (updated?.state ?? '').trim().toLowerCase() === 'validate1'
-            ? 'Đã phê duyệt phân bổ (bước 1).'
-            : 'Đã duyệt phân bổ.'
+            ? t.allocationStep1ApprovedMessage
+            : t.allocationApprovedMessage
       )
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.operationFailed)
@@ -511,7 +518,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       router.push(pathname.replace(/\/[^/]+$/, ''))
@@ -527,7 +534,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createAllocation : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createAllocation : t.saveChangesLabel
 
   const both = (record?.validationType ?? '').trim().toLowerCase() === 'both'
 
@@ -540,7 +547,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
     record?.canRefuse ?? (stateKey === 'confirm' || stateKey === 'validate1' || stateKey === 'validate')
 
   const canDelete = !isCreate && (stateKey === 'confirm' || stateKey === 'refuse')
-  const approveLabel = canApprove ? 'Phê duyệt' : 'Xác thực'
+  const approveLabel = canApprove ? t.approvalLabel : t.validationLabel
 
   const chipColor =
     stateKey === 'validate'
@@ -629,11 +636,11 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
             {isCreate
-              ? 'Tạo mới phân bổ ngày nghỉ'
-              : `Chi tiết phân bổ${record?.employeeName ? ` — ${record.employeeName}` : ''}${record?.id ? ` #${record.id}` : ''}`}
+              ? t.createNewLeaveAllocationLabel
+              : `${t.allocationDetailsTitle}${record?.employeeName ? ` — ${record.employeeName}` : ''}${record?.id ? ` #${record.id}` : ''}`}
           </Typography>
           {record && (
-            <Chip size='small' label={allocationStateLabel(record.state)} color={chipColor} variant='outlined' />
+            <Chip size='small' label={allocationStateLabel(locale, record.state)} color={chipColor} variant='outlined' />
           )}
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1.5 }}>
@@ -648,8 +655,8 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {(canApprove || canValidate) &&
               renderActionButton('tabler-check', approveLabel, () => void runAction('approve'), 'approve')}
-            {canRefuse && renderActionButton('tabler-x', 'Từ chối', () => void runAction('refuse'), 'refuse')}
-            {canDelete && renderActionButton('tabler-trash', 'Xóa phân bổ', () => setDeleteOpen(true), 'delete')}
+            {canRefuse && renderActionButton('tabler-x', t.reject, () => void runAction('refuse'), 'refuse')}
+            {canDelete && renderActionButton('tabler-trash', t.deleteAllocationTitle, () => setDeleteOpen(true), 'delete')}
             {editable && (
               <Tooltip title={saveLabel}>
                 <span>
@@ -670,8 +677,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
 
       {!isCreate && !editable && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Phân bổ đã duyệt hoặc đã từ chối không sửa trực tiếp được trên form này (đúng như form phân bổ của
-          Odoo); muốn xóa thì từ chối trước rồi xóa nếu cần.
+          {t.allocationEditBlockedNote}
         </Typography>
       )}
 
@@ -689,33 +695,33 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
         <Box sx={{ mt: 4 }}>
           <Grid container spacing={4}>
-            <Grid item xs={12} sm={6} md={8}>
+            <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
               <TextField
                 fullWidth
                 size='small'
                 label={t.titleLabel}
-                placeholder='VD: Nghỉ phép năm (từ 01/01/2026 đến 31/12/2026)'
+                placeholder={t.annualLeaveExamplePlaceholder}
                 value={formName}
                 onChange={event => setFormName(event.target.value)}
                 disabled={formDisabled || stateKey === 'refuse'}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
                 disabled
-                label='Kiểu duyệt phân bổ'
+                label={t.allocationApprovalTypeLabel}
                 value={
                   isCreate
-                    ? validationTypeLabel(selectedWet?.allocation_validation_type)
-                    : validationTypeLabel(record?.validationType)
+                    ? validationTypeLabel(locale, selectedWet?.allocation_validation_type)
+                    : validationTypeLabel(locale, record?.validationType)
                 }
                 InputProps={{ readOnly: true }}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel required>{t.employee}</InputLabel>
                 <Select
@@ -729,13 +735,13 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                   </MenuItem>
                   {employees.map(employee => (
                     <MenuItem key={employee.id} value={String(employee.id)}>
-                      {employee.name ?? `Nhân viên #${employee.id}`}
+                      {employee.name ?? t.employeeById(employee.id)}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.department}</InputLabel>
                 <Select
@@ -749,13 +755,13 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                   </MenuItem>
                   {departments.map(department => (
                     <MenuItem key={department.id} value={String(department.id)}>
-                      {department.name ?? `Phòng ban #${department.id}`}
+                      {department.name ?? t.departmentByIdLabel(department.id)}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel required>{t.allocationType}</InputLabel>
                 <Select
@@ -769,39 +775,39 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                   </MenuItem>
                   {wetOptions.map(wet => (
                     <MenuItem key={wet.id} value={String(wet.id)}>
-                      {wet.name ?? `Loại #${wet.id}`}
+                      {wet.name ?? t.leaveTypeWetLabel(wet.id)}
                       {wet.code ? ` (${wet.code})` : ''}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
                 required
                 type='date'
-                label='Ngày bắt đầu hiệu lực'
+                label={t.effectiveStartDateLabel}
                 value={formDateFrom}
                 onChange={event => setFormDateFrom(event.target.value)}
                 disabled={formDisabled}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
                 type='date'
-                label='Ngày hết hiệu lực (trống = không giới hạn)'
+                label={t.effectiveEndDateUnlimitedLabel}
                 value={formDateTo}
                 onChange={event => setFormDateTo(event.target.value)}
                 disabled={dateToLocked}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -814,7 +820,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                 inputProps={{ min: 0, step: 'any' }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.accrualPlan}</InputLabel>
                 <Select
@@ -828,7 +834,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                   </MenuItem>
                   {accrualPlanOptions.map(plan => (
                     <MenuItem key={plan.id} value={String(plan.id)}>
-                      {plan.name ?? plan.display_name ?? `Kế hoạch #${plan.id}`}
+                      {plan.name ?? plan.display_name ?? t.planIdLabel(plan.id)}
                     </MenuItem>
                   ))}
                 </Select>
@@ -836,40 +842,40 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
             </Grid>
             {!isCreate && record && (
               <>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
                     disabled
-                    label='Số lượng đã cấp tối đa'
-                    value={formatStoredDaysQty(record, record.maxLeaves)}
+                    label={t.maxAllocatedQuantityLabel}
+                    value={formatStoredDaysQty(t, locale, record, record.maxLeaves)}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
                     disabled
-                    label='Đã dùng'
-                    value={formatStoredDaysQty(record, record.leavesTaken)}
+                    label={t.usedLabel}
+                    value={formatStoredDaysQty(t, locale, record, record.leavesTaken)}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
                     disabled
                     label={t.remaining}
-                    value={formatAllocationRemaining(record)}
+                    value={formatAllocationRemaining(locale, record)}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
@@ -880,7 +886,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
@@ -891,13 +897,13 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
                     disabled
-                    label='Số lượng phân bổ đã lưu'
-                    value={formatAllocationQty(record)}
+                    label={t.savedAllocationQuantityLabel}
+                    value={formatAllocationQty(locale, record)}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
                   />
@@ -910,7 +916,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                 size='small'
                 multiline
                 minRows={2}
-                label='Lý do'
+                label={t.reasonLabel}
                 placeholder={t.addReasonPh}
                 value={formNotes}
                 onChange={event => setFormNotes(event.target.value)}
@@ -925,21 +931,21 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
         <DialogTitle>{t.deleteAllocationTitle2}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa phân bổ{' '}
+            {t.deleteAllocationPrefix}{' '}
             <strong>
               {record?.nameValidity ?? record?.name ?? `#${record?.id ?? ''}`} —{' '}
-              {record?.employeeName ?? `nhân viên #${record?.employeeId ?? ''}`}
+              {record?.employeeName ?? t.employeeByIdLabel(record?.employeeId ?? '')}
             </strong>
             ?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            Chỉ xóa được phân bổ đang chờ duyệt hoặc đã từ chối; phân bổ đã duyệt phải từ chối trước.
+            {t.allocationDeleteOnlyPendingNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDeleteOpen(false)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteAllocationTitle}
+            {deleting ? t.deletingLabel : t.deleteAllocationTitle}
           </Button>
         </DialogActions>
       </Dialog>

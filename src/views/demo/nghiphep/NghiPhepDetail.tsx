@@ -52,7 +52,7 @@ import {
   type TimeOffRecordType,
   type WorkEntryTypeRowType
 } from './timeOffUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // VI: Suy chế độ thời lượng trên form từ bản ghi đã lưu, đúng cách BE lưu request_duration sang từ
 //     vựng Odoo ('specific' cho loại giờ; nửa ngày suy từ cặp period như resolveLeaveDuration).
@@ -83,14 +83,15 @@ function todayIsoLocal(): string {
 
 // VI: Trang chi tiết (duyệt/xem/sửa) và tạo mới đơn nghỉ — một form dùng chung theo sườn trang chi
 //     tiết Nhân viên (header quay lại 32px + Lưu 36px + nút panel lịch sử cuối cụm, lưới form
-//     1→2→3 cột), với các nút hành động trạng thái theo máy trạng thái Odoo trên form manager
+//     1→2→3→4→5 cột), với các nút hành động trạng thái theo máy trạng thái Odoo trên form manager
 //     (Phê duyệt/Xác thực qua action_approve, Back to Approval, Từ chối, Hủy) và Xóa khi chưa duyệt.
 // EN: Leave detail (view/edit/approve) and creation — one shared form on the employee-detail
-//     skeleton (32px back + 36px Save + history-panel toggle last in the header cluster, 1→2→3
+//     skeleton (32px back + 36px Save + history-panel toggle last in the header cluster, 1→2→3→4→5
 //     column form grid), with state action buttons per the Odoo manager-form state machine
 //     (Approve/Validate via action_approve, Back to Approval, Refuse, Cancel) and Delete pre-validation.
 const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -203,15 +204,15 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       syncFormFromRecord((json?.data ?? json) as TimeOffRecordType)
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -253,7 +254,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
 
         if (!cancelled && data) {
           setBalanceText(
-            `Số dư ${selectedWet.name ?? selectedWet.code ?? ''}: còn lại ${formatLeaveDays(data.remainingDays)} ngày (đã cấp ${formatLeaveDays(data.allocatedDays)} · đã nghỉ ${formatLeaveDays(data.takenDays)})`
+            t.leaveBalanceSummary(selectedWet.name ?? selectedWet.code ?? '', formatLeaveDays(locale, data.remainingDays), formatLeaveDays(locale, data.allocatedDays), formatLeaveDays(locale, data.takenDays))
           )
         }
       } catch {
@@ -281,42 +282,42 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
 
     if (!formEmployeeId) {
       setSuccess('')
-      setError('Chưa chọn nhân viên.')
+      setError(t.employeeNotSelectedError)
 
       return
     }
 
     if (!wetId) {
       setSuccess('')
-      setError('Chưa chọn loại nghỉ.')
+      setError(t.leaveTypeNotSelectedError)
 
       return
     }
 
     if (!formFrom || !formTo) {
       setSuccess('')
-      setError('Chưa chọn khoảng ngày nghỉ.')
+      setError(t.leaveDateRangeNotSelectedError)
 
       return
     }
 
     if (formTo < formFrom) {
       setSuccess('')
-      setError('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.')
+      setError(t.leaveEndDateAfterStartError)
 
       return
     }
 
     if ((formMode === 'am' || formMode === 'pm') && formFrom !== formTo) {
       setSuccess('')
-      setError('Buổi sáng/chiều chỉ áp dụng cho một ngày.')
+      setError(t.morningAfternoonSingleDayError)
 
       return
     }
 
     if (formMode === 'specific' && !(Number(formHours) > 0)) {
       setSuccess('')
-      setError('Số giờ nghỉ phải lớn hơn 0.')
+      setError(t.leaveHoursPositiveError)
 
       return
     }
@@ -351,7 +352,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const saved = (json?.data ?? json) as TimeOffRecordType
@@ -366,7 +367,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
         // VI: BE dựng lại đơn đã sửa về confirm nên đồng bộ form từ DTO vừa lưu thay vì giữ trạng thái cũ.
         // EN: The BE rebuilds edited leaves at confirm, so resync the form from the saved DTO.
         if (saved?.id != null) syncFormFromRecord(saved)
-        setSuccess('Đã lưu đơn nghỉ (đơn quay về chờ duyệt).')
+        setSuccess(t.leaveRequestSavedPendingMessage)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveLeaveFailed2)
@@ -393,7 +394,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const updated = (json?.data ?? json) as TimeOffRecordType
@@ -402,12 +403,12 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
 
       setSuccess(
         action === 'approve'
-          ? 'Đã duyệt đơn nghỉ.'
+          ? t.leaveRequestApprovedMessage
           : action === 'refuse'
-            ? 'Đã từ chối đơn nghỉ.'
+            ? t.leaveRequestRejectedMessage
             : action === 'cancel'
-              ? 'Đã huỷ đơn nghỉ.'
-              : 'Đã đưa đơn về chờ duyệt.'
+              ? t.leaveRequestCancelledMessage
+              : t.leaveRequestReturnedToPendingMessage
       )
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.operationFailed)
@@ -428,7 +429,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       router.push(pathname.replace(/\/[^/]+$/, ''))
@@ -444,12 +445,12 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createLeave : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createLeave : t.saveChangesLabel
 
   const canApprove = !isCreate && (stateKey === 'confirm' || stateKey === 'validate1')
 
   const approveLabel =
-    stateKey === 'confirm' && (record?.validationType ?? '').trim().toLowerCase() === 'both' ? t.approvedStep1 : 'Duyệt'
+    stateKey === 'confirm' && (record?.validationType ?? '').trim().toLowerCase() === 'both' ? t.approvedStep1 : t.approveLabel
 
   const canRefuse = !isCreate && (stateKey === 'confirm' || stateKey === 'validate1')
   const canCancel = !isCreate && (stateKey === 'confirm' || stateKey === 'validate1' || stateKey === 'validate')
@@ -554,11 +555,11 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
             {isCreate
-              ? 'Tạo mới ngày nghỉ'
-              : `Chi tiết ngày nghỉ${record?.employeeName ? ` — ${record.employeeName}` : ''}${record?.id ? ` #${record.id}` : ''}`}
+              ? t.createNewLeaveDayLabel
+              : `${t.leaveDetailsTitle}${record?.employeeName ? ` — ${record.employeeName}` : ''}${record?.id ? ` #${record.id}` : ''}`}
           </Typography>
           {record && (
-            <Chip size='small' label={leaveStateLabel(record.state)} color={chipColor} variant='outlined' />
+            <Chip size='small' label={leaveStateLabel(locale, record.state)} color={chipColor} variant='outlined' />
           )}
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1.5 }}>
@@ -572,12 +573,12 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {canApprove && renderActionButton('tabler-check', approveLabel, () => void runAction('approve'), 'approve')}
-            {canRefuse && renderActionButton('tabler-x', 'Từ chối', () => void runAction('refuse'), 'refuse')}
-            {canCancel && renderActionButton('tabler-ban', 'Huỷ đơn', () => void runAction('cancel'), 'cancel')}
+            {canRefuse && renderActionButton('tabler-x', t.reject, () => void runAction('refuse'), 'refuse')}
+            {canCancel && renderActionButton('tabler-ban', t.cancelRequestLabel, () => void runAction('cancel'), 'cancel')}
             {canBack &&
-              renderActionButton('tabler-arrow-back-up', 'Đưa về chờ duyệt', () => void runAction('back-to-approval'), 'back-to-approval')}
+              renderActionButton('tabler-arrow-back-up', t.sendForApproval, () => void runAction('back-to-approval'), 'back-to-approval')}
             {canDelete &&
-              renderActionButton('tabler-trash', 'Xóa đơn nghỉ', () => setDeleteOpen(true), 'delete')}
+              renderActionButton('tabler-trash', t.deleteLeaveTitle2, () => setDeleteOpen(true), 'delete')}
             {editable && (
               <Tooltip title={saveLabel}>
                 <span>
@@ -598,8 +599,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
 
       {!isCreate && !editable && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Đơn nghỉ chỉ sửa được khi đang chờ duyệt (như form Odoo); ở trạng thái hiện tại form chỉ xem, các nút
-          hành động phía trên vẫn thao tác được theo trạng thái.
+          {t.leaveEditOnlyPendingNote}
         </Typography>
       )}
 
@@ -621,7 +621,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
         <Box sx={{ mt: 4 }}>
           <Grid container spacing={4}>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel required>{t.employee}</InputLabel>
                 <Select
@@ -635,13 +635,13 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                   </MenuItem>
                   {employees.map(employee => (
                     <MenuItem key={employee.id} value={String(employee.id)}>
-                      {employee.name ?? `Nhân viên #${employee.id}`}
+                      {employee.name ?? t.employeeById(employee.id)}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel required>{t.leaveType}</InputLabel>
                 <Select
@@ -655,14 +655,14 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                   </MenuItem>
                   {wetOptions.map(wet => (
                     <MenuItem key={wet.id} value={String(wet.id)}>
-                      {wet.name ?? `Loại #${wet.id}`}
+                      {wet.name ?? t.leaveTypeWetLabel(wet.id)}
                       {wet.code ? ` (${wet.code})` : ''}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -673,33 +673,33 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={8}>
+            <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
               <TextField
                 fullWidth
                 size='small'
                 label={t.description}
-                placeholder='Không có mô tả nào'
+                placeholder={t.noDescriptionLabel}
                 value={formName}
                 onChange={event => setFormName(event.target.value)}
                 disabled={formDisabled}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
                 disabled
-                label='Kiểu duyệt'
+                label={t.approvalTypeLabel}
                 value={
                   isCreate
-                    ? validationTypeLabel(selectedWet?.leave_validation_type)
-                    : validationTypeLabel(record?.validationType)
+                    ? validationTypeLabel(locale, selectedWet?.leave_validation_type)
+                    : validationTypeLabel(locale, record?.validationType)
                 }
                 InputProps={{ readOnly: true }}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -712,7 +712,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -725,7 +725,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel required>{t.duration}</InputLabel>
                 <Select
@@ -734,7 +734,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                   onChange={event => setFormMode(event.target.value as DurationModeType)}
                   disabled={formDisabled || !formWetId}
                 >
-                  {durationOptionsFor(selectedWet).map(option => (
+                  {durationOptionsFor(t, selectedWet).map(option => (
                     <MenuItem key={option.value} value={option.value}>
                       {option.label}
                     </MenuItem>
@@ -743,13 +743,13 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
               </FormControl>
             </Grid>
             {formMode === 'specific' && (
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
                   required
                   type='number'
-                  label='Số giờ nghỉ'
+                  label={t.leaveHoursLabel}
                   value={formHours}
                   onChange={event => setFormHours(event.target.value)}
                   disabled={formDisabled}
@@ -764,18 +764,18 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
             )}
             {!isCreate && record && (
               <>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
                     disabled
-                    label='Thời lượng đã tính'
-                    value={`${formatLeaveDays(record.numberOfDays)} ngày · ${formatLeaveHours(record.numberOfHours)}`}
+                    label={t.computedDurationLabel}
+                    value={t.leaveDurationDaysHoursLabel(formatLeaveDays(locale, record.numberOfDays), formatLeaveHours(locale, record.numberOfHours))}
                     InputProps={{ readOnly: true }}
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
@@ -786,7 +786,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                     InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
@@ -807,22 +807,22 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
         <DialogTitle>{t.deleteLeaveTitle2}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa đơn nghỉ{' '}
+            {t.deleteLeaveRequestPrefix}{' '}
             <strong>
-              {record?.employeeName ?? `#${record?.employeeId ?? ''}`} — từ{' '}
-              {record?.requestDateFrom ? record.requestDateFrom.slice(0, 10) : '—'} đến{' '}
+              {record?.employeeName ?? `#${record?.employeeId ?? ''}`} — {t.fromWord}{' '}
+              {record?.requestDateFrom ? record.requestDateFrom.slice(0, 10) : '—'}{' '}{t.toWord}{' '}
               {record?.requestDateTo ? record.requestDateTo.slice(0, 10) : '—'}
             </strong>
             ?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            Đơn đã duyệt không xóa trực tiếp được qua đường này; đơn chưa duyệt sẽ bị xóa hẳn khỏi hệ thống.
+            {t.approvedLeaveCannotDeleteNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDeleteOpen(false)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteLeaveTitle2}
+            {deleting ? t.deletingLabel : t.deleteLeaveTitle2}
           </Button>
         </DialogActions>
       </Dialog>

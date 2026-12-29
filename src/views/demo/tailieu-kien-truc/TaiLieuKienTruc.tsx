@@ -16,6 +16,12 @@
 //     Word file cv-vovantung-03_2026.docx into kienTrucData.ts in this folder (11 top-level parts,
 //     subsections down to 3 levels, 22 images under public/images/tailieu-kien-truc/). Still in
 //     (blank-layout-pages) with its own docs header, no Print / "Open ERP app" buttons.
+// VI: Từ 2026-12-29, lề ngang/dọc khi chưa có panel trái (dưới lg: xs/sm/md) dùng đúng
+//     themeConfig.layoutPadding (18px), khớp lề khối nội dung của các trang ứng dụng (bút toán, nhân sự...)
+//     và không nhảy lề ở điểm gãy md = 900px (trước đây 8px/10px ở xs rồi vọt lên 24px ở md).
+// EN: Since 2026-12-29, margins while the left panel is absent (below lg: xs/sm/md) use
+//     themeConfig.layoutPadding (18px), matching the app pages' content margin (journal, employees...)
+//     with no margin jump at the md = 900px breakpoint (previously 8px/10px at xs, then 24px at md).
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -30,9 +36,18 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 
+// Config Imports
+import themeConfig from '@configs/themeConfig'
+
 import { getDocumentTitleLabel } from '@/utils/userHistory'
 
 import { ARCH_SECTIONS, type ArchBlock, type ArchSection, type ArchSubsection } from './kienTrucData'
+
+// VI: Lề chuẩn của các trang ứng dụng (StyledMain / StyledHeader dùng themeConfig.layoutPadding), áp cho
+//     hàng header, ô tìm kiếm và cột nội dung của trang tài liệu khi chưa có panel (dưới lg: xs/sm/md).
+// EN: Standard margin of the app pages (StyledMain / StyledHeader use themeConfig.layoutPadding), applied to
+//     the docs header, search box and content column while no panel is shown (below lg: xs/sm/md).
+const MOBILE_MARGIN = `${themeConfig.layoutPadding}px`
 
 // VI: Tiêu đề chính của tài liệu gốc (dòng đầu file Word), hiện làm H1 ở mục lớn đầu tiên.
 // EN: The source document's own title (first line of the Word file), shown as the H1 of the first part.
@@ -584,15 +599,16 @@ const TaiLieuKienTruc = () => {
           justifyContent='space-between'
           sx={{
             height: 64,
-            pl: { xs: 2, md: 3.5 },
+            pl: { xs: MOBILE_MARGIN, lg: 3.5 },
 
             // VI: Mép phải ô tìm kiếm sát thẳng mép phải của CỘT NỘI DUNG ở mọi bề rộng cửa sổ (như trang Hướng dẫn):
-            //     khối header luôn trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn cửa sổ dưới lg)
-            //     và đệm phải header đúng bằng bề ngang panel phải ở xl (350px), các màn nhỏ hơn là 0.
+            //     khối header trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn cửa sổ dưới lg)
+            //     và đệm phải header bằng lề phải cột nội dung: 18px (layoutPadding) dưới lg, 0 ở lg, 350px ở xl.
             // EN: The search box's right edge sits FLUSH with the CONTENT column's right border at every window width
-            //     (like the user guide): the header block always matches the combined block below (1700px at xl;
-            //     1310px at lg; full window below lg) and header right padding is exactly the right panel's width at xl.
-            pr: { xs: 0, md: 0, lg: 0, xl: '350px' },
+            //     (like the user guide): the header block matches the combined block below (1700px at xl; 1310px at
+            //     lg; full window below lg) and header right padding equals the content's right margin: 18px
+            //     (layoutPadding) below lg, 0 at lg, 350px at xl.
+            pr: { xs: MOBILE_MARGIN, lg: 0, xl: '350px' },
             maxWidth: { xs: 'none', lg: 1310, xl: 1700 },
             mx: 'auto'
           }}
@@ -635,7 +651,7 @@ const TaiLieuKienTruc = () => {
           />
         </Stack>
         {/* Ô tìm kiếm riêng cho màn hình hẹp */}
-        <Box sx={{ display: { xs: 'block', sm: 'none' }, px: 2, pb: 1.5 }}>
+        <Box sx={{ display: { xs: 'block', sm: 'none' }, px: MOBILE_MARGIN, pb: 1.5 }}>
           <TextField
             size='small'
             fullWidth
@@ -733,9 +749,9 @@ const TaiLieuKienTruc = () => {
         <Box
           sx={{
             minWidth: 0,
-            pl: { xs: 2.5, md: 6, lg: '15px' },
-            pr: { xs: 2.5, md: 6, lg: '15px' },
-            py: 3.5,
+            pl: { xs: MOBILE_MARGIN, lg: '15px' },
+            pr: { xs: MOBILE_MARGIN, lg: '15px' },
+            py: { xs: MOBILE_MARGIN, lg: 3.5 },
             maxWidth: { xs: 'none', lg: 960, xl: 'none' },
             width: '100%',
             mx: { xs: 'auto', lg: 0 },

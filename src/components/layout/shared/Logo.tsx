@@ -33,13 +33,13 @@ type LogoTextProps = {
   rainbowEffect?: number
 }
 
-// VI: Chu trình hiệu ứng cầu vồng cho chữ Txuyen đầu menu trái: 6 hiệu ứng xoay vòng, mỗi hiệu ứng giữ 60 giây
+// VI: Chu trình hiệu ứng cầu vồng cho chữ TXUYEN ERP đầu menu dọc/ngang: 6 hiệu ứng xoay vòng, mỗi hiệu ứng giữ 60 giây
 //     rồi chuyển tiếp (hết vòng quay lại hiệu ứng đầu): 0 = cầu vồng trượt ngang như trước; 1 = hào quang lan
 //     tỏa từ trung tâm (halo kiểu hào quang trên đầu Phật — vòng sáng nở dần từ tâm); 2 = cực quang chảy chéo;
 //     3 = xoáy conic xoay quanh tâm; 4 = hoàng hôn với dải sáng quét qua; 5 = neon đổi sắc hue-rotate. Mọi
 //     hiệu ứng chỉ đổi nền/position/size/filter của gradient tô chữ (background-clip:text) nên không xê dịch
 //     bố cục; prefers-reduced-motion tắt cả hoạt ảnh lõi lẫn chu trình chuyển hiệu ứng ở component Logo bên dưới.
-// EN: Rainbow-effect cycle for the Txuyen wordmark at the top of the left menu: 6 effects rotating round, each
+// EN: Rainbow-effect cycle for the TXUYEN ERP wordmark at the top of the vertical/horizontal menus: 6 effects rotating round, each
 //     held for 60 seconds before the next (looping back to the first): 0 = the previous horizontal rainbow
 //     slide; 1 = a halo radiating from the center (Buddha-halo style — rings of light expanding from the
 //     middle); 2 = flowing aurora; 3 = a rotating conic swirl; 4 = sunset with a bright band sweeping
@@ -50,9 +50,9 @@ const RAINBOW_EFFECT_INTERVAL_MS = 60_000
 const RAINBOW_EFFECT_COUNT = 6
 
 const RAINBOW_EFFECT_COMMON_CSS = `
-  font-family: 'SFProText', 'Public Sans', sans-serif;
+  font-family: 'SFProDisplay', 'Public Sans', sans-serif;
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   font-size: 1.375rem;
   letter-spacing: 0.02em;
   color: transparent;
@@ -233,21 +233,21 @@ const LogoText = styled.span<LogoTextProps>`
       ? 'opacity: 0; margin-inline-start: 0;'
       : 'opacity: 1; margin-inline-start: 12px;'}
 
-  // VI: Font hiển thị SFProText bản Black Italic (file local /font/SFProText-BlackItalic.otf, khai báo
-  //     @font-face ở đầu globals.css đúng nét 900 italic) cho chữ tên ứng dụng ở đầu menu trái (biến thể
-  //     showIcon) kèm chu trình hiệu ứng cầu vồng theo thời gian (6 hiệu ứng, mỗi hiệu ứng 60 giây, xem hằng
-  //     RAINBOW_EFFECT_* phía trên): gradient tô chữ bằng background-clip:text, hiệu ứng đang chọn theo prop
-  //     rainbowEffect do component Logo luân phiên truyền vào; tôn trọng prefers-reduced-motion bằng cách tắt
-  //     chuyển động. Chữ dùng đúng nét đậm nghiêng thiết kế sẵn của file (font-weight 900 + font-style italic,
-  //     không tổng hợp đậm thêm). Font lỗi/không tải được sẽ rơi về font theme.
-  // EN: SFProText Black Italic display font (the local /font/SFProText-BlackItalic.otf file, declared via
-  //     @font-face at the top of globals.css at the file's own 900 italic cut) for the app name at the top of
-  //     the left main menu (the showIcon variant) plus the timed rainbow-effect cycle (6 effects, 60 seconds
-  //     each, see the RAINBOW_EFFECT_* constants above): the gradient fills the text via background-clip:text,
-  //     the active effect comes from the rainbowEffect prop rotated by the Logo component; respects
-  //     prefers-reduced-motion by stopping. The text uses the file's designed heavy italic cut as-is
-  //     (font-weight 900 + font-style italic, no synthesized extra weight). Falls back to the theme font if
-  //     the font fails to load.
+  // VI: Font hiển thị SF Pro Display bản Black (file local /font/SF-Pro-Display-Black.otf, khai báo
+  //     @font-face ở đầu globals.css đúng nét 900 thường) cho chữ TXUYEN ERP ở đầu menu dọc và menu ngang
+  //     (biến thể showIcon) kèm chu trình hiệu ứng cầu vồng theo thời gian (6 hiệu ứng, mỗi hiệu ứng 60 giây,
+  //     xem hằng RAINBOW_EFFECT_* phía trên): gradient tô chữ bằng background-clip:text, hiệu ứng đang chọn
+  //     theo prop rainbowEffect do component Logo luân phiên truyền vào; tôn trọng prefers-reduced-motion
+  //     bằng cách tắt chuyển động. Chữ dùng đúng nét đậm thiết kế sẵn của file (font-weight 900 +
+  //     font-style normal, không tổng hợp đậm thêm). Font lỗi/không tải được sẽ rơi về font theme.
+  // EN: SF Pro Display Black display font (the local /font/SF-Pro-Display-Black.otf file, declared via
+  //     @font-face at the top of globals.css at the file's own 900 normal cut) for the TXUYEN ERP wordmark
+  //     at the top of the vertical and horizontal menus (the showIcon variant) plus the timed rainbow-effect
+  //     cycle (6 effects, 60 seconds each, see the RAINBOW_EFFECT_* constants above): the gradient fills
+  //     the text via background-clip:text, the active effect comes from the rainbowEffect prop rotated by
+  //     the Logo component; respects prefers-reduced-motion by stopping. The text uses the file's designed
+  //     black cut as-is (font-weight 900 + font-style normal, no synthesized extra weight). Falls back to
+  //     the theme font if the font fails to load.
   ${({ rainbow, rainbowEffect }) =>
     rainbow &&
     `
@@ -279,10 +279,10 @@ const Logo = ({ color, showIcon = false }: { color?: CSSProperties['color']; sho
   // Vars
   const { layout } = settings
 
-  // VI: Luân phiên hiệu ứng cầu vồng của chữ Txuyen mỗi 60 giây (chỉ biến thể showIcon: menu dọc, ngăn kéo và
+  // VI: Luân phiên hiệu ứng cầu vồng của chữ TXUYEN ERP mỗi 60 giây (chỉ biến thể showIcon: menu dọc, ngăn kéo và
   //     thanh top bar của menu ngang): hết chu trình quay lại hiệu ứng trượt ngang đầu tiên; người dùng bật
   //     giảm chuyển động thì đứng yên ở hiệu ứng đầu, không tự chuyển.
-  // EN: Rotate the Txuyen rainbow effect every 60 seconds (showIcon variant: vertical menu, horizontal drawer
+  // EN: Rotate the TXUYEN ERP rainbow effect every 60 seconds (showIcon variant: vertical menu, horizontal drawer
   //     and horizontal top bar):
   //     after the last effect the cycle returns to the first slide; with reduced motion preferred it stays
   //     on the first effect and never auto-advances.
@@ -347,7 +347,9 @@ const Logo = ({ color, showIcon = false }: { color?: CSSProperties['color']; sho
         transitionDuration={transitionDuration}
         isBreakpointReached={isBreakpointReached}
       >
-        {themeConfig.templateName}
+        {/* VI: Biến thể showIcon (menu dọc + menu ngang) hiện TXUYEN ERP; các chỗ khác giữ templateName. */}
+        {/* EN: The showIcon variant (vertical + horizontal menus) shows TXUYEN ERP; other usages keep templateName. */}
+        {showIcon ? 'TXUYEN ERP' : themeConfig.templateName}
       </LogoText>
     </div>
   )

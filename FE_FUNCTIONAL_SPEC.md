@@ -221,7 +221,7 @@ Route file chỉ render trực tiếp view (con trực tiếp của `<main>`, kh
 └──────────────────────────────────────────────────────────┘
 Chi tiết: header [← Quay lại][Họ tên #id] .......... [💾 Lưu]
           tabs: Công việc | Lương & Hợp đồng | Thông tin cá nhân | Chấm công & Nghỉ phép
-          lưới form xs=12 sm=6 md=4 (1→2→3 cột), Họ tên md=8
+          lưới form xs=12 sm=6 md=4 lg=3 xl=2.4 (1→2→3→4→5 cột), Họ tên md=8/lg=6/xl=4.8
 ```
 
 Trạng thái: tải trang đầu hiện spinner bảng; chuyển trang giữ dữ liệu cũ làm mờ + `LinearProgress`
@@ -455,7 +455,7 @@ Chi tiết (đọc):
   │     chi tiết Chứng từ thanh toán — dòng trạng thái thanh toán nằm ở header dưới nhan đề Payslip từ
   │     2026-12-23 (một dòng duy nhất, không tiêu đề/nút riêng), không còn trong tab); khối “Dư có
   │     chưa phân bổ” ở cuối-góc phải tab (chỉ hiện khi phiếu còn phải trả và có ứng viên — xem mục 5)
-  │   - Thông tin khác: lưới 1→2→3 cột các ô chỉ đọc (xs=12 sm=6 md=4, spacing 4); ô Bút toán hiện tên thật
+  │   - Thông tin khác: lưới 1→2→3→4→5 cột các ô chỉ đọc (xs=12 sm=6 md=4 lg=3 xl=2.4, spacing 4); ô Bút toán hiện tên thật
   │     `SLR/... (#id)`, ô Sổ nhật ký hiện tên sổ, thêm ô Ngày trả lương + 3 ô Trạng thái thanh toán/
   │     Đã trả lương/Còn phải trả lương (BE suy tại thời điểm đọc, thiếu dữ liệu hiện "—")
   └
@@ -760,7 +760,7 @@ Danh sách: header tiêu đề; toolbar [Tải lại][Tạo mới] [tìm...] [S�
            bảng: STT | Ngày | Số chứng từ | Sổ nhật ký | Đối tác | Tham chiếu | Tổng tiền | Trạng thái (wordmark 1 khối chữ nhật bo góc 3px ôm sát text, chỉ hiện trạng thái hiện tại) | thao tác (không có cột Thanh toán — xem mục 5)
 Chi tiết:  [← 32px] Số chứng từ/#id .......... cột phải canh phải: wordmark trạng thái bút toán trên, hàng nút dưới; DẢI BĂNG CHÉO trạng thái thanh toán vắt góc dưới-bên phải layout (chỉ hoá đơn INV/BILL, xoay −45° cắt qua cả cạnh phải + cạnh dưới, băng rộng chữ in hoa thường 0.85rem; xám đậm = chưa thanh toán, cam đặc = một phần, xanh lá đặc = đã thanh toán)
            (cách hàng tab 0px) tabs: Thông tin chung | Chi tiết hoá đơn (chỉ hoá đơn INV/BILL) | Hạng mục bút toán
-           - Thông tin chung: lưới 1→2→3 cột (sổ, ngày, đối tác, tham chiếu...)
+           - Thông tin chung: lưới 1→2→3→4→5 cột (sổ, ngày, đối tác, tham chiếu...)
            - Hạng mục: bảng dòng sửa tại chỗ + nút chọn cột (ô cuối header bảng) + dòng "Tổng cộng" chân bảng (+2px)
            - Dòng lỗi lưu (saveError) chữ đỏ ngay dưới header khi lưu bị chặn
            - Dòng cảnh báo gỡ đối soát (chỉ khi nháp có dòng gắn payment/đã đối soát): sửa số liệu nhạy cảm sẽ gỡ đối soát với hoá đơn liên quan
@@ -1449,7 +1449,7 @@ dự án. **2. Điểm vào:** Kho → Sản phẩm; `/demo/sanpham`, `/[id]`, `
 ```
 Danh sách: header tiêu đề; toolbar [Tải lại][Tạo][tìm][Đã lưu trữ]; bảng STT/Tên/Mã/Loại/Danh mục/Giá bán/Giá vốn/Trạng thái
 Chi tiết 3 tab (bundle chuẩn):
-  Thông tin chung: Tên (md=8)+Mã vạch | Mã nội bộ/Loại/Danh mục | Đơn vị/Giá bán/Thuế bán |
+  Thông tin chung: Tên (md=8/lg=6/xl=4.8)+Mã vạch | Mã nội bộ/Loại/Danh mục | Đơn vị/Giá bán/Thuế bán |
                     Giá vốn/Thuế mua/cụm công tắc bán-mua | chuỗi thuế hiện tại | Số lượng hiện có (chỉ đọc, chế độ sửa)
   Tồn kho: Theo dõi tồn kho + Định giá theo lô | 4 ô số lượng chỉ đọc (hiện có/dự kiến/sắp nhập/sắp xuất)
   Kế toán: Tài khoản doanh thu/chi phí
@@ -2686,8 +2686,8 @@ Danh sách: header tiêu đề "Ngày nghỉ" + nút panel lịch sử góc ph�
 Chi tiết: header [← Quay lại 32px][Tên nhân viên #id] [chip trạng thái] ..... cụm phải dạng cột:
           hàng trên [wordmark 30px][nút panel lịch sử]; hàng dưới [icon hành động 36px theo trạng thái][💾 Lưu 36px]
           (mẫu cột như trang Bút toán từ 2026-12-19 — nút panel ghim góc phải trên cùng như trang danh sách)
-  Form 1 khối không tab (mẫu TaiKhoanDetail) lưới xs=12 sm=6 md=4 spacing 4:
-    Nhân viên* | Loại nghỉ* | Phòng ban (chỉ đọc) | Mô tả (md=8) | Kiểu duyệt (chỉ đọc) |
+  Form 1 khối không tab (mẫu TaiKhoanDetail) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:
+    Nhân viên* | Loại nghỉ* | Phòng ban (chỉ đọc) | Mô tả (md=8/lg=6/xl=4.8) | Kiểu duyệt (chỉ đọc) |
     Từ ngày* | Đến ngày* | Thời lượng theo request_unit của loại | Số giờ nghỉ* (chỉ loại giờ) |
     dòng số dư còn lại khi loại yêu cầu cấp phát | Thời lượng đã tính + Người duyệt lần đầu/hai (chỉ đọc, sửa)
 ```
@@ -2789,7 +2789,7 @@ Chi tiết: header [← 32px][Nhân viên #id] [chip trạng thái] ..... cụm 
           hàng trên [wordmark 30px][nút panel lịch sử];
           hàng dưới [✔ Phê duyệt/Xác thực][✖ Từ chối][🗑 Xoá khi confirm/refuse][💾 Lưu khi sửa được]
           (mẫu cột như trang Bút toán từ 2026-12-19 — nút panel ghim góc phải trên cùng như trang danh sách)
-  Form 1 khối lưới xs=12 sm=6 md=4 spacing 4: Tiêu đề (md=8) | Kiểu duyệt (chỉ đọc) | Nhân viên* |
+  Form 1 khối lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4: Tiêu đề (md=8/lg=6/xl=4.8) | Kiểu duyệt (chỉ đọc) | Nhân viên* |
     Phòng ban | Loại phân bổ* | Ngày bắt đầu hiệu lực* | Ngày hết hiệu lực | Số lượng phân bổ* (ngày/giờ
     theo loại) | Kế hoạch tích lũy | khối chỉ-đọc khi sửa: Đã cấp tối đa/Đã dùng/Còn lại/2 approver |
     Lý do (notes, nhiều dòng, trọn hàng)
@@ -2906,7 +2906,7 @@ Danh sách: header tiêu đề "Loại thời gian" + nút panel lịch sử gó
 Chi tiết: header [← Quay lại 32px][Tên loại thời gian] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]
   Tabs (OdooTabs bundle chuẩn): Thông tin chung | Tính lương | Ngày nghỉ (chỉ khi đang bật
     "Chọn được khi tạo đơn nghỉ" — đúng page invisible của form Odoo)
-  - Thông tin chung: Tên (md=8)* | Mã* | Tính là (working_time/absence) | Đơn vị (day/hour) |
+  - Thông tin chung: Tên (md=8/lg=6/xl=4.8)* | Mã* | Tính là (working_time/absence) | Đơn vị (day/hour) |
     Kiểu thời lượng (day/half_day/hour) | Quốc gia | Mã hiển thị (tối đa 3 ký tự) | Màu hiển thị |
     Thứ tự | 2 công tắc availability (Lịch làm việc/Ngày nghỉ) | Đang sử dụng | khối chỉ đọc khi sửa:
     Số phân bổ/Ngày nghỉ của nhóm/Tối đa/Đã nhận/Còn lại/Là giờ tăng ca
@@ -3014,7 +3014,7 @@ Danh sách: header tiêu đề "Lịch làm việc" + nút panel lịch sử gó
         Công ty | Trạng thái (wordmark) | thao tác (archive)
 Chi tiết: header [← Quay lại 32px][Tên lịch] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]
   Tabs: Thông tin chung | Giờ làm việc
-  - Thông tin chung: Tên (md=8)* | Công ty (trống = mọi công ty) | Loại lịch (fixed/variable/undefined) |
+  - Thông tin chung: Tên (md=8/lg=6/xl=4.8)* | Công ty (trống = mọi công ty) | Loại lịch (fixed/variable/undefined) |
     Giờ/tuần + Giờ/ngày + Ngày/tuần (fixed: readonly tự tính từ dòng) | Giờ toàn thời gian bắt buộc |
     Lịch tham chiếu | Kế hoạch tích lũy | Đang sử dụng | khối chỉ đọc khi sửa: số nhân viên dùng lịch/
     tài nguyên công việc/ngày lễ liên quan (đúng các stat button của form Odoo)
@@ -3121,7 +3121,7 @@ Danh sách: header tiêu đề "Cấu trúc lương" + nút panel lịch sử g�
   Phân trang server 20/trang cố định cuối trang
 Chi tiết: header [← Quay lại 32px][Tên cấu trúc] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]
   Tabs (OdooTabs bundle chuẩn): Thông tin chung | Quy tắc lương
-  - Thông tin chung: Tên (md=8)* | Mã cấu trúc | Loại cấu trúc* | Sổ nhật ký lương* | Quốc gia |
+  - Thông tin chung: Tên (md=8/lg=6/xl=4.8)* | Mã cấu trúc | Loại cấu trúc* | Sổ nhật ký lương* | Quốc gia |
     Mẫu phiếu lương (report) | Tên phiếu lương | Trình tự | Kỳ trả lương (chỉ đọc "Hàng tháng") |
     Loại nhân viên áp dụng (chọn nhiều) | Sử dụng chi tiết ngày công | Tính toán YTD |
     Ẩn lương cơ bản trên PDF | Đang sử dụng | Định nghĩa thuộc tính lương (chỉ đọc, trọn hàng)
@@ -3269,7 +3269,7 @@ Danh sách: header tiêu đề "Quy tắc lương" + nút panel lịch sử góc
         Trạng thái (wordmark 1 khối) | thao tác (archive)
 Chi tiết: banner cảnh báo/thông tin (modified_by_user/created_by_user) ngay dưới header khi có cờ
   header [← Quay lại 32px][Tên quy tắc] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]
-  Khối chính trên notebook (đúng main_details của Odoo): Tên (md=8)* | Mã* | Nhóm lương (chọn nhiều) |
+  Khối chính trên notebook (đúng main_details của Odoo): Tên (md=8/lg=6/xl=4.8)* | Mã* | Nhóm lương (chọn nhiều) |
     Cấu trúc lương (chọn nhiều) | Nhận đầu vào: Nhân viên | Nhận đầu vào: Phiếu lương |
     Quốc gia | Trình tự | Tính vào chi phí người sử dụng lao động | Đang sử dụng
   Tabs (OdooTabs bundle chuẩn): Chung | Tuỳ chọn đầu vào (chỉ khi một trong hai cờ nhận đầu vào bật) |
@@ -3402,8 +3402,8 @@ Danh sách: header tiêu đề "Nhóm quy tắc lương" + nút panel lịch s�
         Trạng thái (wordmark 1 khối) | thao tác (archive)
   Phân trang server 20/trang cố định cuối trang
 Chi tiết: header [← Quay lại 32px][Tên nhóm] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]
-  Form 1 khối không tab (mẫu cấu trúc lương) lưới xs=12 sm=6 md=4 spacing 4:
-    Tên nhóm quy tắc (md=8)* | Mã* | Danh mục cha (nhóm gốc khi trống) | Quốc gia |
+  Form 1 khối không tab (mẫu cấu trúc lương) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:
+    Tên nhóm quy tắc (md=8/lg=6/xl=4.8)* | Mã* | Danh mục cha (nhóm gốc khi trống) | Quốc gia |
     Mô tả (note, nhiều dòng, trọn hàng) | Optional on — loại thời gian tuỳ chọn (chọn nhiều) |
     Premium Pay (công tắc nhóm premium hợp pháp) | Đang sử dụng |
     khối Premium Pay (chỉ hiện khi cha đang chọn là Premium Pay): Số tiền premium/giờ |
@@ -3515,8 +3515,8 @@ Danh sách: header tiêu đề "Loại nhân viên" + nút panel lịch sử gó
         Công ty
   Phân trang server 20/trang cố định cuối trang
 Chi tiết: header [← Quay lại 32px][Chi tiết loại nhân viên <tên>] ..... [💾 Lưu 36px][nút panel]
-  Form 1 khối không tab (mẫu Nhân viên) lưới xs=12 sm=6 md=4 spacing 4:
-    Tên loại nhân viên (md=8)* | Mã | Quốc gia | Công ty | Ngày chốt lương (Closing Date) |
+  Form 1 khối không tab (mẫu Nhân viên) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:
+    Tên loại nhân viên (md=8/lg=6/xl=4.8)* | Mã | Quốc gia | Công ty | Ngày chốt lương (Closing Date) |
     Auto Post (tự động tạo & xác thực phiếu lương khi chốt) | Trình tự (sequence) |
     khối chỉ đọc khi sửa: Số nhân viên thuộc loại + Nhân viên thuộc loại (stat button
     View Employees của Odoo) | Mã quốc gia
@@ -3610,8 +3610,8 @@ Danh sách: header tiêu đề "Vị trí công việc" + nút panel lịch sử
         Mục tiêu tuyển | Tổng dự kiến | Trạng thái (wordmark 1 khối) | thao tác (archive)
   Phân trang server 20/trang cố định cuối trang
 Chi tiết: header [← Quay lại 32px][Tên vị trí] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]
-  Form 1 khối không tab (mẫu Nhân viên) lưới xs=12 sm=6 md=4 spacing 4:
-    Tên vị trí công việc (md=8)* | Công ty* | Phòng ban | Kiểu nhân viên |
+  Form 1 khối không tab (mẫu Nhân viên) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:
+    Tên vị trí công việc (md=8/lg=6/xl=4.8)* | Công ty* | Phòng ban | Kiểu nhân viên |
     Chuyên viên tuyển dụng | Mục tiêu tuyển (nhân viên) | Trình tự (sequence) | Đang sử dụng |
     Mô tả công việc (trọn hàng, nhiều dòng; giữ nguyên văn HTML) | Yêu cầu (trọn hàng, nhiều dòng) |
     khối chỉ đọc khi sửa: Số nhân viên hiện tại + Nhân viên thuộc vị trí | Tổng số dự kiến |
@@ -3715,8 +3715,8 @@ Danh sách: header tiêu đề "Phòng ban" + nút panel lịch sử góc phải
   Phân trang server 20/trang cố định cuối trang
 Chi tiết: header [← Quay lại 32px][Tên/Nếu tạo mới: "Tạo mới phòng ban"] [chip trạng thái] .....
           [💾 Lưu 36px][nút panel]
-  Form 1 khối không tab (mẫu Nhân viên) lưới xs=12 sm=6 md=4 spacing 4:
-    Tên phòng ban (md=8)* | Quản lý | Phòng ban cấp trên | Công ty (trống = hiển thị với tất cả
+  Form 1 khối không tab (mẫu Nhân viên) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:
+    Tên phòng ban (md=8/lg=6/xl=4.8)* | Quản lý | Phòng ban cấp trên | Công ty (trống = hiển thị với tất cả
     công ty) | Màu sắc (0–11) | Đang sử dụng |
     khối chỉ đọc khi sửa: Tên đầy đủ | Số nhân viên + Thành viên | Phòng ban cấp dưới |
     Số kế hoạch
@@ -4192,12 +4192,18 @@ chiếu hai hệ — xem B.18 mục 10); ERP vận hành độc lập không ph�
 - Khung trang chuẩn (`contentHeightFixed`, Card flex-column, vùng cuộn nội bộ): mục 4 `PROJECT_MEMORY.md`.
 - Phân trang server chuẩn (cache/prefetch/STT/invalidate): mục 6 `PROJECT_MEMORY.md`.
 - Chuẩn hiển thị báo cáo (font/cỡ/màu/hover/Print): mục 5 `PROJECT_MEMORY.md`.
-- Thang lưới cột form: `<600px` 1 cột (`xs=12`), `600–899px` 2 cột (`sm=6`), `≥900px` 3 cột
-  (`md=4`); ô rộng chính `sm=6 md=8`; dòng trọn hàng `xs=12` (ngoại lệ có ghi chú tại chỗ).
+- Thang lưới cột form (trang chi tiết/tạo, từ 2026-12-29 — 5 cấp, khớp thang 5 cấp của ô lọc trang
+  danh sách): `<600px` 1 cột (`xs=12`), `600–899px` 2 cột (`sm=6`), `900–1199px` 3 cột (`md=4`),
+  `1200–1535px` 4 cột (`lg=3`), `≥1536px` 5 cột (`xl=2.4`); ô rộng chính `sm=6 md=8 lg=6 xl=4.8`
+  (nhịp 2 cột từ md); dòng trọn hàng `xs=12` (ngoại lệ có ghi chú tại chỗ).
 - Bộ định dạng tab chuẩn: `tabGap='2px'`, `strongTabColors`, `roundedTabCorners`, `tabHeight={38}`.
 - Hộp thoại kéo-thả dùng chung `DraggableDialog` (`src/components/erp/DraggableDialog.tsx`): kéo bằng thanh tiêu đề, kẹp khung nhìn, tự về giữa mỗi lần mở; cờ `resizable` (mặc định tắt) thêm 8 núm cạnh/góc kéo giãn (tối thiểu 320×240, kẹp khung nhìn) — hiện dùng cho hộp thoại sửa quy tắc lương F-29 (các hộp thoại chấm công/ngày nghỉ giữ nguyên không kéo giãn).
 - Nút header chuẩn: Quay lại 32×32 viền divider (riêng chi tiết phiếu lương 28px cân wordmark);
-  Lưu/Ghi sổ dạng IconButton viền divider 36px (riêng phiếu lương không có nút Lưu vì chỉ đọc).
+  Lưu/Ghi sổ dạng IconButton viền divider 36px (riêng phiếu lương không có nút Lưu vì chỉ đọc). Cụm nút góc trên
+  bên phải của bốn trang báo cáo (lọc dòng khác không/chuyển dạng hiển thị/In) cũng là IconButton 32×32 viền
+  divider `size='small'` như cụm Tải lại/Tạo mới của trang Bút toán — khoảng cách giữa các nút `gap: 2` trong
+  vùng `print` canh phải (`justifyContent: 'flex-end'`, mép phải cụm thẳng mép phải nội dung) và hàng tiêu đề
+  căn trên (`alignItems: 'flex-start'`) để cụm nút ghim ở góc phải trên cùng như các trang nghiệp vụ.
 - Thông báo `Alert` toàn ứng dụng (info/warning/error/success…, kể cả trong Snackbar): theme `MuiAlert` dùng chung (`src/@core/theme/overrides/alert.tsx`) đặt đệm dọc `spacing(2.5, 4)` — giảm 4px mỗi phía so với chuẩn cũ `spacing(3, 4)` nên mọi Alert thấp hơn đúng 8px — bề ngang `fit-content` kèm `maxWidth: '100%'` (chỉ vừa icon/text/nút đóng, không rộng 100% khung chứa; text dài hơn khung tự xuống dòng), khối icon `MuiAlert-icon` 24×24px (giảm 6px từ 30px) và chữ của biến thể standard/outlined dùng màu severity đậm nhất của theme (token `dark` ở nền sáng, `main` ở nền tối) — đậm về màu, không đổi font-weight; filled giữ chữ trắng tương phản. Alert nào cần rộng hết khung thì đặt `sx.width` tường minh tại chỗ gọi.
 - Đa ngôn ngữ (lượt đầu 2026-12-28): locale `en` (mặc định)/`vi`/`fr`/`ar` ở `src/configs/i18n.ts`; từ điển navigation đủ bốn file `src/data/dictionaries/{en,vi,fr,ar}.json` (156 khoá, gồm 55 khoá menu ERP `txu*` đã dịch đủ bốn ngôn ngữ — trước đây để tiếng Việt ở cả ba file en/fr/ar). Chuỗi cố định dùng chung của component chính nằm ở `src/utils/uiText.ts`, đọc qua hook `useUiText()`/`useUiLocale()` (`src/hooks/useUiText.ts`, locale từ segment `[lang]`); đã áp ở ColumnVisibilityPicker, ServerPagination, UserHistoryPanel/ProductHistoryPanel và DraggableDialog. Thân các trang nghiệp vụ (nhãn ô nhập, tiêu đề cột, tooltip/nút riêng theo trang, tab từng trang) vẫn là text tiếng Việt cứng trong từng view — chuyển đổi dần theo trang ở các lượt sau; dữ liệu đọc từ BE/DB không dịch. Lượt hai (cùng ngày): toàn bộ nút còn lại trên 59 trang demo đã qua `t.*` (khoá dùng chung trong `src/utils/uiTextPages.ts`, 658 khoá đủ bốn ngôn ngữ, gồm các nút cùng nhãn dùng chung một khoá giữa các trang, tab từng trang, nhan đề mục/hộp thoại, tooltip, placeholder và thông báo Alert/empty-state ngắn; các họ thông báo lặp theo trang như Lưu/Xoá…thất bại, Hiển thị…đã lưu trữ, Xóa (lưu trữ)… cũng dùng chung khoá theo thực thể); wordmark trạng thái (báo giá/bút toán/chứng từ thanh toán/đơn mua/chấm công/phiếu kho) dùng nhãn `t.*` định nghĩa trong component thay hằng số cấp module (riêng phiếu lương giữ nguyên giá trị state thô theo mẫu sẵn có). Còn lại tiếng Việt: map nhãn tùy chọn ở các file `types.ts` của từng module, mảng tùy chọn cấp module, đoạn giải thích ghép nhiều biến và mảng viết tắt thứ trong tuần — xử lý ở lượt sau khi chuyển các map này thành hàm theo locale.
 - **Nguyên tắc đa ngôn ngữ khi làm trang chức năng (cho agent/dev):**
@@ -4219,11 +4225,15 @@ chiếu hai hệ — xem B.18 mục 10); ERP vận hành độc lập không ph�
 
 ### C.3 Tài liệu liên quan
 
+- Khung Card chuẩn của mọi trang chức năng theo trang Bút toán (từ 2026-12-29): `p: 4` + `borderRadius: '2px'` + `height: '100%'` (lề trái/phải trong trang là đệm của Card này, spacing theme 4px/đơn vị nên `p: 6` lệch 8px mỗi phía); rà soát toàn bộ `src/views/demo` chỉ còn Đối soát (`DoiSoat.tsx`, F-16) và Chạy kiểm thử (`ChayKiemThu.tsx`, F-36) lệch chuẩn này và đã sửa về đúng khung (trang Đối soát đồng bộ thêm vùng bảng cuộn/mờ khi tải, font/màu ô bảng, tooltip/popover/dialog chuẩn Bút toán như các trang danh sách). Ngoại lệ có chủ đích: `SanPhamList`/`SanPhamDetail` đặt `borderRadius: 0` trên Card vì wrapper `.txu-history-split` bọc ngoài mang bo góc 2px/bóng-viền theo skin.
+- Quy ước bố cục nút hành động trên trang chức năng (từ 2026-12-29): các nút (Tải lại, Tạo mới, …) trước ô tìm kiếm/input chuyển lên **hàng tiêu đề, ngay bên trái nút “Đóng/mở panel lịch sử”**, ngăn cách bằng `<Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />` (cần `alignSelf: 'center'` để ghi đè `alignSelf: 'stretch'` của `MuiDivider-flexItem`, tránh dấu ngắt bị cao hơn tâm nút 6px); áp cho danh sách chức năng có nút toggling lịch sử, trừ trang chi tiết/tạo mới/báo cáo/trang tiện ích không có input; thanh công cụ bên dưới bắt đầu bằng ô tìm kiếm/mọi ô lọc theo thang 5 cấp. Chi tiết và kiểm chứng CDP: `PROJECT_MEMORY.md` mục 13.
+- Quy ước responsive cho ô tìm kiếm và mọi ô lọc trên trang chức năng (từ 2026-12-29, sửa cùng ngày theo yêu cầu bỏ trần chiều rộng rồi bỏ cả giới hạn `min`, giãn hết 100% layout và chốt mỗi ô đúng một cột như lưới chi tiết): không đặt `minWidth`/`maxWidth` — input rộng `100%`, chia hàng qua `flexBasis` 5 cấp đã trừ `gap` của container, mỗi input rộng 100% trong cột của nó như ô form trang chi tiết — ô nào đứng cột nào rộng đúng một cột tại vị trí đó theo từng mốc bề rộng (5 cột ở xl, 4 ở lg, 3 ở md, 2 ở sm, 1 ở xs), không đặt `flexGrow` giãn ô vượt cột; thanh công cụ ít ô hơn số cột của mốc vẫn để các cột trống cuối hàng trống như lưới chi tiết (khung lưới vẫn rộng 100% bề ngang layout), hàng cuối thiếu cột khi xuống dòng cũng giữ đúng một cột tại vị trí của nó; điều khiển báo cáo giữ ở cột giữa của lưới tiêu đề báo cáo nhưng cột giữa giãn đúng số cột của số điều khiển trong lưới layout (mỗi điều khiển đúng một cột: vùng giữa chiếm Nfr trong tổng 4fr ở lg / 5fr ở xl — Bảng cân đối 3 điều khiển, Sổ cái/Kết quả kinh doanh 2, Bảng cân đối thử 1 — các ô khai `flexBasis` theo vùng giữa ở lg/xl và theo lưới layout toàn chiều ngang ở xs/sm/md) (container `gap: 3` = 12px thực tế vì theme spacing là `0.25rem`/đơn vị (4px): `calc(50% - 6px)` / `calc(33.333% - 8px)` / `calc(25% - 9px)` / `calc(20% - 9.6px)`; container `gap: 2` = 8px: `calc(50% - 4px)` / `calc(33.333% - 5.333px)` / `calc(25% - 6px)` / `calc(20% - 6.4px)` theo sm/md/lg/xl — số trừ trong `calc()` là tổng gap thực tế chia đều cho số cột của hàng đủ cột; trừ theo gap danh nghĩa 24px/16px (8px/đơn vị) như các lượt đầu sẽ hụt đúng phần chênh ở mép phải hàng, trong khi lưới MUI của trang chi tiết tự tính theo spacing thật nên luôn kín 100%) để đúng 1→2→3→4→5 cột, khai báo inline trên từng control (không dùng toolbar chung); công tắc hiển thị đã lưu trữ (`FormControlLabel`) ở thanh công cụ trang danh sách cũng là một ô cột cùng thang `flexBasis` calc, đứng ngay cột sau ô tìm tại vị trí của nó trong hàng, nút hành động đứng sau ô lọc giữ bề ngang tự nhiên ở mép phải hàng; ô chọn tháng trong cụm nút chuyển tháng (`BangChamCong`/`BangNghiPhep`): cụm co tự nhiên ở mép phải hàng tiêu đề và ô rộng `100%` trong wrapper flex tự co (`flex: '1 1 auto'`, không min/max) để cụm nút giữ một hàng, và hàng phân bổ tiền ở `ChungTuThanhToanDetail` nằm trong lưới chuẩn trang chi tiết (thông tin hoá đơn ô rộng `md=8/lg=6/xl=4.8` + ô số tiền ô thường `fullWidth`). Ngoại lệ giữ nguyên: `TableCell` `minWidth`, ô nhập trong dòng bảng, khối tổng cộng, popover và hai `sx` trong dòng tạo phiếu thủ công của dialog `PhieuKhoList.tsx`. Chi tiết: `PROJECT_MEMORY.md` mục 13.
+- Quy ước lưới cột form trang chi tiết (từ 2026-12-29): mọi trang chi tiết/tạo có form nhập liệu dùng thang 5 cấp khớp thang 5 cấp ô lọc trang danh sách — ô thường `xs={12} sm={6} md={4} lg={3} xl={2.4}` (1→2→3→4→5 cột; `xl` 2.4/12 = 20% mỗi ô), ô rộng chính `xs={12} sm={6} md={8} lg={6} xl={4.8}` (nhịp 2 cột từ md), dòng trọn hàng `xs={12}`; áp cho toàn bộ `*Detail.tsx` + `PhieuLuongCreate` + form `QuyTacLuongDialog`; bốn trang cũ Hệ thống tài khoản/Tiền tệ/Sổ nhật ký/Hệ thống thuế bỏ `maxWidth: 760` và các cỡ `sm={3}/{4}/{8}` lẻ để về đúng thang này. Ô nhập trong dòng bảng và dialog nhỏ giữ nguyên như ngoại lệ của quy ước ô lọc. Chi tiết: `PROJECT_MEMORY.md` mục 13.
 - `PROJECT_MEMORY.md` — chuẩn khung/phân trang/hiển thị, nhật ký quyết định (mục 13), tồn đọng (mục 11).
 - Trang tài liệu hướng dẫn sử dụng tại `/demo/tailieu` (menu Tài liệu → Hướng dẫn sử dụng) — nằm trong
   `(blank-layout-pages)` (BlankLayout trống, không dùng layout dashboard chung), trình bày theo cấu trúc
   trang tài liệu Odoo Documentation (header tài liệu riêng không nút In trang/nút Mở ứng dụng ERP từ 2026-12-17, ô tìm kiếm trên header canh phải; từ 2026-12-28 trang chính thức là bản nhiều trang lớn riêng lẻ thay bản cũ một trang dài — bản này trước đó phát triển tại `/demo/tailieumoi`, nay đã xoá route/view/menu “Tài liệu mới”: panel trái 330px là mục lục các trang lớn, bấm mục nào cột nội dung chỉ hiển thị đúng trang lớn đó (các trang khác không có sẵn trong DOM, không còn breadcrumb dính), panel phải 330px từ xl liệt kê mục con của trang đang xem và tự nổi bật theo vị trí cuộn, khối chung tối đa 1680px, footer Trước/Tiếp chuyển trang lớn, liên kết “Mở <chức năng>” trong từng mục hướng dẫn mở tab mới,
-  tiêu đề có ¶ permalink, hộp Note, mục Xem thêm); view `src/views/demo/tailieu/TaiLieu.tsx`, nội dung dữ
+  tiêu đề có ¶ permalink, hộp Note, mục Xem thêm; từ 2026-12-29 lề mọi bề rộng dưới lg (khi chưa có panel trái, gồm xs/sm/md) của cả hai trang tài liệu dùng `themeConfig.layoutPadding` = 18px cho header/ô tìm kiếm/cột nội dung, khớp lề khối nội dung ứng dụng và không nhảy lề ở điểm gãy 900px); view `src/views/demo/tailieu/TaiLieu.tsx`, nội dung dữ
   liệu `src/views/demo/tailieu/docsData.ts` + khối “Chi tiết kỹ thuật” theo Phần A trong
   `src/views/demo/tailieu/docsTechData.ts` (mục 2 điều hướng/màn hình URL, mục 3 wireframe giao diện, mục 6 sơ đồ
   Mermaid dạng văn bản, mục 7 bảng API, mục 8 thành phần/file chính, mục 9 kiểm chứng nhanh cho từng F-01…F-37,

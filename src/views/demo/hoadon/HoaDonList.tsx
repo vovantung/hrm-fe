@@ -11,6 +11,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -59,25 +60,27 @@ const PAGE_SIZE = 20
 //     partner/residual labels.
 export type HoaDonKind = 'customer' | 'vendor'
 
-const hoaDonKindConfig: Record<
+const getHoaDonKindConfig = (
+  t: ReturnType<typeof useUiText>
+): Record<
   HoaDonKind,
   { moveType: string; listTitle: string; partnerLabel: string; residualLabel: string; invoiceLabel: string }
-> = {
+> => ({
   customer: {
     moveType: 'out_invoice',
-    listTitle: 'Hoá đơn bán hàng',
-    partnerLabel: 'Khách hàng',
-    residualLabel: 'Còn phải thu',
-    invoiceLabel: 'hoá đơn bán hàng'
+    listTitle: t.customerInvoice,
+    partnerLabel: t.customer,
+    residualLabel: t.stillToReceiveLabel,
+    invoiceLabel: t.salesInvoiceFragment
   },
   vendor: {
     moveType: 'in_invoice',
-    listTitle: 'Hoá đơn mua hàng',
-    partnerLabel: 'Nhà cung cấp',
-    residualLabel: 'Còn phải trả',
-    invoiceLabel: 'hoá đơn mua hàng'
+    listTitle: t.vendorInvoice,
+    partnerLabel: t.vendor,
+    residualLabel: t.stillToPayLabel,
+    invoiceLabel: t.purchaseInvoiceFragment
   }
-}
+})
 
 // VI: Một dòng danh sách hoá đơn (GET /acc/journal-entries lọc theo moveType) — mirror các cột list view
 //     customer-invoices/vendor-bills của Odoo: số hoá đơn, đối tác, ngày, tổng tiền, còn nợ, thanh toán, trạng thái.
@@ -100,18 +103,18 @@ type HoaDonSummaryType = {
 //     enum name/value tuỳ đường đọc — cùng quy tắc với dải băng ở chi tiết INV/BILL).
 // EN: Invoice payment-state labels (Odoo payment_state, case-normalised because BE surfaces mix enum
 //     names/values per read path — same rule as the INV/BILL detail ribbon).
-const hoaDonPaymentStateLabel = (value?: string | null) => {
+const hoaDonPaymentStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'not_paid':
-      return 'Chưa thanh toán'
+      return t.unpaid
     case 'in_payment':
-      return 'Đang thanh toán'
+      return t.payingLabel
     case 'partial':
-      return 'Thanh toán một phần'
+      return t.partiallyPaidLabel
     case 'paid':
-      return 'Đã thanh toán'
+      return t.paid
     case 'reversed':
-      return 'Đã đảo chiều'
+      return t.reversedLabel
     default:
       return value ?? '—'
   }
@@ -162,7 +165,7 @@ const formatMoney = (value?: number | string | null) => {
 //     the not-yet-built F-15).
 const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
   const t = useUiText()
-  const config = hoaDonKindConfig[kind]
+  const config = getHoaDonKindConfig(t)[kind]
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -231,7 +234,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -239,7 +242,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: {items,total,...} }
     // EN: ERP wraps responses in ApiResponse { success, message, data: {items,total,...} }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.data?.items ?? []) as HoaDonSummaryType[]
@@ -337,8 +340,8 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setInvoices([])
       pagination.setTotalItems(0)
@@ -409,44 +412,48 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Nút Tải lại đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc) (như các trang danh sách hệ thống):
+              IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label;
+              hiện spinner 20px lúc đang tải. Hoá đơn không tạo tay từ trang này (sinh từ đơn đã xác nhận) nên không có nút Tạo mới.
+              EN: The Reload button sits on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider) (like the system list pages):
+              a bordered divider IconButton, 32x32 box (size small, 20px icon) — full label in tooltip + aria-label; shows a 20px
+              spinner while loading. Invoices are not created by hand here (they are born from confirmed orders), so there is no Create button. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Nút Tải lại đặt đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (như các trang danh sách hệ thống):
-            IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label;
-            hiện spinner 20px lúc đang tải. Hoá đơn không tạo tay từ trang này (sinh từ đơn đã xác nhận) nên không có nút Tạo mới.
-            EN: The Reload button sits at the start of the toolbar, right BEFORE the search box (like the system list pages):
-            a bordered divider IconButton, 32x32 box (size small, 20px icon) — full label in tooltip + aria-label; shows a 20px
-            spinner while loading. Invoices are not created by hand here (they are born from confirmed orders), so there is no Create button. */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-        </Box>
-        {/* VI: Ô tìm kiếm đặt SAU nút Tải lại như các trang danh sách hệ thống — vẫn flexGrow chiếm phần giãn còn lại
-            của thanh (tới maxWidth 480) trước các bộ lọc trạng thái/ngày. BE khớp q trên số chứng từ/tham chiếu/đối tác/sổ.
-            EN: The search box sits AFTER the Reload button as on the system list pages — it still flex-grows through the
-            row's remaining space (up to maxWidth 480) ahead of the state/date filters. The BE matches q against number/ref/partner/journal. */}
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước các bộ lọc trạng thái/ngày. BE khớp q trên số chứng từ/tham chiếu/đối tác/sổ.
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the state/date filters. The BE matches q against number/ref/partner/journal. */}
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label={`Tìm theo số hoá đơn hoặc ${config.partnerLabel.toLowerCase()}`}
-          placeholder={kind === 'customer' ? 'VD: INV/2026/00001…, khách hàng XYZ…' : 'VD: BILL/2026/08/0001…, nhà cung cấp ABC…'}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
+          label={t.searchByInvoiceNumberOrPartner(config.partnerLabel.toLowerCase())}
+          placeholder={kind === 'customer' ? t.invoiceNumberExample : t.billNumberExample}
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <FormControl size='small' sx={{ minWidth: 170 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.status}</InputLabel>
           <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
             <MenuItem value=''>{t.all}</MenuItem>
@@ -459,7 +466,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
           size='small'
           type='date'
           label={t.fromDate}
-          sx={{ minWidth: 170 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateFrom(event.target.value)}
@@ -468,7 +475,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
           size='small'
           type='date'
           label={t.toDate}
-          sx={{ minWidth: 170 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateTo(event.target.value)}
@@ -579,7 +586,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
                     <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(invoiceIndex)}</TableCell>
                     {isColumnVisible('number') && (
                       <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
-                        {invoice.name && invoice.name !== '/' ? invoice.name : '(Chứng từ nháp)'}
+                        {invoice.name && invoice.name !== '/' ? invoice.name : t.draftDocumentLabel}
                       </TableCell>
                     )}
                     {isColumnVisible('date') && (
@@ -596,7 +603,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
                     )}
                     {isColumnVisible('paymentState') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {hoaDonPaymentStateLabel(invoice.paymentState)}
+                        {hoaDonPaymentStateLabel(t, invoice.paymentState)}
                       </TableCell>
                     )}
                     {/* VI: Cột Trạng thái dạng wordmark một khối (chỉ hiển thị trạng thái hiện tại) thay chip dạng nút.
@@ -605,7 +612,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <ListStatusWordmark
                           value={invoice.state}
-                          ariaLabelPrefix={`Trạng thái ${config.invoiceLabel}`}
+                          ariaLabelPrefix={t.invoiceStatusLabel(config.invoiceLabel)}
                         />
                       </TableCell>
                     )}
@@ -615,7 +622,7 @@ const HoaDonList = ({ kind }: { kind: HoaDonKind }) => {
                 {invoices.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : `Không có ${config.invoiceLabel} nào khớp điều kiện lọc.`}
+                      {error ? t.erpDataLoadFailed : t.noMatchingInvoices(config.invoiceLabel)}
                     </TableCell>
                   </TableRow>
                 )}

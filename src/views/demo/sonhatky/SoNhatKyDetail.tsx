@@ -143,7 +143,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const journal = json?.data as JournalRecordType
@@ -192,8 +192,8 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -210,14 +210,14 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
 
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên sổ nhật ký là bắt buộc.')
+      setError(t.journalNameRequired)
 
       return
     }
 
     if (!code.trim()) {
       setSuccess('')
-      setError('Mã sổ nhật ký là bắt buộc.')
+      setError(t.journalCodeRequired)
 
       return
     }
@@ -225,7 +225,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
     const sequenceValue = sequence.trim() === '' ? null : Number(sequence)
 
     if (sequenceValue !== null && (Number.isNaN(sequenceValue) || !Number.isInteger(sequenceValue) || sequenceValue < 0)) {
-      setError('Số thứ tự không hợp lệ (phải là số nguyên từ 0 trở lên).')
+      setError(t.invalidSequenceNumberMessage)
       setSaving(false)
 
       return
@@ -266,7 +266,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -280,7 +280,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu sổ nhật ký.')
+        setSuccess(t.journalSavedMessage)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveJournalFailed)
@@ -293,7 +293,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createJournal : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createJournal : t.saveChangesLabel
 
   // VI: Loại của bản ghi cũ có thể nằm ngoài danh sách hiện hành — bổ sung chính giá trị đó vào select để
   //     form không làm mất loại khi lưu (BE sẽ báo lỗi hợp lệ nếu giá trị đó thật sự không được chấp nhận).
@@ -364,12 +364,12 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createJournal : `Chi tiết sổ nhật ký${record?.code ? ` ${record.code}` : ''}`}
+            {isCreate ? t.createJournal : `${t.journalDetailsTitle}${record?.code ? ` ${record.code}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -402,8 +402,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Sổ nhật ký mới sẽ được tạo qua POST {erpUrl}/api/config/journals. Tên và mã sổ là bắt buộc; mã không
-          được trùng với sổ nhật ký khác.
+          {t.newJournalNote(erpUrl)}
         </Typography>
       )}
 
@@ -421,9 +420,9 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
       {/* VI: Vùng cuộn nội bộ như sườn các trang chi tiết trước (header cố định, form cuộn trong khung cố định). */}
       {/* EN: Internal scroll area like the previous detail skeletons (fixed header, form scrolls in the fixed frame). */}
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4, maxWidth: 760 }}>
+        <Box sx={{ mt: 4 }}>
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -434,7 +433,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -445,7 +444,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -456,7 +455,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
                 inputProps={{ inputMode: 'numeric' }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.journalType}</InputLabel>
                 <Select
@@ -473,7 +472,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.defaultAccount}</InputLabel>
                 <Select
@@ -483,7 +482,7 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
                   disabled={saving}
                 >
                   <MenuItem value=''>
-                    <em>(Không đặt tài khoản mặc định)</em>
+                    <em>{t.noDefaultAccountLabel}</em>
                   </MenuItem>
                   {accountOptions.map(account => (
                     <MenuItem key={account.id} value={String(account.id)}>
@@ -494,23 +493,23 @@ const SoNhatKyDetail = ({ journalId }: { journalId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={
                   <Switch checked={refundSequence} onChange={event => setRefundSequence(event.target.checked)} disabled={saving} />
                 }
-                label='Dãy số riêng cho hoàn tiền'
+                label={t.separateRefundSequenceLabel}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={
                   <Switch checked={paymentSequence} onChange={event => setPaymentSequence(event.target.checked)} disabled={saving} />
                 }
-                label='Dãy số riêng cho thanh toán'
+                label={t.separatePaymentSequenceLabel}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} />}
                 label={t.active}

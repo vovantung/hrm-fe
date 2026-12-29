@@ -8,6 +8,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Table from '@mui/material/Table'
@@ -47,7 +48,7 @@ import {
   type TimeOffRecordType,
   type WorkEntryTypeRowType
 } from './timeOffUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 const ODOO_FONT_FAMILY =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
@@ -67,6 +68,7 @@ const ODOO_FONT_FAMILY =
 //     totalCount is reached, like attendances).
 const BangNghiPhep = () => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -89,7 +91,7 @@ const BangNghiPhep = () => {
   // EN: Fetch sequence counter so late stale loads cannot overwrite a newer month (fast month switching).
   const requestSeqRef = useRef(0)
 
-  const days = getMonthDays(month)
+  const days = getMonthDays(locale, month)
 
   // VI: Khoảng ngày của tháng được chọn: từ ngày 01 tới ngày cuối tháng.
   // EN: Date range of the selected month: the 1st through the last day of the month.
@@ -112,13 +114,13 @@ const BangNghiPhep = () => {
       const res = await fetch(`${erpUrl}/api/config/${model}?${query.toString()}`, { method: 'GET' })
 
       if (!res.ok) {
-        throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}/api/config/${model}`)
+        throw new Error(t.erpApiHttpErrorConfig(res.status, erpUrl, model))
       }
 
       const json = await res.json().catch(() => null)
 
       if (json?.success === false) {
-        throw new Error(json?.message || `ERP API báo lỗi tại /api/config/${model}`)
+        throw new Error(json?.message || t.erpApiErrorConfig(model))
       }
 
       const items = (json?.data?.items ?? []) as T[]
@@ -148,7 +150,7 @@ const BangNghiPhep = () => {
       const res = await fetch(`${erpUrl}/hrm/hr/time-offs/search?${query.toString()}`, { method: 'GET' })
 
       if (!res.ok) {
-        throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}/hrm/hr/time-offs/search`)
+        throw new Error(t.timeOffsSearchApiFailed(res.status, erpUrl))
       }
 
       const json = await res.json().catch(() => null)
@@ -206,7 +208,7 @@ const BangNghiPhep = () => {
         if (leave.employeeId != null && !employeeById.has(leave.employeeId)) {
           employeeById.set(leave.employeeId, {
             id: leave.employeeId,
-            name: leave.employeeName ?? `Nhân viên #${leave.employeeId}`,
+            name: leave.employeeName ?? t.leaveEmployeeIdLabel(leave.employeeId),
             resource_calendar_id: null
           })
         }
@@ -226,8 +228,8 @@ const BangNghiPhep = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa — endpoint danh sách ngày nghỉ (/hrm/hr/time-offs/search) cần bản BE mới và phải khởi động lại JVM.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningTimeOffsError(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       if (requestSeq === requestSeqRef.current) {
@@ -278,7 +280,7 @@ const BangNghiPhep = () => {
       wet?.code ??
       leave.workEntryTypeName ??
       wet?.name ??
-      `Loại #${leave.workEntryTypeId}`
+      t.leaveWorkEntryTypeLabel(leave.workEntryTypeId)
     )
   }
 
@@ -335,15 +337,15 @@ const BangNghiPhep = () => {
   const renderDayTooltip = (employee: EmployeeRowType, dateStr: string, dayLeaves: TimeOffRecordType[]) => (
     <Box sx={{ color: '#ffffff' }}>
       <Typography variant='body2' sx={{ fontWeight: 700, color: '#ffffff' }}>
-        {employee.name ?? `Nhân viên #${employee.id}`} — {formatDateDmY(dateStr)}
+        {employee.name ?? t.employeeById(employee.id)} — {formatDateDmY(locale, dateStr)}
       </Typography>
       {dayLeaves.map(leave => {
-        const segment = leaveSegmentForDay(leave, dateStr)
+        const segment = leaveSegmentForDay(locale, leave, dateStr)
 
         return (
           <Typography key={leave.id} variant='body2' sx={{ color: '#ffffff' }}>
-            {leaveTypeName(leave)} ({leaveTypeLabel(leave)}): {formatLeaveDays(leave.numberOfDays)} ngày
-            {segment && segment.kind !== 'full' ? ` · ${segment.label}` : ''} — {leaveStateLabel(leave.state).toLowerCase()}
+            {leaveTypeName(leave)} ({leaveTypeLabel(leave)}): {formatLeaveDays(locale, leave.numberOfDays)} {t.daysWord}
+            {segment && segment.kind !== 'full' ? ` · ${segment.label}` : ''} — {leaveStateLabel(locale, leave.state).toLowerCase()}
           </Typography>
         )
       })}
@@ -374,7 +376,7 @@ const BangNghiPhep = () => {
     Math.max(
       240,
       employees.reduce(
-        (max, employee) => Math.max(max, (employee.name ?? `Nhân viên #${employee.id}`).length),
+        (max, employee) => Math.max(max, (employee.name ?? t.employeeById(employee.id)).length),
         0
       ) *
         7.5 +
@@ -471,15 +473,19 @@ const BangNghiPhep = () => {
           >
             <i className='tabler-chevron-left' />
           </IconButton>
-          <TextField
-            size='small'
-            type='month'
-            label='Tháng nghỉ'
-            value={month}
-            InputLabelProps={{ shrink: true }}
-            onChange={event => setMonth(event.target.value)}
-            sx={{ minWidth: 170 }}
-          />
+          {/* VI: Ô tháng rộng 100% trong wrapper flex tự co của cụm nút chuyển tháng (không min/max) — đặt width trực tiếp trên cụm sẽ đẩy các nút sang hàng dưới.
+              EN: The month field is 100% wide inside its own auto flex wrapper in the month-stepper cluster (no min/max) — width directly on the cluster would push the buttons onto lower rows. */}
+          <Box sx={{ flex: '1 1 auto' }}>
+            <TextField
+              size='small'
+              type='month'
+              label={t.leaveMonthLabel}
+              value={month}
+              InputLabelProps={{ shrink: true }}
+              onChange={event => setMonth(event.target.value)}
+              sx={{ width: '100%' }}
+            />
+          </Box>
           <IconButton
             size='small'
             onClick={() => setMonth(shiftMonth(month, 1))}
@@ -497,12 +503,15 @@ const BangNghiPhep = () => {
             disabled={loading}
             aria-label={t.reload}
             title={t.reload}
-            sx={{ border: 1, borderColor: 'divider', ml: 2 }}
+            sx={{ border: 1, borderColor: 'divider' }}
           >
             <i className='tabler-refresh' />
           </IconButton>
           {/* VI: Nút bật/tắt panel lịch sử của trang này cuối cụm điều khiển tháng như trang Chấm công. */}
           {/* EN: Toggle for this page's own history panel at the end of the month controls, like Attendance. */}
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
           <UserHistoryToggleButton />
         </Box>
       </Box>
@@ -634,14 +643,14 @@ const BangNghiPhep = () => {
                           bgcolor: theme.palette.mode === 'light' ? '#ffffff' : '#191919'
                         })}
                       >
-                        {employee.name ?? `Nhân viên #${employee.id}`}
+                        {employee.name ?? t.employeeById(employee.id)}
                       </TableCell>
                       {days.map(day => {
                         const dayLeaves = leavesByEmployeeDay.get(employee.id)?.get(day.dateStr) ?? []
                         const primaryLeave = dayLeaves[0]
                         const adjustedHours = getAdjustedStandardHours(employee, day, linesByCalendar, calendarLeaves)
                         const isNonWorking = adjustedHours <= 0
-                        const primarySegment = primaryLeave ? leaveSegmentForDay(primaryLeave, day.dateStr, adjustedHours) : null
+                        const primarySegment = primaryLeave ? leaveSegmentForDay(locale, primaryLeave, day.dateStr, adjustedHours) : null
                         const primaryState = (primaryLeave?.state ?? '').trim().toLowerCase()
 
                         // VI: Tổng ngày đã duyệt của nhân viên cộng phân đoạn của MỌI đơn đã duyệt phủ ngày
@@ -651,7 +660,7 @@ const BangNghiPhep = () => {
                         for (const coveringLeave of dayLeaves) {
                           if ((coveringLeave.state ?? '').trim().toLowerCase() !== 'validate') continue
 
-                          rowValidatedDays += leaveSegmentForDay(coveringLeave, day.dateStr, adjustedHours)?.fraction ?? 1
+                          rowValidatedDays += leaveSegmentForDay(locale, coveringLeave, day.dateStr, adjustedHours)?.fraction ?? 1
                         }
 
                         // VI: Nội dung ô: dòng 1 mã/loại ngắn của đơn chính; dòng 2 phân đoạn (½S/½C/giờ)
@@ -731,7 +740,7 @@ const BangNghiPhep = () => {
                         )
                       })}
                       <TableCell align='center' sx={{ fontWeight: 700 }}>
-                        {rowValidatedDays > 0 ? formatLeaveDays(rowValidatedDays) : '—'}
+                        {rowValidatedDays > 0 ? formatLeaveDays(locale, rowValidatedDays) : '—'}
                       </TableCell>
                     </TableRow>
                   )
@@ -739,7 +748,7 @@ const BangNghiPhep = () => {
                 {employees.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={days.length + 2} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có nhân viên nào đang hoạt động.'}
+                      {error ? t.erpDataLoadFailed : t.noActiveEmployees}
                     </TableCell>
                   </TableRow>
                 )}
@@ -756,7 +765,7 @@ const BangNghiPhep = () => {
                         bgcolor: theme.palette.mode === 'light' ? '#ffffff' : '#191919'
                       })}
                     >
-                      Tổng tháng {month}
+                      {t.monthlyTotalLabel(month)}
                     </TableCell>
                     {dayValidatedCounts.map((count, index) => (
                       <TableCell key={days[index].dateStr} align='center' sx={{ fontWeight: 700 }}>

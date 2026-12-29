@@ -11,6 +11,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Table from '@mui/material/Table'
@@ -31,7 +32,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildMasterDataPageQuery, buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -43,7 +44,7 @@ import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/er
 
 // Util Imports (local)
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
-import { optionLabel, PAYROLL_CLOSING_DATE_OPTIONS } from './loaiNhanVienTypes'
+import { optionLabel, getPayrollClosingDateOptions } from './loaiNhanVienTypes'
 import type { EmployeeCountRowType, EmployeeTypeRecordType, OptionRowType } from './loaiNhanVienTypes'
 
 // VI: Số loại nhân viên hiển thị trên mỗi trang (20/trang như các trang danh mục khác); đồng thời là
@@ -72,6 +73,7 @@ const listTooltipSlotProps = { tooltip: { sx: listTextSx } }
 //     name, country, employee count, optional company) — there is no archived toggle/archive button.
 const LoaiNhanVienList = () => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -150,13 +152,13 @@ const LoaiNhanVienList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
 
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.data?.items ?? []) as EmployeeTypeRecordType[]
@@ -251,8 +253,8 @@ const LoaiNhanVienList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setEmployeeTypes([])
       pagination.setTotalItems(0)
@@ -302,40 +304,46 @@ const LoaiNhanVienList = () => {
         <Box>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.employeeTypeLabel2}</Typography>
         </Box>
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createEmployeeType} slotProps={listTooltipSlotProps}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createEmployeeType}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createEmployeeType} slotProps={listTooltipSlotProps}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createEmployeeType}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByEmployeeTypePh}
-          placeholder='VD: Nhân viên…'
+          placeholder={t.employeeExample}
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
@@ -430,7 +438,7 @@ const LoaiNhanVienList = () => {
                     {isColumnVisible('country') && (
                       <TableCell>
                         {employeeType.country_id != null
-                          ? (countryNames[employeeType.country_id] ?? `Quốc gia #${employeeType.country_id}`)
+                          ? (countryNames[employeeType.country_id] ?? t.employeeTypeCountryIdLabel(employeeType.country_id))
                           : '—'}
                       </TableCell>
                     )}
@@ -439,7 +447,7 @@ const LoaiNhanVienList = () => {
                     )}
                     {isColumnVisible('payrollClosingDate') && (
                       <TableCell>
-                        {optionLabel(PAYROLL_CLOSING_DATE_OPTIONS, employeeType.payroll_closing_date)}
+                        {optionLabel(getPayrollClosingDateOptions(locale), employeeType.payroll_closing_date)}
                       </TableCell>
                     )}
                     {isColumnVisible('autoPost') && (
@@ -448,7 +456,7 @@ const LoaiNhanVienList = () => {
                     {isColumnVisible('company') && (
                       <TableCell>
                         {employeeType.company_id != null
-                          ? (companyNames[employeeType.company_id] ?? `Công ty #${employeeType.company_id}`)
+                          ? (companyNames[employeeType.company_id] ?? t.employeeTypeCompanyIdLabel(employeeType.company_id))
                           : '—'}
                       </TableCell>
                     )}
@@ -458,7 +466,7 @@ const LoaiNhanVienList = () => {
                 {employeeTypes.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có loại nhân viên nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noMatchingEmployeeTypes}
                     </TableCell>
                   </TableRow>
                 )}

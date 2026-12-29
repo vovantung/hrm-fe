@@ -166,25 +166,25 @@ function formatDateTime(value?: string | null): string {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('vi-VN')
 }
 
-function maritalLabel(value?: string | null): string {
+function maritalLabel(t: ReturnType<typeof useUiText>, value?: string | null): string {
   if (!value) return '—'
 
   const labels: Record<string, string> = {
-    single: 'Độc thân',
-    married: 'Đã kết hôn',
-    divorced: 'Đã ly hôn',
-    widowed: 'Góa'
+    single: t.singleMaritalStatusLabel,
+    married: t.marriedMaritalStatusLabel,
+    divorced: t.divorcedMaritalStatusLabel,
+    widowed: t.widowedMaritalStatusLabel
   }
 
   return labels[value] ?? value
 }
 
-function attendanceStateLabel(value?: string | null): string {
+function attendanceStateLabel(t: ReturnType<typeof useUiText>, value?: string | null): string {
   if (!value) return '—'
 
   const labels: Record<string, string> = {
-    checked_in: 'Đã check-in',
-    checked_out: 'Đã check-out'
+    checked_in: t.checkedInLabel,
+    checked_out: t.checkedOutLabel
   }
 
   return labels[value] ?? value
@@ -326,7 +326,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const employee = json?.data as EmployeeRecordType
@@ -372,8 +372,8 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setRecord(null)
     } finally {
@@ -391,7 +391,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
 
     if (!name.trim()) {
       setSuccess('')
-      setError('Họ tên nhân viên là bắt buộc.')
+      setError(t.employeeFullNameRequiredError)
 
       return
     }
@@ -403,7 +403,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
     const wageValue = wage.trim() === '' ? null : Number(wage)
 
     if (wageValue !== null && (Number.isNaN(wageValue) || wageValue < 0)) {
-      setError('Lương không hợp lệ (phải là số từ 0 trở lên).')
+      setError(t.invalidSalaryError)
       setSaving(false)
 
       return
@@ -412,7 +412,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
     const hourlyValue = hourlyWage.trim() === '' ? null : Number(hourlyWage)
 
     if (hourlyValue !== null && (Number.isNaN(hourlyValue) || hourlyValue < 0)) {
-      setError('Lương theo giờ không hợp lệ (phải là số từ 0 trở lên).')
+      setError(t.invalidHourlySalaryError)
       setSaving(false)
 
       return
@@ -452,7 +452,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
         const json = await res.json().catch(() => null)
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+          throw new Error(json?.message || t.erpApiHttpError(res.status))
         }
 
         const newId = json?.data?.id
@@ -465,7 +465,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } catch (exception) {
-        setError(exception instanceof Error ? exception.message : 'Tạo mới nhân viên thất bại')
+        setError(exception instanceof Error ? exception.message : t.createEmployeeFailedMessage)
       } finally {
         setSaving(false)
       }
@@ -520,15 +520,15 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
-      setSuccess(`Đã cập nhật thông tin nhân viên #${record.id} (${name.trim()}).`)
+      setSuccess(t.employeeUpdatedMessage(record.id, name.trim()))
 
       // VI: Tải lại bản ghi để giao diện phản ánh đúng dữ liệu đã lưu.
       // EN: Reload the record so the form reflects the persisted data.
       await loadData()
-      setSuccess(`Đã cập nhật thông tin nhân viên #${record.id} (${name.trim()}).`)
+      setSuccess(t.employeeUpdatedMessage(record.id, name.trim()))
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveEmployeeInfoFailed)
     } finally {
@@ -550,12 +550,12 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
     )
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createEmployee : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createEmployee : t.saveChangesLabel
 
   const workContactSummary = workContact
     ? [workContact.name, workContact.email, workContact.phone].filter(Boolean).join(' · ')
     : record?.work_contact_id != null
-      ? `Đối tác #${record.work_contact_id}`
+      ? t.partnerByIdLabel(record.work_contact_id)
       : '—'
 
   const workContactAddress = workContact
@@ -567,19 +567,23 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
   // EN: Tab contents — every editable field binds to the same form state above,
   //     so the header Save button persists all tabs in a single PUT/POST.
 
-  // VI: Lưới cột mọi tab dùng thang của trang chi tiết sản phẩm: <600px một cột (xs=12), 600–899px hai cột
-  //     (sm=6), từ 900px ba cột (md=4) cho ô thường; Họ tên là ô rộng (sm=6/md=8) ghép cặp với ô công tắc
-  //     Đang làm việc (md=4); hai dòng chạy trọn hàng (Alert chế độ tạo mới, Địa chỉ riêng — Đường) giữ xs=12.
-  //     Trước đây mọi ô chỉ có xs/md=6 nên thu hẹp cửa sổ nhảy thẳng từ 2 cột xuống 1 cột. Khoảng cách lưới
-  //     (spacing=4) của trang nhân viên giữ nguyên, chỉ đổi cột.
-  // EN: Every tab's grid uses the product detail page's ladder: 1 column below 600px (xs=12), 2 columns at
-  //     600–899px (sm=6), 3 columns from 900px (md=4) for standard cells; the name is the wide cell
-  //     (sm=6/md=8) paired with the Active switch cell (md=4); the two full-row lines (create-mode Alert,
-  //     Private Street) stay xs=12. Previously everything was xs/md=6 only, so narrowing jumped straight
-  //     from 2 columns to 1. Grid spacing (spacing=4) is unchanged — only the columns changed.
+  // VI: Lưới cột mọi tab dùng thang 5 cấp của trang chi tiết sản phẩm (khớp thang 5 cấp của ô lọc trang
+  //     danh sách): <600px một cột (xs=12), 600–899px hai cột (sm=6), 900–1199px ba cột (md=4),
+  //     1200–1535px bốn cột (lg=3), từ 1536px năm cột (xl=2.4) cho ô thường; Họ tên là ô rộng
+  //     (sm=6/md=8/lg=6/xl=4.8, nhịp 2 cột từ md) ghép cặp với ô công tắc Đang làm việc (ô thường); hai
+  //     dòng chạy trọn hàng (Alert chế độ tạo mới, Địa chỉ riêng — Đường) giữ xs=12. Trước đây mọi ô chỉ
+  //     có xs/md=6 nên thu hẹp cửa sổ nhảy thẳng từ 2 cột xuống 1 cột. Khoảng cách lưới (spacing=4) của
+  //     trang nhân viên giữ nguyên, chỉ đổi cột.
+  // EN: Every tab's grid uses the product detail page's 5-step ladder (matching the list-page filter
+  //     ladder): 1 column below 600px (xs=12), 2 at 600–899px (sm=6), 3 at 900–1199px (md=4), 4 at
+  //     1200–1535px (lg=3), 5 from 1536px (xl=2.4) for standard cells; the name is the wide cell
+  //     (sm=6/md=8/lg=6/xl=4.8, a 2-column span from md up) paired with the Active switch cell (standard);
+  //     the two full-row lines (create-mode Alert, Private Street) stay xs=12. Previously everything was
+  //     xs/md=6 only, so narrowing jumped straight from 2 columns to 1. Grid spacing (spacing=4) is
+  //     unchanged — only the columns changed.
   const workTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -589,16 +593,16 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           onChange={event => setWorkEmail(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
-          label='Điện thoại công việc'
+          label={t.workPhoneLabel}
           value={workPhone}
           onChange={event => setWorkPhone(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.department}</InputLabel>
           <Select label={t.department} value={departmentId} onChange={event => setDepartmentId(event.target.value)}>
@@ -607,13 +611,13 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
             </MenuItem>
             {departments.map(department => (
               <MenuItem key={department.id} value={String(department.id)}>
-                {department.name ?? `Phòng ban #${department.id}`}
+                {department.name ?? t.departmentByIdLabel(department.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.jobTab}</InputLabel>
           <Select label={t.jobTab} value={jobId} onChange={event => setJobId(event.target.value)}>
@@ -622,76 +626,76 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
             </MenuItem>
             {jobs.map(job => (
               <MenuItem key={job.id} value={String(job.id)}>
-                {job.name ?? `Công việc #${job.id}`}
+                {job.name ?? t.jobByIdLabel(job.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label={t.company} value={record?.company_id != null ? `#${record.company_id}` : '—'} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField
           label={t.employeeTypeParen}
           value={record?.employee_type_id != null ? `#${record.employee_type_id}` : '—'}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label={t.workingScheduleParen} value={nameOf(calendarNames, record?.resource_calendar_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField
-          label='Nơi làm việc (Work Location)'
+          label={t.workLocationLabel}
           value={record?.work_location_name ?? (record?.work_location_id != null ? `#${record.work_location_id}` : '—')}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Người phụ trách nhân sự (HR Responsible)' value={nameOf(employeeNames, record?.hr_responsible_id)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.hrResponsibleLabel} value={nameOf(employeeNames, record?.hr_responsible_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label='Coach' value={nameOf(employeeNames, record?.coach_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Quản lý chấm công (Attendance Manager)' value={nameOf(employeeNames, record?.attendance_manager_id)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.attendanceManagerLabel} value={nameOf(employeeNames, record?.attendance_manager_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Quản lý nghỉ phép (Leave Manager)' value={nameOf(employeeNames, record?.leave_manager_id)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.leaveManagerLabel} value={nameOf(employeeNames, record?.leave_manager_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label={t.workContact} value={workContactSummary} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Địa chỉ liên hệ công việc' value={workContactAddress} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.workContactAddressLabel} value={workContactAddress} />
       </Grid>
     </Grid>
   )
 
   const payrollTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='number'
-          label='Lương'
+          label={t.salaryLabel}
           value={wage}
           inputProps={{ min: 0, step: 'any' }}
           onChange={event => setWage(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='number'
-          label='Lương theo giờ (Hourly Wage)'
+          label={t.hourlyWageLabel}
           value={hourlyWage}
           inputProps={{ min: 0, step: 'any' }}
           onChange={event => setHourlyWage(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.salaryType}</InputLabel>
           <Select label={t.salaryType} value={wageType} onChange={event => setWageType(event.target.value)}>
@@ -700,7 +704,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.payrollSchedule}</InputLabel>
           <Select label={t.payrollSchedule} value={schedulePay} onChange={event => setSchedulePay(event.target.value)}>
@@ -713,61 +717,61 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='date'
-          label='Ngày bắt đầu làm việc'
+          label={t.workStartDateLabel}
           value={dateStart}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateStart(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='date'
-          label='Ngày bắt đầu hợp đồng'
+          label={t.contractStartDateLabel}
           value={contractDateStart}
           InputLabelProps={{ shrink: true }}
           onChange={event => setContractDateStart(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='date'
-          label='Ngày kết thúc hợp đồng (để trống = không thời hạn)'
+          label={t.contractEndDateOptionalLabel}
           value={contractDateEnd}
           InputLabelProps={{ shrink: true }}
           onChange={event => setContractDateEnd(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField
-          label='Tài khoản ngân hàng trả lương chính'
+          label={t.primarySalaryBankAccountLabel}
           value={record?.primary_bank_account_id != null ? `#${record.primary_bank_account_id}` : '—'}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label={t.payrollStructureParen} value={nameOf(structureNames, record?.structure_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Loại cấu trúc lương' value={nameOf(structureTypeNames, record?.structure_type_id)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.salaryStructureTypeLabel} value={nameOf(structureTypeNames, record?.structure_type_id)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={<Switch checked={attendanceBased} onChange={event => setAttendanceBased(event.target.checked)} />}
-          label='Tính lương theo chấm công (attendance-based)'
+          label={t.attendanceBasedSalaryLabel}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={<Switch checked={inContract} onChange={event => setInContract(event.target.checked)} />}
-          label='Đang có hợp đồng lao động (in contract)'
+          label={t.inContractLabel}
         />
       </Grid>
     </Grid>
@@ -775,7 +779,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
 
   const personalTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={8}>
+      <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
         <TextField
           fullWidth
           size='small'
@@ -783,77 +787,76 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
           label={t.fullName}
           value={name}
           error={!name.trim()}
-          helperText={!name.trim() ? 'Họ tên là bắt buộc' : ''}
+          helperText={!name.trim() ? t.fullNameRequiredError : ''}
           onChange={event => setName(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={<Switch checked={active} onChange={event => setActive(event.target.checked)} />}
-          label='Đang làm việc (active)'
+          label={t.activeEmployeeLabel}
         />
         {record && (
           <Typography component='span' variant='body2' sx={{ color: 'text.secondary', ml: 3 }}>
-            Chấm công hiện tại: {attendanceStateLabel(record.attendance_state)}
+            {t.currentAttendanceLabel(attendanceStateLabel(t, record.attendance_state))}
           </Typography>
         )}
       </Grid>
       {isCreate ? (
         <Grid item xs={12}>
           <Alert severity='info'>
-            Các thông tin cá nhân khác sẽ hiển thị tại tab này sau khi nhân viên được tạo. Lưu ý: API cấu hình nhân
-            viên hiện chưa nhận các trường thông tin cá nhân nên nhóm này chỉ để xem.
+            {t.employeePersonalInfoCreateNote}
           </Alert>
         </Grid>
       ) : (
         <>
-          <Grid item xs={12} sm={6} md={4}>
-            <ReadOnlyField label='Ngày sinh' value={formatDateOnly(record?.birthday)} />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <ReadOnlyField label={t.dateOfBirthLabel} value={formatDateOnly(record?.birthday)} />
           </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Tình trạng hôn nhân' value={maritalLabel(record?.marital)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.maritalStatusLabel} value={maritalLabel(t, record?.marital)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Số con' value={record?.child_count ?? record?.children ?? '—'} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.numberOfChildrenLabel} value={record?.child_count ?? record?.children ?? '—'} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Số định danh cá nhân (Identification)' value={record?.identification_id} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.personalIdentificationNumberLabel} value={record?.identification_id} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Số hộ chiếu (Passport)' value={record?.passport_id} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.passportNumberLabel} value={record?.passport_id} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Nơi sinh' value={record?.place_of_birth} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.placeOfBirthLabel} value={record?.place_of_birth} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Mã quốc gia (Country Code)' value={record?.country_code} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.countryCodeLabel2} value={record?.country_code} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Bằng lái xe (Driving License)' value={record?.driving_license} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.drivingLicenseLabel} value={record?.driving_license} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Chứng chỉ / Bằng cấp (Certificate)' value={record?.certificate} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.certificateLabel} value={record?.certificate} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label={t.emergencyContact} value={record?.emergency_contact} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Điện thoại khẩn cấp' value={record?.emergency_phone} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.emergencyPhoneLabel} value={record?.emergency_phone} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField
-          label='Quốc gia cư trú (Private Country)'
+          label={t.privateCountryLabel}
           value={record?.private_country_id != null ? `#${record.private_country_id}` : '—'}
         />
       </Grid>
       <Grid item xs={12}>
-        <ReadOnlyField label='Địa chỉ riêng — Đường' value={record?.private_street} />
+        <ReadOnlyField label={t.privateAddressStreetLabel} value={record?.private_street} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Địa chỉ riêng — Thành phố' value={record?.private_city} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.privateAddressCityLabel} value={record?.private_city} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Địa chỉ riêng — Mã bưu điện' value={record?.private_zip} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.privateAddressPostalCodeLabel} value={record?.private_zip} />
       </Grid>
         </>
       )}
@@ -862,36 +865,36 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
 
   const attendanceTabContent = isCreate ? (
     <Alert severity='info'>
-      Thông tin chấm công và nghỉ phép sẽ hiển thị tại tab này sau khi nhân viên được tạo.
+      {t.employeeAttendanceTabCreateNote}
     </Alert>
   ) : (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái chấm công hiện tại' value={attendanceStateLabel(record?.attendance_state)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.currentAttendanceStatusLabel} value={attendanceStateLabel(t, record?.attendance_state)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái nghỉ phép hiện tại (Current Leave)' value={record?.current_leave_state} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.currentLeaveStatusLabel} value={record?.current_leave_state} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Check-in gần nhất' value={formatDateTime(record?.last_check_in)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.latestCheckInLabel} value={formatDateTime(record?.last_check_in)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Check-out gần nhất' value={formatDateTime(record?.last_check_out)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.latestCheckOutLabel} value={formatDateTime(record?.last_check_out)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField
-          label='Giờ công lần chấm công cuối'
-          value={record?.last_attendance_worked_hours != null ? `${record.last_attendance_worked_hours} giờ` : '—'}
+          label={t.lastAttendanceWorkedHoursLabel}
+          value={record?.last_attendance_worked_hours != null ? t.lastAttendanceWorkedHoursValue(record.last_attendance_worked_hours) : '—'}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Số dư nghỉ phép còn lại (Allocation Remaining)' value={record?.allocation_remaining_display} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.leaveAllocationRemainingLabel} value={record?.allocation_remaining_display} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Số phân bổ nghỉ phép (Allocations)' value={record?.allocations_count} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.leaveAllocationsLabel} value={record?.allocations_count} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Tổng ngày nghỉ (Holidays)' value={record?.holidays} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.totalHolidaysLabel} value={record?.holidays} />
       </Grid>
     </Grid>
   )
@@ -953,12 +956,12 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createEmployee : `Chi tiết nhân viên${record ? ` #${record.id}` : ''}`}
+            {isCreate ? t.createEmployee : `${t.employeeDetailsTitle}${record ? ` #${record.id}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : record.active_employee ? 'Đang làm việc' : 'Ngưng'}
+              label={record.active === false ? t.archivedLabel : record.active_employee ? t.employeeWorkingLabel : t.employeeSuspendedLabel}
               color={record.active !== false && record.active_employee ? 'success' : 'default'}
               variant='outlined'
             />
@@ -995,7 +998,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Nhân viên mới sẽ được tạo qua POST {erpUrl}/api/config/employees. Chỉ họ tên là bắt buộc.
+          {t.newEmployeeNote(erpUrl)}
         </Typography>
       )}
 

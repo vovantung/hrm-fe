@@ -285,27 +285,27 @@ const PurchaseOrderStatusBar = ({ state }: { state?: string | null }) => {
 
 // VI: Nhãn trạng thái hoá đơn/nhận hàng ở tab Thông tin khác (từ vựng selection của Odoo 20).
 // EN: Invoice/receipt status labels on the Other Information tab (Odoo 20 selection vocabulary).
-const purchaseInvoiceStatusLabel = (value?: string | null) => {
+const purchaseInvoiceStatusLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'no':
-      return 'Không có gì để thanh toán'
+      return t.nothingToPayLabel
     case 'to invoice':
-      return 'Chờ hoá đơn'
+      return t.awaitingBillLabel
     case 'invoiced':
-      return 'Đã thanh toán hết'
+      return t.fullyPaidLabel
     default:
       return value ?? '—'
   }
 }
 
-const purchaseReceiptStatusLabel = (value?: string | null) => {
+const purchaseReceiptStatusLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'pending':
-      return 'Chưa nhận hàng'
+      return t.goodsNotReceivedLabel
     case 'partial':
-      return 'Đã nhận một phần'
+      return t.partiallyReceivedLabel
     case 'full':
-      return 'Đã nhận đủ'
+      return t.fullyReceivedLabel
     default:
       return value ?? '—'
   }
@@ -315,50 +315,50 @@ const purchaseReceiptStatusLabel = (value?: string | null) => {
 //     NOT_PAID/PAID… và trạng thái phiếu kho của Odoo — chuẩn hoá hoa/thường).
 // EN: Vendor-bill/receipt status labels on the Related Documents tab (the BE returns DRAFT/POSTED/CANCEL,
 //     NOT_PAID/PAID… enum names and Odoo picking states — case-normalised).
-const billStateLabel = (value?: string | null) => {
+const billStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     case 'posted':
-      return 'Đã ghi sổ'
+      return t.postedParen
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return value ?? '—'
   }
 }
 
-const billPaymentStateLabel = (value?: string | null) => {
+const billPaymentStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'not_paid':
-      return 'Chưa thanh toán'
+      return t.unpaid
     case 'in_payment':
-      return 'Đang thanh toán'
+      return t.payingLabel
     case 'partial':
-      return 'Thanh toán một phần'
+      return t.partiallyPaidLabel
     case 'paid':
-      return 'Đã thanh toán'
+      return t.paid
     case 'reversed':
-      return 'Đã đảo chiều'
+      return t.reversedLabel
     default:
       return value ?? '—'
   }
 }
 
-const pickingStateLabel = (value?: string | null) => {
+const pickingStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     case 'waiting':
-      return 'Chờ xử lý'
+      return t.pendingProcessing
     case 'confirmed':
-      return 'Đã xác nhận'
+      return t.validatedParen
     case 'assigned':
-      return 'Sẵn sàng'
+      return t.readyStatus
     case 'done':
-      return 'Hoàn thành'
+      return t.completed
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return value ?? '—'
   }
@@ -782,7 +782,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   const busy = saving || acting
   const normalizedState = (record?.state ?? '').toLowerCase()
 
-  // VI: Sửa được khi tạo mới hoặc đơn ở nháp/đã gửi (form Odoo khóa dòng từ "Cần phê duyệt" trở đi).
+  // VI: Sửa được khi tạo mới hoặc đơn ở nháp/đã gửi (form Odoo khóa dòng từ t.toApprove trở đi).
   // EN: Editable when creating or while draft/sent (the Odoo form locks lines from To Approve onward).
   const editable = isCreate || normalizedState === 'draft' || normalizedState === 'sent'
 
@@ -862,7 +862,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     const json = await res.json().catch(() => null)
 
     if (!res.ok || json?.success === false) {
-      throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     applyRecord(json.data as PurchaseOrderDetailType)
@@ -887,7 +887,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
         if (cancelled) return
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`)
+          throw new Error(json?.message || t.erpApiHttpErrorAtUrlMessage(res.status, erpUrl, erpUrl))
         }
 
         applyRecord(json.data as PurchaseOrderDetailType)
@@ -1088,7 +1088,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const data = json.data as PurchaseOrderDetailType
@@ -1142,7 +1142,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       await loadDetail(orderNumericId)
@@ -1177,7 +1177,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const billId = json?.data?.id
@@ -1213,7 +1213,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDialogAction(null)
@@ -1287,7 +1287,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
   const productsTabContent = (
     <Box>
       <Grid container spacing={4}>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <FormControl fullWidth size='small'>
             <InputLabel>{t.vendorRequired}</InputLabel>
             <Select
@@ -1307,7 +1307,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             </Select>
           </FormControl>
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
@@ -1319,7 +1319,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             onChange={event => setDateOrder(event.target.value)}
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField label={t.currency} value={record?.currencyName ?? '—'} />
         </Grid>
       </Grid>
@@ -1563,8 +1563,8 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               <TableRow>
                 <TableCell colSpan={productLinesColSpan} align='center' sx={{ py: 4, color: 'text.secondary' }}>
                   {linesMissing
-                    ? 'Không tải được dòng hàng từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.'
-                    : 'Chưa có dòng sản phẩm nào.'}
+                    ? t.orderLinesLoadError
+                    : t.noProductLinesYet}
                 </TableCell>
               </TableRow>
             )}
@@ -1612,14 +1612,14 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
 
   const otherTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Ngày phê duyệt' value={formatDate(record?.dateApprove)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.approvalDateLabel} value={formatDate(record?.dateApprove)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={t.invoiceStatus} value={purchaseInvoiceStatusLabel(record?.invoiceStatus)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.invoiceStatus} value={purchaseInvoiceStatusLabel(t, record?.invoiceStatus)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái nhận hàng' value={purchaseReceiptStatusLabel(record?.receiptStatus)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.receiptStatusLabel} value={purchaseReceiptStatusLabel(t, record?.receiptStatus)} />
       </Grid>
     </Grid>
   )
@@ -1716,15 +1716,15 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                   onClick={() => openJournalEntry(bill.id)}
                   sx={{ cursor: 'pointer' }}
                 >
-                  <TableCell sx={{ fontWeight: 500 }}>{bill.name && bill.name !== '/' ? bill.name : '(Chứng từ nháp)'}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{bill.name && bill.name !== '/' ? bill.name : t.draftDocumentLabel}</TableCell>
                   {relatedBillsCols.isColumnVisible('invoiceDate') && (
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(bill.invoiceDate)}</TableCell>
                   )}
                   {relatedBillsCols.isColumnVisible('state') && (
-                    <TableCell align='center'>{billStateLabel(bill.state)}</TableCell>
+                    <TableCell align='center'>{billStateLabel(t, bill.state)}</TableCell>
                   )}
                   {relatedBillsCols.isColumnVisible('paymentState') && (
-                    <TableCell>{billPaymentStateLabel(bill.paymentState)}</TableCell>
+                    <TableCell>{billPaymentStateLabel(t, bill.paymentState)}</TableCell>
                   )}
                   {relatedBillsCols.isColumnVisible('amountTotal') && (
                     <TableCell align='right'>{formatMoney(bill.amountTotal)}</TableCell>
@@ -1781,13 +1781,13 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                   <TableRow
                     key={picking.id}
                     hover={Boolean(pickingSlug)}
-                    title={pickingSlug ? 'Mở chi tiết phiếu kho này' : undefined}
+                    title={pickingSlug ? t.openStockPickingDetail : undefined}
                     onClick={pickingSlug ? () => openPicking(picking) : undefined}
                     sx={{ cursor: pickingSlug ? 'pointer' : 'default' }}
                   >
                     <TableCell sx={{ fontWeight: 500 }}>{picking.name ?? '—'}</TableCell>
                     {relatedReceiptsCols.isColumnVisible('state') && (
-                      <TableCell align='center'>{pickingStateLabel(picking.state)}</TableCell>
+                      <TableCell align='center'>{pickingStateLabel(t, picking.state)}</TableCell>
                     )}
                     {relatedReceiptsCols.isColumnVisible('scheduledDate') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
@@ -1809,7 +1809,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
     </Box>
   )
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createRFQ : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createRFQ : t.saveChangesLabel
 
   const showSend = !isCreate && normalizedState === 'draft'
   const showConfirm = !isCreate && (normalizedState === 'draft' || normalizedState === 'sent')
@@ -1983,7 +1983,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createRFQ : record?.name ?? `Yêu cầu báo giá #${purchaseOrderId ?? ''}`}
+            {isCreate ? t.createRFQ : record?.name ?? t.requestForQuotationRefLabel(purchaseOrderId ?? '')}
           </Typography>
         </Box>
 
@@ -2008,48 +2008,48 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                 saving || acting
               )}
             {showSend &&
-              actionButton('Gửi RFQ', <i className='tabler-send' />, () =>
-                void runAction('send', 'Đã gửi RFQ cho nhà cung cấp.', true)
+              actionButton(t.sendRfqLabel, <i className='tabler-send' />, () =>
+                void runAction('send', t.rfqSentToVendorMsg, true)
               )}
             {showRequestApproval &&
-              actionButton('Yêu cầu phê duyệt', <i className='tabler-clock' />, () =>
-                void runAction('request-approval', 'Đã gửi yêu cầu phê duyệt đơn mua.', true)
+              actionButton(t.requestApprovalLabel, <i className='tabler-clock' />, () =>
+                void runAction('request-approval', t.purchaseApprovalRequestedMsg, true)
               )}
             {showApprove &&
-              actionButton('Phê duyệt đơn hàng', <i className='tabler-user-check' />, () =>
-                void runAction('approve', 'Đã phê duyệt và xác nhận đơn mua.')
+              actionButton(t.approveOrderLabel, <i className='tabler-user-check' />, () =>
+                void runAction('approve', t.purchaseOrderApprovedConfirmedMsg)
               )}
             {showConfirm &&
-              actionButton('Xác nhận đơn hàng', <i className='tabler-check' />, () =>
-                void runAction('confirm', 'Đã xác nhận đơn mua hàng.', true)
+              actionButton(t.confirmOrder, <i className='tabler-check' />, () =>
+                void runAction('confirm', t.purchaseOrderConfirmedMsg, true)
               )}
             {showCreateBill &&
               actionButton(
                 createBillBlockedByPolicy
-                  ? 'Chưa lập được hoá đơn mua: mọi dòng đã khớp số dư theo phương thức hoá đơn của sản phẩm (theo số đặt hoặc đã nhận) — phần lệch còn lại chỉ so với tổng số đặt'
-                  : 'Tạo hoá đơn mua / chứng từ hoàn theo chênh lệch đơn–hoá đơn',
+                  ? t.cannotCreatePurchaseBillMsg
+                  : t.createPurchaseBillForDifference,
                 <i className='tabler-file-invoice' />,
                 () => void handleCreateBill(),
                 busy || createBillBlockedByPolicy
               )}
             {showCancel &&
-              actionButton('Hủy yêu cầu báo giá', <i className='tabler-ban' />, () => setDialogAction('cancel'))}
+              actionButton(t.cancelRfqLabel, <i className='tabler-ban' />, () => setDialogAction('cancel'))}
             {showResetToDraft &&
               actionButton(
-                'Đưa về yêu cầu báo giá: sửa lượng theo hoá đơn mua rồi xác nhận lại (tăng: sinh phiếu nhập bổ sung phần tăng; giảm dưới đã nhập: sinh phiếu giao trả phần vượt)',
+                t.backToRfqHint,
                 <i className='tabler-arrow-back-up' />,
                 () =>
                   void runAction(
                     'draft',
-                    'Đã đưa đơn về yêu cầu báo giá — sửa lượng dòng (tăng/giảm đều được) rồi bấm Xác nhận để sinh phiếu nhập bổ sung phần tăng hoặc phiếu giao trả phần vượt đã nhập.'
+                    t.backToRfqMsg
                   )
               )}
             {showBackToDraft &&
-              actionButton('Đặt lại nháp', <i className='tabler-arrow-back-up' />, () =>
-                void runAction('draft', 'Đã đặt lại yêu cầu báo giá thành nháp.')
+              actionButton(t.resetToDraftLabel, <i className='tabler-arrow-back-up' />, () =>
+                void runAction('draft', t.rfqResetToDraftMsg)
               )}
             {showDelete &&
-              actionButton('Xóa yêu cầu báo giá', <i className='tabler-trash' />, () => setDialogAction('delete'))}
+              actionButton(t.deleteRFQTitle, <i className='tabler-trash' />, () => setDialogAction('delete'))}
             {acting && <CircularProgress size={36} />}
           </Box>
         </Box>
@@ -2091,7 +2091,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                 : [
                     {
                       value: 'related',
-                      label: `Chứng từ liên quan${relatedBills.length + relatedReceipts.length > 0 ? ` (${relatedBills.length + relatedReceipts.length})` : ''}`,
+                      label: `${t.relatedDocumentsTab}${relatedBills.length + relatedReceipts.length > 0 ? ` (${relatedBills.length + relatedReceipts.length})` : ''}`,
                       icon: 'tabler-link',
                       content: relatedTabContent
                     }
@@ -2102,12 +2102,12 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
       </Box>
 
       <Dialog open={dialogAction !== null} onClose={() => !busy && setDialogAction(null)}>
-        <DialogTitle>{dialogAction === 'delete' ? t.deleteRFQTitle : 'Hủy yêu cầu báo giá'}</DialogTitle>
+        <DialogTitle>{dialogAction === 'delete' ? t.deleteRFQTitle : t.cancelRfqLabel}</DialogTitle>
         <DialogContent>
           <Typography>
             {dialogAction === 'delete'
-              ? `Bạn có chắc muốn xóa hẳn ${record?.name ?? 'yêu cầu báo giá này'}? Thao tác này không thể hoàn tác.`
-              : `Bạn có chắc muốn hủy ${record?.name ?? 'yêu cầu báo giá này'}? Đơn đã hủy có thể đặt lại nháp hoặc xóa hẳn.`}
+              ? t.confirmDeleteRfqPermanently(record?.name ?? t.thisRfqName)
+              : t.confirmCancelRfq(record?.name ?? t.thisRfqName)}
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -2120,12 +2120,12 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               if (dialogAction === 'delete') {
                 await handleDelete()
               } else {
-                await runAction('cancel', 'Đã hủy yêu cầu báo giá.')
+                await runAction('cancel', t.rfqCancelledMsg)
                 setDialogAction(null)
               }
             }}
           >
-            {busy ? 'Đang xử lý…' : dialogAction === 'delete' ? t.delete : 'Hủy đơn'}
+            {busy ? t.processingLabel : dialogAction === 'delete' ? t.delete : t.cancelLeaveBtn}
           </Button>
         </DialogActions>
       </Dialog>

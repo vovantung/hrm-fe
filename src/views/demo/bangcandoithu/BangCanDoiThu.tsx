@@ -404,7 +404,7 @@ const BangCanDoiThu = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}/acc/trial-balance`)
+        throw new Error(json?.message || t.erpApiHttpErrorTrialBalance(res.status, erpUrl))
       }
 
       // VI: Endpoint trial-balance trả TrialBalanceResponse trần (không bọc ApiResponse).
@@ -420,8 +420,8 @@ const BangCanDoiThu = () => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setData(null)
       setRoots([])
@@ -486,7 +486,7 @@ const BangCanDoiThu = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDrillData((json?.data && !json?.lines ? json.data : json) as DrillDownType)
@@ -648,7 +648,7 @@ const BangCanDoiThu = () => {
                         fontSize: '1rem',
                         lineHeight: 1
                       }}
-                      aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
+                      aria-label={isExpanded ? t.collapseLabel : t.expandLabel}
                       onClick={event => {
                         event.stopPropagation()
                         toggleRow(row)
@@ -673,7 +673,7 @@ const BangCanDoiThu = () => {
                       color: interactive ? (theme.palette.mode === 'light' ? '#000000' : '#ffffff') : '#000000'
                     })}
                   >
-                    {isTotalRow ? `Tổng ${row.node.code}` : row.node.code}
+                    {isTotalRow ? t.totalForCode(row.node.code) : row.node.code}
                   </Typography>
                   <Typography
                     component='span'
@@ -724,7 +724,7 @@ const BangCanDoiThu = () => {
       {rows.length === 0 && (
         <TableRow>
           <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-            {error ? t.erpDataLoadFailed : 'Không có tài khoản nào có số dư/phát sinh trong kỳ đã chọn.'}
+            {error ? t.erpDataLoadFailed : t.noAccountBalanceInPeriod}
           </TableCell>
         </TableRow>
       )}
@@ -767,18 +767,20 @@ const BangCanDoiThu = () => {
         minWidth: 0
       }}
     >
-      {/* VI: Hai cột hai bên của hàng tiêu đề ở mốc lg bằng nhau (minmax(0, 1fr)) nên cụm điều khiển luôn nằm đúng
-          tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng tâm tờ Print
-          căn giữa bên dưới.
-          EN: The two side columns of the title row are equal at lg (minmax(0, 1fr)), so the controls always sit at
-          the exact center of the full content width — never shifted by the report-title length — i.e. also centered
-          over the centered Print sheet below. */}
+      {/* VI: Cột giữa của hàng tiêu đề giãn đúng 1 cột của lưới layout (1 điều khiển chiếm đúng một cột: vùng giữa
+          chiếm 1fr trong tổng 4fr ở lg / 5fr ở xl, hai cột bên chia phần còn lại) nên cụm điều khiển luôn nằm đúng
+          tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng tâm tờ Print căn
+          giữa bên dưới.
+          EN: The middle column of the title row spans exactly 1 layout-grid column (1 control taking exactly one
+          column: the middle zone takes 1fr of 4fr at lg / 5fr at xl, the side columns share the rest), so the
+          controls always sit at the exact center of the full content width — never shifted by the report-title
+          length — i.e. also centered over the centered Print sheet below. */}
       <Box
         sx={{
           display: 'grid',
           gridTemplateAreas: { xs: '"title print" "controls controls"', lg: '"title controls print"' },
-          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
-          alignItems: 'center',
+          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.5fr)', xl: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr)' },
+          alignItems: 'flex-start',
           columnGap: 3,
           rowGap: 2,
           mb: 4
@@ -791,7 +793,7 @@ const BangCanDoiThu = () => {
               size='small'
               variant='outlined'
               color={data.balanced ? 'success' : 'error'}
-              label={data.balanced ? 'Cân bằng' : 'Chưa cân bằng'}
+              label={data.balanced ? t.balancedLabel : t.unbalancedLabel}
             />
           )}
         </Box>
@@ -818,7 +820,7 @@ const BangCanDoiThu = () => {
                 loadTrialBalance(event.target.value)
               }
             }}
-            sx={{ minWidth: 170 }}
+            sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: '100%', xl: '100%' } }}
           />
         </Box>
         {/* VI: Cụm nút chuyển dạng hiển thị + in báo cáo đứng ngay sau nhau ở vùng 'print' canh phải của hàng tiêu
@@ -834,7 +836,7 @@ const BangCanDoiThu = () => {
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: 1
+            gap: 2
           }}
         >
           {/* VI: Hai nút dạng hiển thị thay nhau hiển thị: chỉ hiện nút của dạng còn lại — đang ở Dạng bảng thì hiện
@@ -1023,7 +1025,7 @@ const BangCanDoiThu = () => {
       )}
 
       <Dialog open={drillOpen} onClose={() => setDrillOpen(false)} fullWidth maxWidth='lg'>
-        <DialogTitle>Chi tiết tài khoản {drillTitle}</DialogTitle>
+        <DialogTitle>{t.accountDetailsTitle} {drillTitle}</DialogTitle>
         <DialogContent>
           {drillLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>

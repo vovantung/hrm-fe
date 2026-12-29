@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Table from '@mui/material/Table'
@@ -38,6 +39,18 @@ import { useUiText } from '@/hooks/useUiText'
 
 // Component Imports
 import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
+
+// VI: Chuẩn font duy nhất của trang đối soát như trang Bút toán: họ system-sans kiểu Odoo và cỡ 0.85rem cho
+//     ô nhập/nhãn, ô bảng, Alert, tooltip, popover chọn cột và hộp thoại xác nhận.
+// EN: The reconciliation page's single font standard like the journal page: the Odoo-style system-sans family
+//     and 0.85rem for inputs/labels, table cells, alerts, tooltips, the column-picker popover and the confirm dialog.
+const RECONCILE_TEXT_FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
+
+const RECONCILE_TEXT_FONT_SIZE = '0.85rem'
+const reconcileTextSx = { fontFamily: RECONCILE_TEXT_FONT_FAMILY, fontSize: RECONCILE_TEXT_FONT_SIZE }
+const reconcileTooltipSlotProps = { tooltip: { sx: reconcileTextSx } }
+const reconcileDialogSx = { '& .MuiDialogTitle-root, & .MuiTypography-root, & .MuiButton-root': reconcileTextSx }
 
 // VI: Một dòng còn mở từ BE (GET /api/payments/reconcile/open-items): dòng phải thu/phải trả đã ghi sổ còn
 //     residual suy từ balance trừ partial đã tồn tại.
@@ -167,7 +180,7 @@ const DoiSoat = () => {
     let cancelled = false
 
     ;(async () => {
-      let label = `Hoá đơn #${invoiceContextId}`
+      let label = t.invoiceIdLabel(invoiceContextId)
 
       try {
         const res = await fetch(`${erpUrl}/acc/journal-entries/${invoiceContextId}`, { method: 'GET' })
@@ -198,7 +211,7 @@ const DoiSoat = () => {
     let cancelled = false
 
     ;(async () => {
-      let label = `Phiếu lương #${payslipContextId}`
+      let label = t.payslipIdLabel(payslipContextId)
 
       try {
         const res = await fetch(`${erpUrl}/hrm/hr/payslips/${payslipContextId}`, { method: 'GET' })
@@ -241,7 +254,7 @@ const DoiSoat = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const data = json?.data ?? {}
@@ -308,9 +321,9 @@ const DoiSoat = () => {
 
   if (selectedItems.length === 2) {
     if (!pairDebit || !pairCredit || pairDebit.lineId === pairCredit.lineId) {
-      pairError = 'Cần chọn đúng một dòng Nợ và một dòng Có.'
+      pairError = t.selectOneDebitOneCredit
     } else if (pairDebit.accountId !== pairCredit.accountId) {
-      pairError = 'Hai dòng phải cùng tài khoản công nợ.'
+      pairError = t.linesMustShareReceivablePayableAccount
     } else if (
       (pairDebit.partnerId ?? null) !== (pairCredit.partnerId ?? null) &&
       !(
@@ -322,15 +335,15 @@ const DoiSoat = () => {
           pairCredit.linkedPayrollEntryId === pairDebit.moveId)
       )
     ) {
-      pairError = 'Hai dòng phải cùng đối tác.'
+      pairError = t.linesMustSharePartner
     } else if (pairDebit.moveId != null && pairDebit.moveId === pairCredit.moveId) {
-      pairError = 'Không đối soát hai dòng trong cùng một chứng từ tại màn hình này.'
+      pairError = t.cannotReconcileSameEntryLines
     } else if (
       invoiceSideResidual != null &&
       paymentSideResidual != null &&
       paymentSideResidual > invoiceSideResidual
     ) {
-      pairError = `Số còn nợ phía thanh toán (${formatMoney(paymentSideResidual)}) vượt số còn nợ phía hoá đơn (${formatMoney(invoiceSideResidual)}) — không thể đối soát phần vượt tiền.`
+      pairError = t.paymentResidualExceedsInvoiceResidual(formatMoney(paymentSideResidual), formatMoney(invoiceSideResidual))
     }
   }
 
@@ -365,13 +378,13 @@ const DoiSoat = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setConfirmOpen(false)
       setSelectedIds([])
       setNotice(
-        `Đã đối soát ${formatMoney(previewAmount)} giữa ${pairDebit.moveName ?? '—'} và ${pairCredit.moveName ?? '—'}.`
+        t.reconciledAmountBetweenEntries(formatMoney(previewAmount), pairDebit.moveName ?? '—', pairCredit.moveName ?? '—')
       )
       await loadData(searchText)
     } catch (exception) {
@@ -386,43 +399,55 @@ const DoiSoat = () => {
     <Card
       className={commonLayoutClasses.contentHeightFixed}
       sx={{
-        p: 6,
+        p: 4,
+
+        // VI: Bo góc 2px — để chuỗi '2px' vì số nguyên trong MUI bị nhân với shape.borderRadius (4) thành 16px.
+        // EN: 2px corner radius — use the string '2px' because numeric MUI radius is multiplied by shape.borderRadius (4) into 16px.
+        borderRadius: '2px',
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
         overflow: 'hidden',
         flexGrow: 1,
         minWidth: 0,
         '& .MuiInputBase-root, & .MuiInputLabel-root': {
-          fontFamily:
-            '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif',
-          fontSize: '0.85rem'
+          fontFamily: RECONCILE_TEXT_FONT_FAMILY,
+          fontSize: RECONCILE_TEXT_FONT_SIZE
         }
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
-        <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.reconciliation}</Typography>
+        <Box>
+          <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.reconciliation}</Typography>
+        </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Tooltip title={t.reload} slotProps={reconcileTooltipSlotProps}>
+            <span>
+              <IconButton
+                size='small'
+                onClick={() => loadData(searchText)}
+                disabled={loading}
+                aria-label={t.reload}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+              </IconButton>
+            </span>
+          </Tooltip>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        <Tooltip title={t.reload}>
-          <span>
-            <IconButton
-              size='small'
-              onClick={() => loadData(searchText)}
-              disabled={loading}
-              aria-label={t.reload}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-            </IconButton>
-          </span>
-        </Tooltip>
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByDocPartnerAccountPh}
           placeholder='VD: INV/2026…, PBNK1…, 1311…'
           value={searchText}
@@ -451,8 +476,7 @@ const DoiSoat = () => {
           amount when valid — FE-level checks only; the BE re-validates everything before creating a partial. */}
       {selectedItems.length === 1 && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>
-          Đã chọn 1 dòng — chọn thêm một dòng đối ứng (một bên Nợ, một bên Có cùng tài khoản công nợ và đối
-          tác).
+          {t.oneLineSelectedNote}
         </Typography>
       )}
       {selectedItems.length > 2 && (
@@ -464,17 +488,17 @@ const DoiSoat = () => {
         </Typography>
       )}
       {canReconcile && (
-        <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>{t.expectedReconcileAmount}<strong>{formatMoney(previewAmount)}</strong> (min của hai phần còn nợ).
+        <Typography variant='body2' sx={{ color: 'text.secondary', mb: 2 }}>{t.expectedReconcileAmount}<strong>{formatMoney(previewAmount)}</strong> {t.reconcileMinResidualNote}
         </Typography>
       )}
 
       {error && (
-        <Alert severity='error' sx={{ mb: 3 }}>
+        <Alert severity='error' sx={{ mb: 3, ...reconcileTextSx }}>
           {error}
         </Alert>
       )}
       {notice && (
-        <Alert severity='success' sx={{ mb: 3 }} onClose={() => setNotice('')}>
+        <Alert severity='success' sx={{ mb: 3, ...reconcileTextSx }} onClose={() => setNotice('')}>
           {notice}
         </Alert>
       )}
@@ -486,10 +510,28 @@ const DoiSoat = () => {
       ) : (
         <>
           <Box sx={{ height: 4, mb: 2 }}>{loading && <LinearProgress sx={{ height: 4 }} />}</Box>
-          <TableContainer sx={{ flex: 1, minHeight: 0, minWidth: 0 }}>
+          <TableContainer
+            sx={{
+              flex: 1,
+              minHeight: 0,
+              minWidth: 0,
+
+              // VI: Vùng bảng cuộn bên trong trang cố định (thanh cuộn không xuất hiện ở trang lớn);
+              //     minWidth: 0 để vùng bảng co theo khung và cuộn ngang nội bộ thay vì tràn/bị cắt ở mép phải.
+              // EN: The table area scrolls inside the fixed-height page (no scrollbar on the outer page);
+              //     minWidth: 0 lets the table area shrink to the frame and scroll horizontally internally instead of overflowing/getting clipped at the right edge.
+              overflowY: 'auto',
+              overflowX: 'auto',
+
+              // VI: Trong lúc tải lại, bảng cũ mờ đi và không nhận click (tránh tích chọn dòng cũ) cho tới khi dữ liệu mới về.
+              // EN: While reloading, the previous table dims and ignores clicks (no selecting stale rows) until fresh data arrives.
+              opacity: loading ? 0.55 : 1,
+              transition: 'opacity 0.15s ease-in-out',
+              pointerEvents: loading ? 'none' : 'auto'
+            }}
+          >
             <Table
               size='small'
-              stickyHeader
               sx={theme => ({
                 // VI: Định dạng cột/dòng như bảng Bút toán: gạch trên cùng solid divider, nét chấm dọc alpha 0.08 giữa
                 //     các cột (nhạt hơn đường kẻ dòng); không chấm ở ranh giới trước cột nút "Chọn cột hiển thị" ở cuối bảng.
@@ -501,6 +543,16 @@ const DoiSoat = () => {
                 borderTop: `1px solid ${theme.palette.divider}`,
                 '& .MuiTableCell-root:not(:last-of-type):not(:nth-last-of-type(2))': {
                   borderRight: `1px dotted ${theme.palette.mode === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'}`
+                },
+
+                // VI: Ô bảng dùng chuẩn font duy nhất của trang đối soát (system-sans, 0.85rem) và màu chữ đậm nhất
+                //     (đen theme sáng, trắng theme tối) như bảng Bút toán.
+                // EN: Table cells use the reconciliation page's single font standard (system-sans, 0.85rem) and the
+                //     strongest text color (black in light theme, white in dark) like the journal table.
+                '& .MuiTableCell-root': {
+                  fontFamily: RECONCILE_TEXT_FONT_FAMILY,
+                  fontSize: RECONCILE_TEXT_FONT_SIZE,
+                  color: theme.palette.mode === 'light' ? '#000000' : '#ffffff'
                 }
               })}
             >
@@ -516,7 +568,7 @@ const DoiSoat = () => {
                   {isColumnVisible('amountResidual') && <TableCell align='right'>{t.outstanding}</TableCell>}
                   {isColumnVisible('dateMaturity') && <TableCell>{t.dueShort}</TableCell>}
                   <ColumnVisibilityPickerCell
-                    lockedOptions={[{ key: 'select', label: 'Chọn dòng' }]}
+                    lockedOptions={[{ key: 'select', label: t.selectLine }]}
                     options={[
                       { key: 'date', label: t.date },
                       { key: 'move', label: t.document },
@@ -529,6 +581,7 @@ const DoiSoat = () => {
                     ]}
                     isColumnVisible={isColumnVisible}
                     onToggleColumnVisible={toggleColumnVisible}
+                    popoverTextSx={reconcileTextSx}
                   />
                 </TableRow>
               </TableHead>
@@ -549,7 +602,7 @@ const DoiSoat = () => {
                           size='small'
                           checked={isSelected}
                           onChange={() => toggleSelected(item.lineId)}
-                          inputProps={{ 'aria-label': `Chọn dòng chứng từ ${item.moveName ?? item.lineId}` }}
+                          inputProps={{ 'aria-label': t.selectEntryLine(item.moveName ?? item.lineId) }}
                         />
                       </TableCell>
                       {isColumnVisible('date') && (
@@ -585,7 +638,7 @@ const DoiSoat = () => {
                 {items.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không còn dòng phải thu/phải trả nào đang mở.'}
+                      {error ? t.erpDataLoadFailed : t.noOpenReceivablePayableLines}
                     </TableCell>
                   </TableRow>
                 )}
@@ -594,28 +647,27 @@ const DoiSoat = () => {
           </TableContainer>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
             Tổng số dòng còn mở: {totalCount}
-            {totalCount > items.length ? ` (hiển thị ${items.length} dòng đầu — thu hẹp bằng ô tìm kiếm)` : ''}
+            {totalCount > items.length ? t.showingFirstLines(items.length) : ''}
           </Typography>
         </>
       )}
 
       {/* VI: Xác nhận đối soát tay trước khi gọi BE tạo partial.
           EN: Confirmation before asking the BE to create the partial. */}
-      <Dialog open={confirmOpen} onClose={() => !acting && setConfirmOpen(false)} maxWidth='sm' fullWidth>
+      <Dialog open={confirmOpen} onClose={() => !acting && setConfirmOpen(false)} maxWidth='sm' fullWidth sx={reconcileDialogSx}>
         <DialogTitle>{t.confirmReconcile}</DialogTitle>
         <DialogContent>
-          <Typography variant='body2'>{t.reconciliation}<strong>{formatMoney(previewAmount)}</strong> giữa{' '}
-            <strong>{pairDebit?.moveName ?? '—'}</strong> và <strong>{pairCredit?.moveName ?? '—'}</strong>?
+          <Typography variant='body2'>{t.reconciliation}<strong>{formatMoney(previewAmount)}</strong>{' '}{t.reconcileBetweenWord}{' '}
+            <strong>{pairDebit?.moveName ?? '—'}</strong>{' '}{t.andLabel}{' '}<strong>{pairCredit?.moveName ?? '—'}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-            Đối soát được tạo từ thao tác này; trạng thái thanh toán của các hoá đơn liên quan sẽ được tính lại
-            theo phần còn nợ sau đối soát.
+            {t.reconcileCreatedNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setConfirmOpen(false)} disabled={acting}>{t.cancel}</Button>
           <Button variant='contained' onClick={handleReconcile} disabled={acting}>
-            {acting ? 'Đang đối soát…' : t.reconciliation}
+            {acting ? t.reconcilingLabel : t.reconciliation}
           </Button>
         </DialogActions>
       </Dialog>

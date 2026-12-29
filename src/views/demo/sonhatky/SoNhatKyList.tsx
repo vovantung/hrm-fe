@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -176,7 +177,7 @@ const SoNhatKyList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -184,7 +185,7 @@ const SoNhatKyList = () => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: { items, total, model } }
     // EN: ERP wraps responses in ApiResponse { success, message, data: { items, total, model } }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.data?.items ?? []) as JournalType[]
@@ -311,8 +312,8 @@ const SoNhatKyList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setJournals([])
       pagination.setTotalItems(0)
@@ -365,7 +366,7 @@ const SoNhatKyList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const deletedName = journalToDelete.name ?? `#${journalToDelete.id}`
@@ -380,7 +381,7 @@ const SoNhatKyList = () => {
       // VI: Tải lại trang hiện tại (bỏ qua cache); nếu trang này vừa trống (xóa dòng cuối của trang cuối), loadData tự lùi về trang hợp lệ cuối cùng.
       // EN: Reload the current page (bypassing cache); if it just emptied (deleted the last row of the last page), loadData falls back to the last valid page.
       await loadData(pagination.page, searchText, { forceRefresh: true })
-      setNotice(`Đã xóa (lưu trữ) sổ nhật ký ${deletedName}.`)
+      setNotice(t.journalDeletedMessage(deletedName))
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.deleteJournalFailed)
       setJournalToDelete(null)
@@ -421,56 +422,60 @@ const SoNhatKyList = () => {
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Cụm nút Tải lại + Tạo mới sổ nhật ký đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc; thay
+              vì Tạo mới ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm: IconButton
+              viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label; Tải lại bọc span
+              và hiện spinner 20px lúc đang tải.
+              EN: Reload + Create-journal buttons grouped side by side on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider; instead of Create alone in the header above), in the same arrangement as the product
+              list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
+              aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createJournal} slotProps={listTooltipSlotProps}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createJournal}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Cụm nút Tải lại + Tạo mới sổ nhật ký đặt cạnh nhau ở đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (thay
-            vì Tạo mới ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm: IconButton
-            viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label; Tải lại bọc span
-            và hiện spinner 20px lúc đang tải.
-            EN: Reload + Create-journal buttons grouped side by side at the start of the toolbar, right BEFORE
-            the search box (instead of Create alone in the header above), in the same arrangement as the product
-            list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
-            aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createJournal} slotProps={listTooltipSlotProps}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createJournal}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
-        {/* VI: Ô tìm kiếm đặt SAU cụm nút Tải lại/Tạo mới sổ nhật ký như trang danh sách sản phẩm — vẫn flexGrow
-            chiếm phần giãn còn lại của thanh (tới maxWidth 480) trước công tắc hiển thị đã lưu trữ.
-            EN: The search box sits AFTER the Reload/Create button group as on the product list page — it still
-            flex-grows through the row's remaining space (up to maxWidth 480) ahead of the archived-display switch. */}
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước công tắc hiển thị đã lưu trữ.
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the archived-display switch. */}
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByJournalPh}
-          placeholder='VD: BNK1, Ngân hàng…'
+          placeholder={t.journalNameExample}
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControlLabel
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' }}}
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
@@ -597,7 +602,7 @@ const SoNhatKyList = () => {
                     {isColumnVisible('defaultAccount') && (
                       <TableCell>
                         {journal.default_account_id != null
-                          ? (accountCodes[journal.default_account_id] ?? `Tài khoản #${journal.default_account_id}`)
+                          ? (accountCodes[journal.default_account_id] ?? t.journalAccountRefLabel(journal.default_account_id))
                           : '—'}
                       </TableCell>
                     )}
@@ -605,7 +610,7 @@ const SoNhatKyList = () => {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn.
                             EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping. */}
-                        <ListStatusWordmark value={journal.active} ariaLabelPrefix='Trạng thái sổ nhật ký' />
+                        <ListStatusWordmark value={journal.active} ariaLabelPrefix={t.journalStatusLabel} />
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
@@ -614,7 +619,7 @@ const SoNhatKyList = () => {
                           color='error'
                           size='small'
                           sx={rowDeleteButtonSx}
-                          aria-label={`Xóa sổ nhật ký ${journal.code ?? journal.id}`}
+                          aria-label={t.deleteJournalLabel(journal.code ?? journal.id)}
                           onClick={() => setJournalToDelete(journal)}
                         >
                           <i className='tabler-trash' />
@@ -627,7 +632,7 @@ const SoNhatKyList = () => {
                 {journals.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có sổ nhật ký nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noJournalsMatchSearch}
                     </TableCell>
                   </TableRow>
                 )}
@@ -657,21 +662,20 @@ const SoNhatKyList = () => {
         <DialogTitle>{t.deleteJournalTitle}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa sổ nhật ký{' '}
+            {t.deleteJournalPrefix}{' '}
             <strong>
               {journalToDelete?.code ?? ''} — {journalToDelete?.name ?? (journalToDelete ? `#${journalToDelete.id}` : '')}
             </strong>
             ?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            ERP không xóa cứng sổ nhật ký: sổ nhật ký sẽ được lưu trữ (active = false) qua POST
-            /api/config/journals/{'{id}'}/archive và không còn xuất hiện trong danh sách mặc định.
+            {t.archiveJournalNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setJournalToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteJournalTitle}
+            {deleting ? t.deletingLabel : t.deleteJournalTitle}
           </Button>
         </DialogActions>
       </Dialog>

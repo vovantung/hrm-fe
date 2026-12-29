@@ -134,7 +134,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const job = json?.data as JobRecordType
@@ -153,8 +153,8 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -193,21 +193,21 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên vị trí công việc là bắt buộc.')
+      setError(t.jobPositionNameRequired)
 
       return
     }
 
     if (!companyId) {
       setSuccess('')
-      setError('Công ty là bắt buộc.')
+      setError(t.companyRequired)
 
       return
     }
 
     if (noOfRecruitment.trim() !== '' && (!Number.isFinite(Number(noOfRecruitment)) || Number(noOfRecruitment) < 0)) {
       setSuccess('')
-      setError('Mục tiêu tuyển phải là số không âm.')
+      setError(t.hiringTargetNonNegative)
 
       return
     }
@@ -243,7 +243,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -255,7 +255,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu vị trí công việc.')
+        setSuccess(t.jobPositionSaved)
         setRecord({ ...(record as JobRecordType), name: name.trim() })
       }
     } catch (exception) {
@@ -269,7 +269,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createJobPosition : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createJobPosition : t.saveChangesLabel
 
   const renderOptionSelect = (
     label: string,
@@ -281,7 +281,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
     helperText?: string,
     required = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select
@@ -295,12 +295,12 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
             <em>{emptyLabel}</em>
           </MenuItem>
           {value && !options.some(option => String(option.id) === value) && (
-            <MenuItem value={value}>{`Mục #${value}`}</MenuItem>
+            <MenuItem value={value}>{t.itemByValue(value)}</MenuItem>
           )}
           {options.map(option => (
             <MenuItem key={option.id} value={String(option.id)}>
               {option.code ? `${option.code} — ` : ''}
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -363,12 +363,12 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createJobPosition : `Chi tiết vị trí công việc${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createJobPosition : `${t.jobPositionDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -404,35 +404,35 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
 
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
         <Grid container spacing={4} sx={{ mt: 2 }}>
-          <Grid item xs={12} sm={6} md={8}>
+          <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
             <TextField
               fullWidth
               size='small'
               label={t.jobPositionName}
-              placeholder='VD: Quản lý Sales'
+              placeholder={t.jobPositionExample}
               value={name}
               onChange={event => setName(event.target.value)}
               disabled={saving}
               required
             />
           </Grid>
-          {renderOptionSelect('Công ty', companyId, setCompanyId, companies, '(Chưa chọn)', false, undefined, true)}
-          {renderOptionSelect('Phòng ban', departmentId, setDepartmentId, departmentOptions, '(Không chọn)')}
-          {renderOptionSelect('Kiểu nhân viên', employeeTypeId, setEmployeeTypeId, employeeTypes, '(Không chọn)')}
-          {renderOptionSelect('Chuyên viên tuyển dụng', recruiterId, setRecruiterId, recruiterOptions, '(Không chọn)')}
-          <Grid item xs={12} sm={6} md={4}>
+          {renderOptionSelect(t.company, companyId, setCompanyId, companies, t.notYetSelected, false, undefined, true)}
+          {renderOptionSelect(t.department, departmentId, setDepartmentId, departmentOptions, t.notChosen)}
+          {renderOptionSelect(t.employeeClass, employeeTypeId, setEmployeeTypeId, employeeTypes, t.notChosen)}
+          {renderOptionSelect(t.recruiterLabel, recruiterId, setRecruiterId, recruiterOptions, t.notChosen)}
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
               type='number'
-              label='Mục tiêu tuyển (nhân viên)'
+              label={t.hiringTargetEmployeesLabel}
               value={noOfRecruitment}
               onChange={event => setNoOfRecruitment(event.target.value)}
               disabled={saving}
               inputProps={{ step: 1, min: 0 }}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -444,7 +444,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
               inputProps={{ step: 1 }}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControlLabel
               control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
               label={t.active}
@@ -456,8 +456,8 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
               size='small'
               multiline
               rows={3}
-              label='Mô tả công việc'
-              helperText='Giữ nguyên văn HTML như dữ liệu Odoo (chưa có trình soạn thảo giàu văn bản)'
+              label={t.jobDescriptionLabel}
+              helperText={t.keepRawHtmlHint}
               value={description}
               onChange={event => setDescription(event.target.value)}
               disabled={saving}
@@ -469,7 +469,7 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
               size='small'
               multiline
               rows={3}
-              label='Yêu cầu'
+              label={t.requirementsLabel}
               value={requirements}
               onChange={event => setRequirements(event.target.value)}
               disabled={saving}
@@ -478,40 +478,40 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
 
           {!isCreate && (
             <>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
                   label={t.currentHeadcount}
                   value={currentCount === null ? '—' : currentCount}
-                  helperText='Đếm từ nhân viên hiện tại theo vị trí — chỉ đọc'
+                  helperText={t.currentEmployeesCountHint}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Tổng số dự kiến'
+                  label={t.expectedTotalLabel}
                   value={currentCount === null ? '—' : currentCount + recruitmentTarget}
-                  helperText='Hiện tại + mục tiêu tuyển như phép tính của Odoo — chỉ đọc'
+                  helperText={t.expectedTotalFormulaHint}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Mã quốc gia công ty'
+                  label={t.companyCountryCodeLabel}
                   value={record?.company_country_code ?? '—'}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Nhân viên thuộc vị trí'
+                  label={t.employeesInPositionLabel}
                   value={
                     jobEmployees === null
                       ? '—'
@@ -520,13 +520,13 @@ const ViTriDetail = ({ jobId }: { jobId?: string }) => {
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={8}>
+              <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Kỹ năng mong đợi'
+                  label={t.expectedSkillsLabel}
                   value={expectedSkills === null ? '—' : expectedSkills.join(', ') || '—'}
-                  helperText='Dòng kỹ năng hr.job.skill — chỉ đọc (chưa sửa dòng kỹ năng trên trang này)'
+                  helperText={t.jobSkillLinesReadOnlyHint}
                   disabled
                 />
               </Grid>

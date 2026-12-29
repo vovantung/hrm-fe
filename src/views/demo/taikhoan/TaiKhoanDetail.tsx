@@ -102,7 +102,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const account = json?.data as AccountRecordType
@@ -117,8 +117,8 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -135,14 +135,14 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
 
     if (!code.trim()) {
       setSuccess('')
-      setError('Mã tài khoản là bắt buộc.')
+      setError(t.accountCodeRequired)
 
       return
     }
 
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên tài khoản là bắt buộc.')
+      setError(t.accountNameRequired)
 
       return
     }
@@ -178,7 +178,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -192,7 +192,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu tài khoản.')
+        setSuccess(t.accountSavedMessage)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveAccountFailed)
@@ -205,7 +205,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createAccount : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createAccount : t.saveChangesLabel
 
   // VI: Loại của bản ghi cũ có thể nằm ngoài danh sách Odoo 20 hiện hành (giá trị legacy) — bổ sung chính giá
   //     trị đó vào select để form không làm mất loại khi lưu, giữ nguyên nhãn mã thô nếu lạ.
@@ -276,12 +276,12 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createAccount : `Chi tiết tài khoản${record?.code ? ` ${record.code}` : ''}`}
+            {isCreate ? t.createAccount : `${t.accountDetailsTitle}${record?.code ? ` ${record.code}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -314,8 +314,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Tài khoản mới sẽ được tạo qua POST {erpUrl}/api/config/accounts. Mã và tên tài khoản là bắt buộc; mã
-          không được trùng với tài khoản khác.
+          {t.newAccountNote(erpUrl)}
         </Typography>
       )}
 
@@ -333,9 +332,9 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
       {/* VI: Vùng cuộn nội bộ như sườn trang chi tiết nhân viên (header cố định, form cuộn trong khung cố định). */}
       {/* EN: Internal scroll area like the employee-detail skeleton (fixed header, form scrolls in the fixed frame). */}
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4, maxWidth: 760 }}>
+        <Box sx={{ mt: 4 }}>
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -346,7 +345,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={8}>
+            <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
               <TextField
                 fullWidth
                 size='small'
@@ -357,7 +356,7 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.accountType}</InputLabel>
                 <Select
@@ -374,22 +373,22 @@ const TaiKhoanDetail = ({ accountId }: { accountId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={<Switch checked={reconcile} onChange={event => setReconcile(event.target.checked)} disabled={saving} />}
-                label='Cho phép đối soát (reconcile)'
+                label={t.allowReconcileLabel}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} />}
                 label={t.active}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={<Switch checked={deferred} onChange={event => setDeferred(event.target.checked)} disabled={saving} />}
-                label='Tài khoản hoãn (deferred)'
+                label={t.deferredAccountLabel}
               />
             </Grid>
           </Grid>

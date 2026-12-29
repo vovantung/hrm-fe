@@ -152,7 +152,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
   //     loaded; the util dedupes identical events within 3 seconds so StrictMode double-mounts stay clean.
   useEffect(() => {
     if (isCreate) {
-      logProductActivity('create', 'Mở form tạo sản phẩm mới')
+      logProductActivity('create', t.openCreateProductFormLabel)
     }
   }, [isCreate])
 
@@ -160,7 +160,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
     if (!record?.id || viewedProductIdRef.current === record.id) return
 
     viewedProductIdRef.current = record.id
-    logProductActivity('view', `Xem sản phẩm ${record.name ?? `#${record.id}`}`, `#${record.id}`)
+    logProductActivity('view', t.viewProductActivity(record.name ?? `#${record.id}`), `#${record.id}`)
   }, [record?.id, record?.name])
 
   // VI: Tải một danh mục cho select (danh mục sản phẩm/đơn vị tính/tài khoản/thuế) — lỗi nguồn phụ không chặn form.
@@ -252,7 +252,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const product = json?.data as ProductRecordType
@@ -285,8 +285,8 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -318,7 +318,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
 
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên sản phẩm là bắt buộc.')
+      setError(t.productNameRequired)
 
       return
     }
@@ -326,7 +326,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
     const listPriceValue = listPrice.trim() === '' ? null : Number(listPrice)
 
     if (listPriceValue !== null && (Number.isNaN(listPriceValue) || listPriceValue < 0)) {
-      setError('Giá bán không hợp lệ (phải là số từ 0 trở lên).')
+      setError(t.invalidSalePriceMessage)
       setSaving(false)
 
       return
@@ -335,7 +335,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
     const standardPriceValue = standardPrice.trim() === '' ? null : Number(standardPrice)
 
     if (standardPriceValue !== null && (Number.isNaN(standardPriceValue) || standardPriceValue < 0)) {
-      setError('Giá vốn không hợp lệ (phải là số từ 0 trở lên).')
+      setError(t.invalidCostPriceMessage)
       setSaving(false)
 
       return
@@ -386,7 +386,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -394,7 +394,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
         // EN: On success, navigate straight to the new product's detail page (id lives in data.details).
         const newId = json?.data?.details?.id ?? json?.data?.id
 
-        logProductActivity('create', `Tạo sản phẩm ${name.trim()}`)
+        logProductActivity('create', t.createProductLabel(name.trim()))
 
         if (newId != null) {
           router.push(pathname.replace(/\/create$/, `/${newId}`))
@@ -402,10 +402,10 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu sản phẩm.')
+        setSuccess(t.productSavedMessage)
         logProductActivity(
           'save',
-          `Lưu thay đổi ${name.trim() || record?.name || `#${record?.id}`}`,
+          t.saveProductChangesActivity(name.trim() || record?.name || `#${record?.id}`),
           record?.id ? `#${record.id}` : undefined
         )
       }
@@ -413,7 +413,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
       setError(exception instanceof Error ? exception.message: t.saveProductFailed)
       logProductActivity(
         'error',
-        'Lưu sản phẩm thất bại',
+        t.saveProductFailed,
         exception instanceof Error ? exception.message.slice(0, 120) : undefined
       )
     } finally {
@@ -425,7 +425,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createProduct : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createProduct : t.saveChangesLabel
 
   // VI: Loại của bản ghi cũ có thể nằm ngoài danh sách hiện hành — bổ sung chính giá trị đó vào select để
   //     form không làm mất loại khi lưu.
@@ -446,7 +446,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
       .map(id => {
         const tax = taxOptions.find(option => String(option.id) === id)
 
-        return tax ? taxOptionLabel(tax) : `Thuế #${id}`
+        return tax ? taxOptionLabel(tax) : t.taxRefLabel(id)
       })
       .join(', ')
 
@@ -454,21 +454,23 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
   //     thuế bán hàng, giá vốn và thuế mua hàng nằm ngay trên tab Thông tin chung với bề rộng trung bình
   //     (mỗi ô 4/12 cột — trước đây mỗi ô chiếm nửa hàng 6/12 rất rộng); hai công tắc Cho phép bán/mua gom
   //     trong một ô nhỏ 4 cột cạnh ô Thuế mua hàng vì chỉ cần bề ngang hẹp. Lưới cột đáp ứng theo chiều rộng
-  //     cửa sổ gồm cả khoảng trung gian 2 cột: <600px một cột (xs=12), 600–899px hai cột (sm=6), từ 900px ba
-  //     cột (md=4) — trước đây chỉ có xs/sm nên thu hẹp cửa sổ nhảy thẳng từ 3 cột xuống 1 cột và ở khoảng
+  //     cửa sổ theo thang 5 cấp (khớp thang 5 cấp của ô lọc trang danh sách): <600px một cột (xs=12),
+  //     600–899px hai cột (sm=6), 900–1199px ba cột (md=4), 1200–1535px bốn cột (lg=3), từ 1536px năm cột
+  //     (xl=2.4) — trước đây chỉ có xs/sm nên thu hẹp cửa sổ nhảy thẳng từ 3 cột xuống 1 cột và ở khoảng
   //     hẹp các ô bị co lại rất ngắn. Chỉ chứa các field DTO
   //     của BE sửa được + số liệu tồn kho tính sẵn để đọc; field Odoo ngoài DTO
   //     (đơn vị mua, chính sách hoá đơn, mô tả bán/mua...) không đưa vào vì BE không lưu được qua API này.
   // EN: Three tabs follow the Odoo product-form notebook (General/Inventory/Accounting): sales price, sales
   //     tax, cost and purchase tax sit right on the General tab. The responsive grid includes an intermediate
-  //     two-column range: 1 column below 600px (xs=12), 2 columns at 600–899px (sm=6), 3 columns from 900px
-  //     (md=4) — previously xs/sm only, so narrowing the window jumped straight from 3 columns to 1 and squeezed
+  //     5-step ladder (matching the list-page filter ladder): 1 column below 600px (xs=12), 2 at
+  //     600–899px (sm=6), 3 at 900–1199px (md=4), 4 at 1200–1535px (lg=3), 5 from 1536px (xl=2.4) —
+  //     previously xs/sm only, so narrowing the window jumped straight from 3 columns to 1 and squeezed
   //     the controls very short in between. They hold only BE-DTO-editable fields plus
   //     computed stock figures for reading; Odoo fields outside the DTO (purchase UoM, invoice policy,
   //     sales/purchase descriptions...) are omitted because this API cannot save them.
   const generalTabContent = (
     <Grid container spacing={3}>
-      <Grid item xs={12} sm={6} md={8}>
+      <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
         <TextField
           fullWidth
           size='small'
@@ -479,17 +481,17 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           required
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
-          label='Mã vạch'
+          label={t.barcodeLabel}
           value={record?.barcode ?? ''}
           disabled
-          helperText='Hiển thị từ dữ liệu — chưa sửa qua API này'
+          helperText={t.displayedFromDataHint}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -499,7 +501,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           disabled={saving}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.productType}</InputLabel>
           <Select
@@ -516,7 +518,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.category}</InputLabel>
           <Select
@@ -530,13 +532,13 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
             </MenuItem>
             {categoryOptions.map(category => (
               <MenuItem key={category.id} value={String(category.id)}>
-                {category.complete_name ?? category.name ?? `Danh mục #${category.id}`}
+                {category.complete_name ?? category.name ?? t.categoryIdLabel(category.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.unit}</InputLabel>
           <Select
@@ -550,7 +552,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
             </MenuItem>
             {uomOptions.map(uom => (
               <MenuItem key={uom.id} value={String(uom.id)}>
-                {uom.name ?? `Đơn vị #${uom.id}`}
+                {uom.name ?? t.uomRefLabel(uom.id)}
               </MenuItem>
             ))}
           </Select>
@@ -560,7 +562,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           không còn mỗi công tắc chiếm nửa hàng như trước.
           EN: The Sale/Purchase switches move to a small cell at the end of the General tab (beside the
           Purchase tax field), no longer each taking half a row as before. */}
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -571,7 +573,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           inputProps={{ inputMode: 'decimal' }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.salesTax}</InputLabel>
           <Select
@@ -590,18 +592,18 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
-          label='Giá vốn (chi phí)'
+          label={t.costPriceLabel}
           value={standardPrice}
           onChange={event => setStandardPrice(event.target.value)}
           disabled={saving}
           inputProps={{ inputMode: 'decimal' }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.purchaseTax}</InputLabel>
           <Select
@@ -626,18 +628,18 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           EN: Both Sale/Purchase switches grouped in one cell beside the Purchase tax field (4 columns at the
           3-column size, 6 at the intermediate 2-column range) — each switch only needs a small width, instead
           of half a row each as before; flexWrap drops the second switch to its own line when the cell is narrow. */}
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, height: '100%', flexWrap: 'wrap' }}>
           <FormControlLabel
             control={<Switch checked={saleOk} onChange={event => setSaleOk(event.target.checked)} disabled={saving} />}
-            label='Cho phép bán'
+            label={t.canBeSoldLabel}
             sx={{ m: 0 }}
           />
           <FormControlLabel
             control={
               <Switch checked={purchaseOk} onChange={event => setPurchaseOk(event.target.checked)} disabled={saving} />
             }
-            label='Cho phép mua'
+            label={t.canBePurchasedLabel}
             sx={{ m: 0 }}
           />
         </Box>
@@ -649,7 +651,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           field, read-only) — the BE recomputes it from stock_quant (see overlayProductStockQuantities on the BE
           side); shown only in edit mode once a record has loaded. */}
       {record?.qty_available != null && (
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
@@ -662,22 +664,24 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
       {record?.tax_string && (
         <Grid item xs={12}>
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            Chuỗi thuế hiện tại trên sản phẩm: {record.tax_string}
+            {t.currentTaxStringLabel(record.tax_string)}
           </Typography>
         </Grid>
       )}
     </Grid>
   )
 
-  // VI: Tab Tồn kho dùng đúng thang lưới cột của tab Thông tin chung (1 cột <600px → 2 cột 600–899px → 3 cột
-  //     từ 900px, mỗi ô xs=12/sm=6/md=4) như mọi tab khác — trước đây bốn ô số lượng bật thẳng 4 cột (md=3) và
-  //     hàng Theo dõi/Định giá giữ 2 cột rộng ở màn hình lớn.
-  // EN: The Inventory tab uses the exact General-tab column ladder (1 column below 600px → 2 at 600–899px →
-  //     3 from 900px, every cell xs=12/sm=6/md=4) like every other tab — previously the four quantity fields
-  //     jumped straight to 4 columns (md=3) and the Tracking/Lot-valuation row stayed 2 wide on large screens.
+  // VI: Tab Tồn kho dùng đúng thang lưới cột của tab Thông tin chung (1 cột <600px → 2 cột 600–899px →
+  //     3 cột 900–1199px → 4 cột 1200–1535px → 5 cột từ 1536px, mỗi ô xs=12/sm=6/md=4/lg=3/xl=2.4) như
+  //     mọi tab khác — trước đây bốn ô số lượng bật thẳng 4 cột (md=3) và hàng Theo dõi/Định giá giữ 2
+  //     cột rộng ở màn hình lớn.
+  // EN: The Inventory tab uses the exact General-tab column ladder (1 column below 600px → 2 at 600–899px
+  //     → 3 at 900–1199px → 4 at 1200–1535px → 5 from 1536px, every cell xs=12/sm=6/md=4/lg=3/xl=2.4) like
+  //     every other tab — previously the four quantity fields jumped straight to 4 columns (md=3) and the
+  //     Tracking/Lot-valuation row stayed 2 wide on large screens.
   const inventoryTabContent = (
     <Grid container spacing={3}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.trackInventory}</InputLabel>
           <Select
@@ -686,21 +690,21 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
             onChange={event => setTracking(event.target.value)}
             disabled={saving}
           >
-            <MenuItem value='none'>Không theo dõi</MenuItem>
-            <MenuItem value='lot'>Theo lô</MenuItem>
-            <MenuItem value='serial'>Theo số sê-ri</MenuItem>
+            <MenuItem value='none'>{t.notTrackedLabel}</MenuItem>
+            <MenuItem value='lot'>{t.byLotLabel}</MenuItem>
+            <MenuItem value='serial'>{t.bySerialNumberLabel}</MenuItem>
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch checked={lotValuated} onChange={event => setLotValuated(event.target.checked)} disabled={saving} />
           }
-          label='Định giá theo lô'
+          label={t.lotValuationLabel}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -709,31 +713,31 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           disabled
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
-          label='Số lượng dự kiến'
+          label={t.forecastQuantityLabel}
           value={record?.virtual_available ?? ''}
           disabled
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <TextField fullWidth size='small' label='Sắp nhập' value={record?.incoming_qty ?? ''} disabled />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <TextField fullWidth size='small' label={t.incomingLabel} value={record?.incoming_qty ?? ''} disabled />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <TextField fullWidth size='small' label='Sắp xuất' value={record?.outgoing_qty ?? ''} disabled />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <TextField fullWidth size='small' label={t.outgoingLabel} value={record?.outgoing_qty ?? ''} disabled />
       </Grid>
     </Grid>
   )
 
-  // VI: Tab Kế toán cũng dùng đúng thang lưới cột của tab Thông tin chung (xs=12/sm=6/md=4) — trước đây hai ô
-  //     tài khoản giữ sm=6 nên ở màn hình từ 900px rộng hơn hẳn các ô tab Thông tin chung.
-  // EN: The Accounting tab also uses the exact General-tab column ladder (xs=12/sm=6/md=4) — previously both
-  //     account fields stayed at sm=6, wider than every General-tab cell from 900px up.
+  // VI: Tab Kế toán cũng dùng đúng thang lưới cột của tab Thông tin chung (xs=12/sm=6/md=4/lg=3/xl=2.4) —
+  //     trước đây hai ô tài khoản giữ sm=6 nên ở màn hình từ 900px rộng hơn hẳn các ô tab Thông tin chung.
+  // EN: The Accounting tab also uses the exact General-tab column ladder (xs=12/sm=6/md=4/lg=3/xl=2.4) —
+  //     previously both account fields stayed at sm=6, wider than every General-tab cell from 900px up.
   const accountingTabContent = (
     <Grid container spacing={3}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.revenueAccount}</InputLabel>
           <Select
@@ -754,7 +758,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.expenseAccount}</InputLabel>
           <Select
@@ -861,17 +865,17 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
-          {/* VI: Tiêu đề chế độ sửa chỉ hiện tên sản phẩm (không tiền tố "Chi tiết sản phẩm"); fallback khi chưa
+          {/* VI: Tiêu đề chế độ sửa chỉ hiện tên sản phẩm (không tiền tố t.productDetailsLabel); fallback khi chưa
               tải được tên để header không trống.
-              EN: Edit-mode heading shows only the product name (no "Chi tiết sản phẩm" prefix); falls back when
+              EN: Edit-mode heading shows only the product name (no t.productDetailsLabel prefix); falls back when
               the name has not loaded so the header never sits empty. */}
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createProduct : record?.name || 'Chi tiết sản phẩm'}
+            {isCreate ? t.createProduct : record?.name || t.productDetailsLabel}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -907,8 +911,7 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Sản phẩm mới sẽ được tạo qua POST {erpUrl}/api/config/products (cả mẫu sản phẩm và dòng sản phẩm
-          tương ứng). Chỉ tên sản phẩm là bắt buộc.
+          {t.newProductNote(erpUrl)}
         </Typography>
       )}
 
@@ -946,15 +949,15 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
 
               const tabLabels: Record<string, string> = {
                 general: t.generalInfo,
-                inventory: 'Tồn kho',
+                inventory: t.inventoryLabel,
                 accounting: t.accounting
               }
 
-              logProductActivity('tab', `Chuyển tab ${tabLabels[value] ?? value}`)
+              logProductActivity('tab', t.switchTabLabel(tabLabels[value] ?? value))
             }}
             tabs={[
               { value: 'general', label: t.generalInfo, icon: 'tabler-info-circle', content: generalTabContent },
-              { value: 'inventory', label: 'Tồn kho', icon: 'tabler-package', content: inventoryTabContent },
+              { value: 'inventory', label: t.inventoryLabel, icon: 'tabler-package', content: inventoryTabContent },
               { value: 'accounting', label: t.accounting, icon: 'tabler-calculator', content: accountingTabContent }
             ]}
           />

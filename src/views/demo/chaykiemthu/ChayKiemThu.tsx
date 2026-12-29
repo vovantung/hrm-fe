@@ -64,14 +64,14 @@ type TestRunJobType = {
 
 // VI: Thời lượng ms sang chữ tiếng Việt gọn (giây dưới 1 phút, phút+giây trên 1 phút).
 // EN: Duration in ms to compact Vietnamese wording (seconds under a minute, minutes+seconds above).
-const formatDurationMs = (ms?: number | null) => {
+const formatDurationMs = (t: ReturnType<typeof useUiText>, ms?: number | null) => {
   if (ms == null || !Number.isFinite(Number(ms))) return '—'
 
   const totalSeconds = Math.round(Number(ms) / 1000)
 
-  if (totalSeconds < 60) return `${totalSeconds} giây`
+  if (totalSeconds < 60) return t.secondsDuration(totalSeconds)
 
-  return `${Math.floor(totalSeconds / 60)} phút ${totalSeconds % 60} giây`
+  return t.minutesSecondsDuration(Math.floor(totalSeconds / 60), totalSeconds % 60)
 }
 
 // VI: ISO timestamp của BE sang dd/mm/yyyy, hh:mm:ss theo vi-VN.
@@ -134,7 +134,7 @@ const ChayKiemThu = () => {
 
     if (!response.ok || json?.success === false) {
       throw new Error(
-        json?.message || json?.error?.message || json?.error || `BE trả HTTP ${response.status} cho ${path}`
+        json?.message || json?.error?.message || json?.error || t.backendHttpForPath(response.status, path)
       )
     }
 
@@ -165,8 +165,8 @@ const ChayKiemThu = () => {
         if (!cancelled) {
           setStepsError(
             exception instanceof Error
-              ? `${exception.message}. Kiểm tra ERP Java đã chạy bản mới tại ${erpUrl} chưa (cần restart JVM để có endpoint này).`
-              : 'Không gọi được ERP API'
+              ? t.exceptionMessageCheckErpJavaVersion(exception.message, erpUrl)
+              : t.erpApiUnreachable
           )
         }
       } finally {
@@ -213,22 +213,22 @@ const ChayKiemThu = () => {
         if (cancelled) return
 
         consecutiveFailures++
-        const message = exception instanceof Error ? exception.message : 'Không đọc được trạng thái run'
+        const message = exception instanceof Error ? exception.message : t.cannotReadRunStatus
 
         // VI: Lịch sử run chỉ sống trong bộ nhớ tiến trình BE (TestRunService) — BE khởi động lại
-        //     giữa chừng thì GET theo runId trả 400 "Không tìm thấy runId" mãi mãi. Trường hợp đó
+        //     giữa chừng thì GET theo runId trả 400 t.runIdNotFound mãi mãi. Trường hợp đó
         //     (và lỗi poll liên tiếp 10 lần) phải dừng poll + mở khóa nút chạy thay vì khóa trang vô hạn.
         // EN: Run history lives only in the BE process memory — a BE restart mid-run makes the poll
         //     400 "runId not found" forever. That case (and 10 straight poll failures) must stop
         //     polling and unlock the run buttons instead of locking the page indefinitely.
-        if (message.includes('Không tìm thấy runId')) {
+        if (message.includes(t.runIdNotFound)) {
           setPollError(
-            `${message}. BE có thể đã khởi động lại giữa chừng nên lần chạy này không còn theo dõi qua giao diện được nữa — xem log đầy đủ trong khối kết quả của lần chạy gần nhất rồi mới chạy tiếp.`
+            t.messageBackendRestartedDuringRun(message)
           )
           setActiveRunId(null)
         } else if (consecutiveFailures >= 10) {
           setPollError(
-            `${message}. Đã thử đọc trạng thái ${consecutiveFailures} lần liên tiếp không được — tự động theo dõi đã dừng và các nút chạy đã mở khóa; tải cứng trang (F5) để theo dõi lại từ đầu.`
+            t.messageStatusReadFailuresStoppedTracking(message, consecutiveFailures)
           )
           setActiveRunId(null)
         } else {
@@ -268,7 +268,7 @@ const ChayKiemThu = () => {
       setStartError(
         exception instanceof Error
           ? exception.message
-          : 'Không khởi động được lần chạy kiểm thử'
+          : t.cannotStartTestRun
       )
     } finally {
       setStarting(null)
@@ -288,10 +288,10 @@ const ChayKiemThu = () => {
   // VI: Chip trạng thái một lần chạy: Đang chạy (info) / Thành công (xanh) / Thất bại (đỏ).
   // EN: Status chip of one run: Running (info) / Succeeded (green) / Failed (red).
   const renderStatusChip = (job: TestRunJobType) => {
-    if (job.status === 'RUNNING') return <Chip size='small' color='info' label='Đang chạy…' />
-    if (job.status === 'SUCCESS') return <Chip size='small' color='success' label='Thành công' />
+    if (job.status === 'RUNNING') return <Chip size='small' color='info' label={t.runningLabel} />
+    if (job.status === 'SUCCESS') return <Chip size='small' color='success' label={t.successLabel} />
 
-    return <Chip size='small' color='error' label='Thất bại' />
+    return <Chip size='small' color='error' label={t.failureLabel} />
   }
 
   // VI: Khối kết quả một lần chạy: Alert kết luận theo trạng thái + dòng số liệu chạy + đuôi log cuộn.
@@ -306,13 +306,13 @@ const ChayKiemThu = () => {
           </Typography>
         </Box>
         <Typography variant='body2' sx={{ mt: 1 }}>
-          Bắt đầu: {formatDateTime(job.startedAt)} · Thời lượng: {formatDurationMs(job.durationMs)}
-          {job.finishedAt ? ` · Kết thúc: ${formatDateTime(job.finishedAt)}` : ''}
+          {t.jobStartedDurationLine(formatDateTime(job.startedAt), formatDurationMs(t, job.durationMs))}
+          {job.finishedAt ? t.finishedAtLabel(formatDateTime(job.finishedAt)) : ''}
         </Typography>
         <Typography variant='body2'>
-          Cổng kiểm: {job.gateFound ? 'đạt' : 'chưa đạt'} ({job.gateText || '—'})
+          {t.gateCheckLine(job.gateFound ? t.passedLabel : t.notPassedLabel, job.gateText || '—')}
           {job.exitCode != null ? ` · Exit: ${job.exitCode}` : ''}
-          {job.logFile ? ` · Log đầy đủ: ${job.logFile}` : ''}
+          {job.logFile ? t.fullLogLabel(job.logFile) : ''}
         </Typography>
       </Alert>
       {Array.isArray(job.tail) && job.tail.length > 0 && (
@@ -342,9 +342,14 @@ const ChayKiemThu = () => {
     <Card
       className={commonLayoutClasses.contentHeightFixed}
       sx={{
-        p: 6,
+        p: 4,
+
+        // VI: Bo góc 2px — để chuỗi '2px' vì số nguyên trong MUI bị nhân với shape.borderRadius (4) thành 16px.
+        // EN: 2px corner radius — use the string '2px' because numeric MUI radius is multiplied by shape.borderRadius (4) into 16px.
+        borderRadius: '2px',
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
         overflow: 'hidden',
         flexGrow: 1,
         minWidth: 0,
@@ -363,10 +368,7 @@ const ChayKiemThu = () => {
       </Box>
 
       <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-        Chạy kiểm thử song song ERP↔Odoo ngay từ giao diện: run core chạy toàn bộ một lần, run extension
-        chạy từng bước N(x) riêng lẻ. Chỉ một lần chạy tại một thời điểm — trang tự khóa các nút chạy còn
-        lại trong lúc đang chạy và tự cập nhật kết quả tới khi hoàn thành hoặc thất bại. Xong xuôi, đối
-        chiếu số liệu trên các trang nghiệp vụ (Bút toán, Chấm công, Phiếu lương…) của frontend.
+        {t.testRunIntroNote}
       </Typography>
 
       {startError && (
@@ -376,7 +378,7 @@ const ChayKiemThu = () => {
       )}
       {pollError && (
         <Alert severity='error' sx={{ mt: 3 }}>
-          Không đọc được trạng thái lần chạy: {pollError}
+          {t.runStatusLoadFailed(pollError)}
         </Alert>
       )}
 
@@ -388,10 +390,7 @@ const ChayKiemThu = () => {
         <Typography variant='subtitle1' sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
           <i className='tabler-flask-2' />{t.coreTestTitle}</Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-          Chạy toàn bộ core chain của ERP (đối chiếu sổ sách/chứng từ hai hệ, cổng kết luận “ALL MATCH:
-          true”; BE chạy harness không truyền mode — chuỗi canonical luôn ở chế độ mixed, phía máy chủ tự
-          dừng tiến trình sau 120 phút). Lần chạy này có thể mất nhiều phút — trang vẫn mở được các trang
-          khác trong lúc chờ kết quả ở đây.
+          {t.coreRunDescription}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, flexWrap: 'wrap' }}>
           <Button
@@ -406,7 +405,7 @@ const ChayKiemThu = () => {
           >{t.runCoreBtn}</Button>
           {coreJob?.status === 'RUNNING' && (
             <Typography variant='body2' sx={{ color: 'info.main' }}>
-              Run core đang chạy… ({formatDurationMs(coreJob.durationMs)})
+              {t.coreRunningLabel(formatDurationMs(t, coreJob.durationMs))}
             </Typography>
           )}
         </Box>
@@ -429,24 +428,20 @@ const ChayKiemThu = () => {
         <Typography variant='subtitle1' sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
           <i className='tabler-list-check' />{t.extensionTestTitle}</Typography>
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-          Chọn một bước N(x) rồi bấm nút chạy ở hàng của bước đó: BE chỉ chạy bước đó (kèm chuẩn bị nền
-          của harness, cổng “CHAIN ALL MATCH (every snapshot): true”, tối đa 60 phút một bước phía BE) và
-          báo thành công/thất bại ngay trên hàng. Mỗi bước chạy độc lập, không cần chạy cả chuỗi extension;
-          danh mục bước do BE tra từ harness tại runtime nên thêm/bớt bước ở harness là tự có ở đây (bấm
-          nút tải lại cạnh ô tìm nếu vừa sửa harness).
+          {t.extensionRunDescription}
         </Typography>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 3, mb: 2, flexWrap: 'wrap' }}>
           <TextField
             size='small'
-            sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+            sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(25% - 6px)', xl: 'calc(20% - 6.4px)' } }}
             label={t.searchStepPh}
             placeholder='VD: N41, quotation_sent, payroll…'
             value={stepSearch}
             onChange={event => setStepSearch(event.target.value)}
           />
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            {stepsLoading ? 'Đang tải danh mục bước…' : `${filteredSteps.length}/${steps.length} bước`}
+            {stepsLoading ? t.loadingStepCatalog : t.filteredStepsCount(filteredSteps.length, steps.length)}
           </Typography>
           {/* VI: Tải lại danh mục từ BE (BE tra runtime từ harness, cache theo thời điểm sửa file) —
               harness thêm/bớt bước là danh mục ở đây tự cập nhật, không cần sửa code FE/BE.
@@ -475,7 +470,7 @@ const ChayKiemThu = () => {
         )}
 
         {!stepsLoading && !stepsError && (
-          <TableContainer sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
+          <TableContainer>
             <Table
               size='small'
               stickyHeader
@@ -519,7 +514,7 @@ const ChayKiemThu = () => {
                         )}
                       </TableCell>
                       <TableCell align='center'>
-                        <Tooltip title={runningThisStep ? 'Bước đang chạy…' : `Chạy bước ${step.nLabel || step.id}`}>
+                        <Tooltip title={runningThisStep ? t.runningStep : t.runStep(step.nLabel || step.id)}>
                           <span>
                             <IconButton
                               size='small'
@@ -527,7 +522,7 @@ const ChayKiemThu = () => {
                               onClick={() =>
                                 startRun(`/acc/test-runs/extensions/steps/${encodeURIComponent(step.id)}`, step.id)
                               }
-                              aria-label={`Chạy bước ${step.nLabel || step.id}`}
+                              aria-label={t.runStep(step.nLabel || step.id)}
                               sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                             >
                               {starting === step.id || runningThisStep ? (
@@ -545,7 +540,7 @@ const ChayKiemThu = () => {
                 {filteredSteps.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} align='center' sx={{ py: 4, color: 'text.secondary' }}>
-                      {steps.length === 0 ? 'Danh mục bước đang trống.' : 'Không có bước nào khớp từ tìm kiếm.'}
+                      {steps.length === 0 ? t.stepCatalogEmpty : t.noStepsMatchSearch}
                     </TableCell>
                   </TableRow>
                 )}
@@ -557,7 +552,7 @@ const ChayKiemThu = () => {
         {lastStepJob && (
           <Box sx={{ mt: 3 }}>
             <Typography variant='subtitle2' sx={{ fontWeight: 600 }}>
-              Chi tiết lần chạy bước {lastStepJob.stepLabel || lastStepKey} ({lastStepKey})
+              {t.stepRunDetailsHeading(lastStepJob.stepLabel || lastStepKey || '', lastStepKey || '')}
             </Typography>
             {renderJobDetail(lastStepJob)}
           </Box>

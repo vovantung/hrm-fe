@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -182,7 +183,7 @@ const YeuCauBaoGiaList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -190,7 +191,7 @@ const YeuCauBaoGiaList = () => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: PageResponse{items,totalCount,...} }
     // EN: ERP wraps responses in ApiResponse { success, message, data: PageResponse{items,totalCount,...} }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const page = json?.data && !json?.items ? json.data : json
@@ -290,8 +291,8 @@ const YeuCauBaoGiaList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setOrders([])
       pagination.setTotalItems(0)
@@ -347,7 +348,7 @@ const YeuCauBaoGiaList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const deletedName = orderToDelete.name ?? `#${orderToDelete.id}`
@@ -361,7 +362,7 @@ const YeuCauBaoGiaList = () => {
       // VI: Tải lại trang hiện tại (bỏ qua cache); nếu trang này vừa trống (xóa dòng cuối của trang cuối), loadData tự lùi về trang hợp lệ cuối cùng.
       // EN: Reload the current page (bypassing cache); if it just emptied (deleted the last row of the last page), loadData falls back to the last valid page.
       await loadData(pagination.page, searchText, { forceRefresh: true })
-      setNotice(`Đã xóa yêu cầu báo giá đã hủy ${deletedName}.`)
+      setNotice(t.deletedCancelledRfqMsg(deletedName))
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.deleteRFQFailed)
       setOrderToDelete(null)
@@ -400,66 +401,69 @@ const YeuCauBaoGiaList = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 3, flexWrap: 'wrap' }}>
         <Box>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            Yêu cầu báo giá
+            {t.rfqHeading}
           </Typography>
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Cụm nút Tải lại + Tạo mới đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc) (như các trang
+              danh sách hệ thống): IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở
+              tooltip + aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
+              EN: Reload + Create buttons grouped side by side on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider) (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
+              icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createRFQ}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createRFQ}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Cụm nút Tải lại + Tạo mới đặt cạnh nhau ở đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (như các trang
-            danh sách hệ thống): IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở
-            tooltip + aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
-            EN: Reload + Create buttons grouped side by side at the start of the toolbar, right BEFORE the
-            search box (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
-            icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createRFQ}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createRFQ}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
-        {/* VI: Ô tìm kiếm đặt SAU cụm nút Tải lại/Tạo mới như các trang danh sách hệ thống — vẫn flexGrow chiếm
-            phần giãn còn lại của thanh (tới maxWidth 480) trước các bộ lọc trạng thái/ngày. BE khớp q trên số
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước các bộ lọc trạng thái/ngày. BE khớp q trên số
             chứng từ hoặc tên nhà cung cấp.
-            EN: The search box sits AFTER the Reload/Create button group as on the system list pages — it still
-            flex-grows through the row's remaining space (up to maxWidth 480) ahead of the state/date filters.
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the state/date filters.
             The BE matches q against the order number or vendor name. */}
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByDocVendorPh}
           placeholder='VD: P00001…, Vo Van Tung…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <FormControl size='small' sx={{ minWidth: 180 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.status}</InputLabel>
           <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
             <MenuItem value=''>{t.all}</MenuItem>
-            <MenuItem value='draft'>Nháp (RFQ)</MenuItem>
-            <MenuItem value='sent'>RFQ đã gửi</MenuItem>
+            <MenuItem value='draft'>{t.draftRfqLabel}</MenuItem>
+            <MenuItem value='sent'>{t.sentRfqLabel}</MenuItem>
             <MenuItem value='to approve'>{t.toApprove}</MenuItem>
             <MenuItem value='purchase'>{t.purchaseOrderDoc}</MenuItem>
             <MenuItem value='done'>{t.completed}</MenuItem>
@@ -470,7 +474,7 @@ const YeuCauBaoGiaList = () => {
           size='small'
           type='date'
           label={t.fromDate}
-          sx={{ minWidth: 170 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateFrom(event.target.value)}
@@ -479,7 +483,7 @@ const YeuCauBaoGiaList = () => {
           size='small'
           type='date'
           label={t.toDate}
-          sx={{ minWidth: 170 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateTo(event.target.value)}
@@ -605,7 +609,7 @@ const YeuCauBaoGiaList = () => {
                           EN: The Status column is the single-block wordmark (current state only) instead of a button-like chip. */}
                       {isColumnVisible('state') && (
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <ListStatusWordmark value={order.state} ariaLabelPrefix='Trạng thái yêu cầu báo giá' />
+                          <ListStatusWordmark value={order.state} ariaLabelPrefix={t.rfqStatusAria} />
                         </TableCell>
                       )}
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
@@ -618,7 +622,7 @@ const YeuCauBaoGiaList = () => {
                             <IconButton
                               color='error'
                               size='small'
-                              aria-label={`Xóa yêu cầu báo giá ${order.name ?? order.id}`}
+                              aria-label={t.deleteRfqByNameLabel(order.name ?? order.id)}
                               onClick={() => setOrderToDelete(order)}
                             >
                               <i className='tabler-trash' />
@@ -633,7 +637,7 @@ const YeuCauBaoGiaList = () => {
                 {orders.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có yêu cầu báo giá nào khớp điều kiện lọc.'}
+                      {error ? t.erpDataLoadFailed : t.noRfqsMatchFilter}
                     </TableCell>
                   </TableRow>
                 )}
@@ -659,18 +663,17 @@ const YeuCauBaoGiaList = () => {
         <DialogTitle>{t.deleteRFQTitle}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa yêu cầu báo giá đã hủy{' '}
+            {t.deleteRfqCancelledPrefix}{' '}
             <strong>{orderToDelete?.name ?? (orderToDelete ? `#${orderToDelete.id}` : '')}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            Chỉ yêu cầu báo giá ở trạng thái Đã hủy mới xóa được (DELETE /acc/purchase-orders/{'{id}'}); đơn còn
-            phiếu nhập kho sẽ bị BE chặn xóa.
+            {t.rfqDeleteCancelledOnlyNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setOrderToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteRFQTitle}
+            {deleting ? t.deletingLabel : t.deleteRFQTitle}
           </Button>
         </DialogActions>
       </Dialog>

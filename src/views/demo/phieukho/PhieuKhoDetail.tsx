@@ -40,7 +40,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -48,7 +48,7 @@ import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/er
 import {
   formatDateTime,
   formatQty,
-  pickingKindConfig,
+  getPickingKindConfig,
   pickingMoveStateLabel,
   pickingSlugForType,
   pickingStateLabel,
@@ -201,6 +201,7 @@ const ReadOnlyField = ({ label, value }: { label: string; value?: ReactNode }) =
 //     (creation lives in the list page's dialog).
 const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingKind }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -270,7 +271,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       ? ((record?.pickingType ?? '').toLowerCase() as PickingKind)
       : kind
 
-  const currentConfig = pickingKindConfig[currentKind]
+  const currentConfig = getPickingKindConfig(locale)[currentKind]
 
   // VI: Đổ một phiếu đã tải (hoặc vừa xử lý xong) vào form state đang sửa: số lượng thực hiện mặc định là
   //     số lượng đã ghi nhận, rồi tới số đã giữ chỗ ở phiếu giao (đúng như Odoo điền sẵn Done theo move-line
@@ -336,7 +337,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
     const json = await res.json().catch(() => null)
 
     if (!res.ok || json?.success === false) {
-      throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     applyRecord(json.data as PickingDetailType)
@@ -361,7 +362,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         if (cancelled) return
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`)
+          throw new Error(json?.message || t.erpApiHttpErrorAtUrlMessage(res.status, erpUrl, erpUrl))
         }
 
         applyRecord(json.data as PickingDetailType)
@@ -482,14 +483,14 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       const done = Number(move.doneQtyInput)
       const demand = Number(move.demandQty)
 
-      if (!Number.isFinite(done) || done < 0) return `Số lượng thực hiện của “${move.productName || 'một dòng'}” không hợp lệ.`
+      if (!Number.isFinite(done) || done < 0) return t.executedQuantityInvalidMessage(move.productName || t.lineFallbackLabel)
 
       if (Number.isFinite(demand) && done > demand) {
-        return `Số lượng thực hiện của “${move.productName || 'một dòng'}” không được vượt quá số lượng yêu cầu.`
+        return t.executedQuantityExceedsRequestedMessage(move.productName || t.lineFallbackLabel)
       }
 
       if (actionable && move.tracking !== 'none' && done > 0 && parseLotTokens(move.lotText).length === 0) {
-        return `Sản phẩm “${move.productName}” theo dõi ${move.tracking === 'serial' ? 'serial' : 'lot'} — hãy nhập ${move.tracking === 'serial' ? 'số serial' : 'số lot'} cho dòng này.`
+        return t.trackedProductEnterSerialLotMessage(move.productName, move.tracking === 'serial' ? 'serial' : 'lot', move.tracking === 'serial' ? t.serialNumberWord : t.lotNumberWord)
       }
     }
 
@@ -548,7 +549,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDialogAction(null)
@@ -558,8 +559,8 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
       setSuccess(
         backorderName
-          ? `Đã xác nhận phiếu. Đã tạo phiếu backorder ${backorderName} cho phần còn lại.`
-          : 'Đã xác nhận phiếu.'
+          ? t.pickingConfirmedBackorderCreatedMessage(backorderName)
+          : t.pickingConfirmedMessage
       )
     } catch (exception) {
       setSaveError(exception instanceof Error ? exception.message: t.confirmPayslipFailed)
@@ -588,12 +589,12 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDialogAction(null)
       await loadDetail(pickingNumericId)
-      setSuccess('Đã hủy phiếu.')
+      setSuccess(t.pickingCancelledMessage)
     } catch (exception) {
       setSaveError(exception instanceof Error ? exception.message: t.cancelPayslipFailed)
       setDialogAction(null)
@@ -623,7 +624,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       await loadDetail(pickingNumericId)
@@ -635,12 +636,12 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
           return demand > 0 && reserved < demand
         })
-        .map(move => `${move.productName || 'một dòng'} giữ ${formatQty(move.reservedQty ?? 0)}/${formatQty(move.demandQty ?? 0)}`)
+        .map(move => t.moveReservedQuantityLabel(move.productName || t.lineFallbackLabel, formatQty(locale, move.reservedQty ?? 0), formatQty(locale, move.demandQty ?? 0)))
 
       setSuccess(
         stillShort.length > 0
-          ? `Đã kiểm tra giữ chỗ — vẫn chưa đủ hàng: ${stillShort.join('; ')}.`
-          : 'Đã kiểm tra giữ chỗ — phiếu đã giữ đủ hàng.'
+          ? t.reservationCheckedStillShortMessage(stillShort.join('; '))
+          : t.reservationCheckedFullyReservedMessage
       )
     } catch (exception) {
       setSaveError(exception instanceof Error ? exception.message: t.checkReservedFailed)
@@ -680,7 +681,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
     for (const line of returnLines) {
       if (line.quantity < 0 || line.quantity > line.doneQty) {
-        setSaveError(`Số lượng trả của “${line.productName || 'một dòng'}” phải từ 0 đến ${formatQty(line.doneQty)}.`)
+        setSaveError(t.returnQuantityRangeMessage(line.productName || t.lineFallbackLabel, formatQty(locale, line.doneQty)))
         setDialogAction(null)
 
         return
@@ -688,7 +689,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
     }
 
     if (!returnLines.some(line => line.quantity > 0)) {
-      setSaveError('Phiếu trả hàng cần ít nhất một dòng có số lượng trả lớn hơn 0.')
+      setSaveError(t.returnPickingNeedsLineMessage)
       setDialogAction(null)
 
       return
@@ -711,7 +712,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const newPickingId = json?.data?.id as number | undefined
@@ -730,7 +731,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
       }
 
       await loadDetail(pickingNumericId)
-      setSuccess('Đã tạo phiếu trả hàng.')
+      setSuccess(t.returnPickingCreatedMessage)
     } catch (exception) {
       setSaveError(exception instanceof Error ? exception.message: t.createReturnPickingFailed)
       setDialogAction(null)
@@ -786,7 +787,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
   const documentTabContent = (
     <Box>
       <Grid container spacing={4}>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField
             label={currentConfig.partnerLabel}
             value={
@@ -796,19 +797,19 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             }
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
             <Box sx={{ flexGrow: 1 }}>
               <ReadOnlyField
-                label={record?.purchaseOrderId != null ? 'Đơn mua' : record?.saleOrderId != null ? 'Đơn bán' : t.originWord}
+                label={record?.purchaseOrderId != null ? t.purchaseOrderLabel : record?.saleOrderId != null ? t.salesOrderLabel : t.originWord}
                 value={originOrderName ?? '—'}
               />
             </Box>
             {hasOriginOrder && (
-              <Tooltip title={`Mở chi tiết ${record?.purchaseOrderId != null ? 'đơn mua' : 'đơn bán'}`}>
+              <Tooltip title={t.openOrderDetailsLabel(record?.purchaseOrderId != null ? t.purchaseOrderLabel : t.salesOrderLabel)}>
                 <IconButton
                   size='small'
-                  aria-label={`Mở chi tiết ${record?.purchaseOrderId != null ? 'đơn mua' : 'đơn bán'}`}
+                  aria-label={t.openOrderDetailsLabel(record?.purchaseOrderId != null ? t.purchaseOrderLabel : t.salesOrderLabel)}
                   onClick={openOriginOrder}
                   sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, mt: 0.5 }}
                 >
@@ -818,23 +819,23 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             )}
           </Box>
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField label={t.sourceWarehouse} value={record?.sourceLocationName ?? '—'} />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField label={t.destinationWarehouse} value={record?.destinationLocationName ?? '—'} />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label={t.scheduledDate} value={formatDateTime(record?.scheduledDate)} />
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+          <ReadOnlyField label={t.scheduledDate} value={formatDateTime(locale, record?.scheduledDate)} />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
-          <ReadOnlyField label={t.completionDate} value={formatDateTime(record?.doneDate)} />
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+          <ReadOnlyField label={t.completionDate} value={formatDateTime(locale, record?.doneDate)} />
         </Grid>
         {record?.backorderOfId != null && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <Box sx={{ flexGrow: 1 }}>
-                <ReadOnlyField label={isReturn ? 'Phiếu gốc (được trả)' : 'Phiếu gốc (backorder)'} value={record.backorderOfName ?? '—'} />
+                <ReadOnlyField label={isReturn ? t.originalPickingReturnedLabel : t.originalPickingBackorderLabel} value={record.backorderOfName ?? '—'} />
               </Box>
               {pickingSlugForType(backorderOfType) && (
                 <Tooltip title={t.openOriginDocument}>
@@ -855,19 +856,17 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
       {actionable && hasTrackedMoves && (
         <Alert severity='info' sx={{ mt: 3 }}>
-          Một số sản phẩm theo dõi lot/serial: ô Lot/Serial đã điền sẵn các lot/serial đã giữ chỗ ở phiếu giao/chuyển nội bộ
-          — sửa khi cần đổi lot giao, hoặc nhập số lot/các số serial cách nhau bởi dấu phẩy/khoảng trắng ở phiếu nhập.
+          {t.trackedLotSerialNote}
         </Alert>
       )}
 
       {reservationShortages.length > 0 && (
         <Alert severity='warning' sx={{ mt: 3 }}>
-          Không có hàng: chưa giữ đủ cho{' '}
+          {t.shortagesPrefix}{' '}
           {reservationShortages
-            .map(move => `${move.productName || 'một dòng'} (giữ ${formatQty(move.reservedQty)}/${formatQty(move.demandQty)})`)
+            .map(move => t.moveReservedLabel(move.productName || t.lineFallbackLabel, formatQty(locale, move.reservedQty), formatQty(locale, move.demandQty)))
             .join('; ')}
-          . Hàng về kho sẽ được giữ thêm khi bấm Kiểm tra giữ chỗ; xác nhận phiếu sẽ giao phần đã giữ và tạo backorder phần còn lại
-          nếu chọn tạo backorder.
+          {t.reservationShortageSuffix}
         </Alert>
       )}
 
@@ -917,7 +916,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                 </TableCell>
                 {isMoveColumnVisible('description') && <TableCell>{move.description || '—'}</TableCell>}
                 {isMoveColumnVisible('demandQty') && (
-                  <TableCell align='right'>{formatQty(move.demandQty)}</TableCell>
+                  <TableCell align='right'>{formatQty(locale, move.demandQty)}</TableCell>
                 )}
                 {showReservedColumn && isMoveColumnVisible('reservedQty') && (
                   <TableCell
@@ -928,7 +927,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                       fontWeight: actionable && Number(move.reservedQty) < Number(move.demandQty) ? 600 : undefined
                     }}
                   >
-                    {formatQty(move.reservedQty)}
+                    {formatQty(locale, move.reservedQty)}
                   </TableCell>
                 )}
                 {isMoveColumnVisible('doneQty') && (
@@ -942,7 +941,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                         onChange={event => updateMove(moveIndex, { doneQtyInput: event.target.value })}
                       />
                     ) : (
-                      formatQty(move.doneQtyRecorded)
+                      formatQty(locale, move.doneQtyRecorded)
                     )}
                   </TableCell>
                 )}
@@ -955,7 +954,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                         size='small'
                         value={move.lotText}
                         disabled={acting}
-                        placeholder={move.tracking === 'serial' ? 'SN-001, SN-002…' : 'Nhập số lot…'}
+                        placeholder={move.tracking === 'serial' ? 'SN-001, SN-002…' : t.enterLotNumberPlaceholder}
                         onChange={event => updateMove(moveIndex, { lotText: event.target.value })}
                       />
                     ) : (
@@ -963,7 +962,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                     )}
                   </TableCell>
                 )}
-                {isMoveColumnVisible('state') && <TableCell align='center'>{pickingMoveStateLabel(move.state)}</TableCell>}
+                {isMoveColumnVisible('state') && <TableCell align='center'>{pickingMoveStateLabel(locale, move.state)}</TableCell>}
                 {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                 <TableCell />
               </TableRow>
@@ -986,8 +985,8 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                   sx={{ py: 4, color: 'text.secondary' }}
                 >
                   {movesMissing
-                    ? 'Không tải được dòng hàng từ ERP — hãy restart JVM của BE (bản cập nhật) rồi tải lại trang này.'
-                    : 'Phiếu chưa có dòng dịch chuyển nào.'}
+                    ? t.orderLinesLoadError
+                    : t.pickingNoMoveLinesMessage}
                 </TableCell>
               </TableRow>
             )}
@@ -997,10 +996,9 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
       {actionable && (
         <Typography variant='caption' sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
-          Số lượng thực hiện để trống/0 nghĩa là dòng đó chưa xử lý ở lần xác nhận này; phần còn lại sẽ nằm trên phiếu backorder
-          nếu chọn tạo backorder ở hộp xác nhận.
+          {t.doneQtyEmptyNote}
           {showReservedColumn &&
-            ' Ở phiếu giao, số đã thực hiện mặc định bằng số đã giữ chỗ ở kho nguồn — sửa lên quá phần giữ được sẽ bị ERP chặn vì vượt tồn khả dụng.'}
+            ` ${t.deliveryDoneDefaultsToReservedMessage}`}
         </Typography>
       )}
     </Box>
@@ -1008,26 +1006,24 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
 
   const otherTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Loại phiếu' value={pickingTypeLabel(record?.pickingType)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.pickingTypeLabel} value={pickingTypeLabel(locale, record?.pickingType)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={t.status} value={pickingStateLabel(record?.state)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.status} value={pickingStateLabel(locale, record?.state)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={isReturn ? 'Phiếu trả của phiếu gốc' : 'Phiếu thường / backorder'} value={isReturn ? 'Phiếu trả hàng' : record?.backorderOfId != null ? 'Phiếu backorder' : t.originDocument} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={isReturn ? t.returnOfOriginalPickingLabel : t.regularOrBackorderPickingLabel} value={isReturn ? t.returnPickingLabel : record?.backorderOfId != null ? t.backorderPickingLabel : t.originDocument} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={t.scheduledDate} value={formatDateTime(record?.scheduledDate)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.scheduledDate} value={formatDateTime(locale, record?.scheduledDate)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label={t.completionDate} value={formatDateTime(record?.doneDate)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.completionDate} value={formatDateTime(locale, record?.doneDate)} />
       </Grid>
       <Grid item xs={12}>
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          Phiếu kho sinh tự động từ đơn mua/đơn bán đã xác nhận: nhập hàng làm tăng tồn kho và số lượng đã nhận trên đơn mua; giao
-          hàng làm giảm tồn kho và tăng số lượng đã giao trên đơn bán. Phiếu đã hoàn thành muốn sửa sai thì tạo phiếu trả hàng chứ
-          không sửa trực tiếp.
+          {t.pickingAutoCreatedNote}
         </Typography>
       </Grid>
     </Grid>
@@ -1120,12 +1116,12 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             <UserHistoryToggleButton />
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {showValidate && actionButton('Xác nhận phiếu', <i className='tabler-check' />, () => setDialogAction('validate'))}
+            {showValidate && actionButton(t.confirmDocument, <i className='tabler-check' />, () => setDialogAction('validate'))}
             {actionable &&
               (currentKind === 'outgoing' || currentKind === 'internal') &&
-              actionButton('Kiểm tra giữ chỗ', <i className='tabler-refresh' />, handleReserve)}
-            {showCancel && actionButton('Hủy phiếu', <i className='tabler-ban' />, () => setDialogAction('cancel'))}
-            {showReturn && actionButton('Trả hàng', <i className='tabler-arrow-back-up' />, openReturnDialog)}
+              actionButton(t.checkReservationLabel, <i className='tabler-refresh' />, handleReserve)}
+            {showCancel && actionButton(t.cancelDocumentBtn, <i className='tabler-ban' />, () => setDialogAction('cancel'))}
+            {showReturn && actionButton(t.returnGoodsWord, <i className='tabler-arrow-back-up' />, openReturnDialog)}
             {acting && <CircularProgress size={36} />}
           </Box>
         </Box>
@@ -1168,8 +1164,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <DialogTitle>{t.confirmDocument}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xác nhận {currentConfig.pickingLabel} <strong>{record?.name ?? ''}</strong>? Tồn kho sẽ được cập nhật
-            theo số lượng đã thực hiện trên từng dòng.
+            {t.confirmPickingPrefix(currentConfig.pickingLabel)}{' '}<strong>{record?.name ?? ''}</strong>{t.pickingStockUpdateSuffix}
           </Typography>
           {hasPartialQuantities && (
             <FormControlLabel
@@ -1182,7 +1177,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <DialogActions>
           <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>{t.no}</Button>
           <Button variant='contained' disabled={acting} onClick={handleValidate}>
-            {acting ? 'Đang xử lý…' : t.confirmDocument}
+            {acting ? t.processingLabel : t.confirmDocument}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1191,14 +1186,13 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <DialogTitle>{t.cancelDocumentBtn}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn hủy {currentConfig.pickingLabel} <strong>{record?.name ?? ''}</strong>? Phiếu đã hủy không xác nhận được
-            nữa; tồn kho không thay đổi.
+            {t.cancelPickingPrefix(currentConfig.pickingLabel)}{' '}<strong>{record?.name ?? ''}</strong>{t.pickingCancelledSuffix}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>{t.no}</Button>
           <Button variant='contained' color='error' disabled={acting} onClick={handleCancel}>
-            {acting ? 'Đang xử lý…' : t.cancelDocumentBtn}
+            {acting ? t.processingLabel : t.cancelDocumentBtn}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1207,8 +1201,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
         <DialogTitle>{t.returnGoodsWord}</DialogTitle>
         <DialogContent>
           <Typography variant='body2' sx={{ mb: 2 }}>
-            Tạo phiếu trả cho {currentConfig.pickingLabel} <strong>{record?.name ?? ''}</strong> — số lượng trả không được vượt quá số
-            đã thực hiện trên từng dòng gốc.
+            {t.createReturnForPickingPrefix(currentConfig.pickingLabel)}{' '}<strong>{record?.name ?? ''}</strong> {t.returnQtyNotExceedSuffix}
           </Typography>
           <TableContainer sx={{ overflowX: 'auto' }}>
             <Table size='small' sx={linesTableSx}>
@@ -1235,7 +1228,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                   <TableRow key={move.id ?? `${move.productId ?? ''}-${move.productName ?? ''}`}>
                     <TableCell>{move.productName ?? '—'}</TableCell>
                     {isReturnColumnVisible('doneQty') && (
-                      <TableCell align='right'>{formatQty(move.doneQty)}</TableCell>
+                      <TableCell align='right'>{formatQty(locale, move.doneQty)}</TableCell>
                     )}
                     {isReturnColumnVisible('returnQty') && (
                       <TableCell align='right'>
@@ -1260,13 +1253,13 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           <FormControlLabel
             sx={{ mt: 2 }}
             control={<Switch checked={returnValidateNow} disabled={acting} onChange={event => setReturnValidateNow(event.target.checked)} />}
-            label='Xác nhận luôn phiếu trả hàng'
+            label={t.confirmReturnPickingAnywayLabel}
           />
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDialogAction(null)} disabled={acting}>{t.cancel}</Button>
           <Button variant='contained' disabled={acting} onClick={handleReturn}>
-            {acting ? 'Đang xử lý…' : 'Tạo phiếu trả hàng'}
+            {acting ? t.processingLabel : t.createReturnPickingLabel}
           </Button>
         </DialogActions>
       </Dialog>

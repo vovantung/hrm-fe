@@ -8,6 +8,8 @@
 //     computation copied from the Attendance page so leave cells shade exactly like attendance cells.
 
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type TimeOffRecordType = {
   id: number
   employeeId: number
@@ -144,13 +146,18 @@ export type MonthDayType = {
   isToday: boolean
 }
 
-const WEEKDAY_LABELS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+const WEEKDAY_LABELS_BY_LOCALE: Record<UiLocale, string[]> = {
+  vi: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
+  ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
+}
 
 // VI: Các ngày trong tháng được chọn (sao chép từ BangChamCong): ngày tháng tính theo UTC để không
 //     lệch theo múi giờ trình duyệt.
 // EN: Days of the selected month (copied from BangChamCong): month math uses UTC so browser
 //     timezones cannot shift it.
-export function getMonthDays(monthValue: string): MonthDayType[] {
+export function getMonthDays(locale: UiLocale, monthValue: string): MonthDayType[] {
   const [year, monthIdx] = monthValue.split('-').map(Number)
 
   if (!year || !monthIdx) return []
@@ -167,7 +174,7 @@ export function getMonthDays(monthValue: string): MonthDayType[] {
     days.push({
       dateStr,
       day,
-      weekdayLabel: WEEKDAY_LABELS_VI[utcDay],
+      weekdayLabel: WEEKDAY_LABELS_BY_LOCALE[locale][utcDay],
       odooDayOfWeek: (utcDay + 6) % 7,
       isToday: dateStr === todayStr
     })
@@ -183,10 +190,17 @@ export function shiftMonth(monthValue: string, delta: number): string {
   return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
-export function formatDateDmY(dateStr: string): string {
+export function formatDateDmY(locale: UiLocale, dateStr: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr)
 
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : dateStr
+  if (!match) return dateStr
+
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))))
 }
 
 // VI: Giờ chuẩn của một ngày tính ĐÚNG như AttendanceService.expectedHours của BE (sao chép từ
@@ -242,18 +256,41 @@ export function getAdjustedStandardHours(
 // EN: Leave state labels per Odoo 20 (hr.leave.state selection measured live via RPC: confirm = To Approve,
 //     validate1 = Second Approval, validate = Approved, refuse, cancel — this Odoo build has no 'draft').
 //     Unknown values display as-is in lowercase like other status columns.
-export const LEAVE_STATE_LABELS: Record<string, string> = {
-  confirm: 'Chờ duyệt',
-  validate1: 'Duyệt bước 1',
-  validate: 'Đã duyệt',
-  refuse: 'Đã từ chối',
-  cancel: 'Đã huỷ'
+const LEAVE_STATE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
+  vi: {
+    confirm: 'Chờ duyệt',
+    validate1: 'Duyệt bước 1',
+    validate: 'Đã duyệt',
+    refuse: 'Đã từ chối',
+    cancel: 'Đã huỷ'
+  },
+  en: {
+    confirm: 'Pending approval',
+    validate1: 'Step 1 approval',
+    validate: 'Approved',
+    refuse: 'Refused',
+    cancel: 'Cancelled'
+  },
+  fr: {
+    confirm: 'En attente d’approbation',
+    validate1: 'Approbation étape 1',
+    validate: 'Approuvée',
+    refuse: 'Refusée',
+    cancel: 'Annulée'
+  },
+  ar: {
+    confirm: 'بانتظار الموافقة',
+    validate1: 'موافقة الخطوة 1',
+    validate: 'تمت الموافقة',
+    refuse: 'مرفوض',
+    cancel: 'ملغي'
+  }
 }
 
-export function leaveStateLabel(state?: string | null): string {
+export function leaveStateLabel(locale: UiLocale, state?: string | null): string {
   const key = typeof state === 'string' ? state.trim().toLowerCase() : ''
 
-  return LEAVE_STATE_LABELS[key] ?? (key || '—')
+  return LEAVE_STATE_LABELS_BY_LOCALE[locale][key] ?? (key || '—')
 }
 
 // VI: Ưu tiên hiển thị khi một ô ngày có nhiều đơn: đã duyệt > duyệt bước 1 > chờ duyệt > từ chối > huỷ.
@@ -306,6 +343,7 @@ export type LeaveDaySegmentType = {
 //     8h standard day). The BE stores Odoo vocabulary ('full' even for half-days; hour unit as
 //     'specific'), so halves derive from the period pair exactly like the BE's resolveLeaveDuration.
 export function leaveSegmentForDay(
+  locale: UiLocale,
   leave: TimeOffRecordType,
   dateStr: string,
   standardHoursOfDay?: number
@@ -339,7 +377,10 @@ export function leaveSegmentForDay(
     return {
       kind: fromPeriod === 'am' ? 'am' : 'pm',
       fraction: standard > 0 ? standard / 2 / 8 : 0.5,
-      label: fromPeriod === 'am' ? '½S' : '½C'
+      label:
+        fromPeriod === 'am'
+          ? { vi: '½S', en: '½AM', fr: '½AM', ar: '½ص' }[locale]
+          : { vi: '½C', en: '½PM', fr: '½PM', ar: '½م' }[locale]
     }
   }
 
@@ -348,27 +389,46 @@ export function leaveSegmentForDay(
 
 // VI: Số ngày hiển thị gọn: bỏ số 0 thập phân thừa (vd 1.0 -> "1", 0.5 -> "0,5" theo quy ước vi-VN).
 // EN: Compact day-count formatting: trim trailing zeros (1.0 -> "1", 0.5 -> "0,5" per vi-VN convention).
-export function formatLeaveDays(value: number | string | null | undefined): string {
-  const num = Number(value)
-
-  if (!Number.isFinite(num)) return '—'
-
-  return num.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+const LEAVE_HOUR_UNIT_BY_LOCALE: Record<UiLocale, string> = {
+  vi: 'giờ',
+  en: 'hours',
+  fr: 'heures',
+  ar: 'ساعات'
 }
 
-export function formatLeaveHours(value: number | string | null | undefined): string {
+const LEAVE_DAY_UNIT_BY_LOCALE: Record<UiLocale, string> = {
+  vi: 'ngày',
+  en: 'days',
+  fr: 'jours',
+  ar: 'أيام'
+}
+
+export function formatLeaveDays(locale: UiLocale, value: number | string | null | undefined): string {
   const num = Number(value)
 
   if (!Number.isFinite(num)) return '—'
 
-  return `${num.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} giờ`
+  return num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 2 })
+}
+
+export function formatLeaveHours(locale: UiLocale, value: number | string | null | undefined): string {
+  const num = Number(value)
+
+  if (!Number.isFinite(num)) return '—'
+
+  return `${num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 2 })} ${LEAVE_HOUR_UNIT_BY_LOCALE[locale]}`
 }
 
 // VI: Tải hết một danh mục chung qua endpoint /api/config/{model} theo từng trang 500 (như lưới
 //     Ngày nghỉ) để dựng ô chọn nhân viên/loại công/phòng ban/kế hoạch tích lũy trên form chi tiết.
 // EN: Load a whole common catalog via /api/config/{model} in 500-row pages (like the month grid)
 //     to build employee/type/department/accrual-plan selects on detail forms.
-export async function fetchAllMasterDataRows<T>(erpUrl: string, model: string, params: Record<string, string> = {}): Promise<T[]> {
+export async function fetchAllMasterDataRows<T>(
+  erpUrl: string,
+  model: string,
+  params: Record<string, string> = {},
+  locale: UiLocale = 'en'
+): Promise<T[]> {
   const rows: T[] = []
   let offset = 0
 
@@ -376,11 +436,19 @@ export async function fetchAllMasterDataRows<T>(erpUrl: string, model: string, p
     const query = new URLSearchParams({ limit: '500', offset: String(offset), ...params })
     const res = await fetch(`${erpUrl}/api/config/${model}?${query.toString()}`)
 
-    if (!res.ok) throw new Error(`HTTP ${res.status} tại ${erpUrl}`)
+    if (!res.ok)
+      throw new Error(
+        {
+          vi: `HTTP ${res.status} tại ${erpUrl}`,
+          en: `HTTP ${res.status} at ${erpUrl}`,
+          fr: `HTTP ${res.status} à ${erpUrl}`,
+          ar: `HTTP ${res.status} عند ${erpUrl}`
+        }[locale]
+      )
 
     const json = await res.json().catch(() => null)
 
-    if (json?.success === false) throw new Error(json?.message || 'ERP API báo lỗi')
+    if (json?.success === false) throw new Error(json?.message || { vi: 'ERP API báo lỗi', en: 'ERP API error', fr: 'Erreur API ERP', ar: 'خطأ واجهة ERP API' }[locale])
 
     const items = (json?.data?.items ?? json?.items ?? []) as T[]
 
@@ -465,32 +533,72 @@ export function pickDefaultLeaveWetId(leaveTypes: WorkEntryTypeRowType[]): numbe
 //     live: confirm/validate1/validate/refuse — không có cancel). Giá trị lạ hiện nguyên văn chữ thường.
 // EN: Allocation state labels per Odoo 20 (hr.leave.allocation.state selection verified live:
 //     confirm/validate1/validate/refuse — no cancel). Unknown values display as-is in lowercase.
-export const ALLOCATION_STATE_LABELS: Record<string, string> = {
-  confirm: 'Chờ duyệt',
-  validate1: 'Duyệt lần hai',
-  validate: 'Đã duyệt',
-  refuse: 'Đã từ chối'
+const ALLOCATION_STATE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
+  vi: {
+    confirm: 'Chờ duyệt',
+    validate1: 'Duyệt lần hai',
+    validate: 'Đã duyệt',
+    refuse: 'Đã từ chối'
+  },
+  en: {
+    confirm: 'Pending approval',
+    validate1: 'Second approval',
+    validate: 'Approved',
+    refuse: 'Refused'
+  },
+  fr: {
+    confirm: 'En attente d’approbation',
+    validate1: 'Seconde approbation',
+    validate: 'Approuvée',
+    refuse: 'Refusée'
+  },
+  ar: {
+    confirm: 'بانتظار الموافقة',
+    validate1: 'الموافقة الثانية',
+    validate: 'تمت الموافقة',
+    refuse: 'مرفوض'
+  }
 }
 
-export function allocationStateLabel(state?: string | null): string {
+export function allocationStateLabel(locale: UiLocale, state?: string | null): string {
   const key = typeof state === 'string' ? state.trim().toLowerCase() : ''
 
-  return ALLOCATION_STATE_LABELS[key] ?? (key || '—')
+  return ALLOCATION_STATE_LABELS_BY_LOCALE[locale][key] ?? (key || '—')
 }
 
 // VI: Nhãn kiểu duyệt (validation_type no_validation/hr/manager/both) như selection phía Odoo.
 // EN: Validation-type labels (Odoo selection no_validation/hr/manager/both).
-export const VALIDATION_TYPE_LABELS: Record<string, string> = {
-  no_validation: 'Không cần duyệt',
-  hr: 'Nhân sự phụ trách ngày nghỉ duyệt',
-  manager: 'Quản lý nghỉ phép duyệt',
-  both: 'Nhân sự và quản lý cùng duyệt (2 bậc)'
+const VALIDATION_TYPE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
+  vi: {
+    no_validation: 'Không cần duyệt',
+    hr: 'Nhân sự phụ trách ngày nghỉ duyệt',
+    manager: 'Quản lý nghỉ phép duyệt',
+    both: 'Nhân sự và quản lý cùng duyệt (2 bậc)'
+  },
+  en: {
+    no_validation: 'No approval required',
+    hr: 'Leave HR approves',
+    manager: 'Leave manager approves',
+    both: 'HR and manager both approve (2 steps)'
+  },
+  fr: {
+    no_validation: 'Aucune approbation requise',
+    hr: 'Le responsable RH des congés approuve',
+    manager: 'Le responsable des congés approuve',
+    both: 'RH et manager approuvent ensemble (2 étapes)'
+  },
+  ar: {
+    no_validation: 'لا حاجة إلى موافقة',
+    hr: 'يعتمد مسؤول الموارد البشرية للإجازات',
+    manager: 'يعتمد مدير الإجازات',
+    both: 'يعتمد الموارد البشرية والمدير معًا (خطوتان)'
+  }
 }
 
-export function validationTypeLabel(validationType?: string | null): string {
+export function validationTypeLabel(locale: UiLocale, validationType?: string | null): string {
   const key = typeof validationType === 'string' ? validationType.trim().toLowerCase() : ''
 
-  return VALIDATION_TYPE_LABELS[key] ?? (key || '—')
+  return VALIDATION_TYPE_LABELS_BY_LOCALE[locale][key] ?? (key || '—')
 }
 
 // VI: Số lượng phân bổ hiển thị theo đơn vị của phân bổ như `duration_display` của Odoo: loại theo
@@ -498,15 +606,16 @@ export function validationTypeLabel(validationType?: string | null): string {
 // EN: Granted quantity displayed in the allocation's unit like Odoo's `duration_display`: hour types
 //     show hours, others show display days (number_of_days_display, falling back to number_of_days).
 export function formatAllocationQty(
+  locale: UiLocale,
   record: Pick<TimeOffAllocationRecordType, 'typeRequestUnit' | 'numberOfDays' | 'numberOfDaysDisplay' | 'numberOfHours'>,
   days?: number | string | null,
   hours?: number | string | null
 ): string {
   if ((record.typeRequestUnit ?? '').trim().toLowerCase() === 'hour') {
-    return formatLeaveHours(hours ?? record.numberOfHours)
+    return formatLeaveHours(locale, hours ?? record.numberOfHours)
   }
 
-  return `${formatLeaveDays(days ?? record.numberOfDaysDisplay ?? record.numberOfDays)} ngày`
+  return `${formatLeaveDays(locale, days ?? record.numberOfDaysDisplay ?? record.numberOfDays)} ${LEAVE_DAY_UNIT_BY_LOCALE[locale]}`
 }
 
 // VI: Số còn lại hiển thị theo đơn vị của phân bổ. BE lưu `virtual_remaining_leaves` theo NGÀY (kể cả
@@ -516,6 +625,7 @@ export function formatAllocationQty(
 //     in DAYS (even for hour allocations, where number_of_days = hours / calendar hours per day),
 //     so hour types must convert back via the allocation's own hours/days ratio.
 export function formatAllocationRemaining(
+  locale: UiLocale,
   record: Pick<TimeOffAllocationRecordType, 'typeRequestUnit' | 'numberOfDays' | 'numberOfHours' | 'virtualRemainingLeaves'>
 ): string {
   const remainingDays = Number(record.virtualRemainingLeaves)
@@ -525,9 +635,9 @@ export function formatAllocationRemaining(
     const grantHours = Number(record.numberOfHours)
 
     if (Number.isFinite(remainingDays) && grantDays > 0 && Number.isFinite(grantHours)) {
-      return formatLeaveHours(remainingDays * (grantHours / grantDays))
+      return formatLeaveHours(locale, remainingDays * (grantHours / grantDays))
     }
   }
 
-  return `${formatLeaveDays(record.virtualRemainingLeaves)} ngày`
+  return `${formatLeaveDays(locale, record.virtualRemainingLeaves)} ${LEAVE_DAY_UNIT_BY_LOCALE[locale]}`
 }

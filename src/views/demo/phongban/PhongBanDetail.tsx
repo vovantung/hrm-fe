@@ -109,7 +109,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const department = json?.data as DepartmentRecordType
@@ -124,8 +124,8 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -194,7 +194,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên phòng ban là bắt buộc.')
+      setError(t.departmentNameRequired)
 
       return
     }
@@ -227,7 +227,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -239,7 +239,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu phòng ban.')
+        setSuccess(t.departmentSavedMessage)
         setRecord({ ...(record as DepartmentRecordType), name: name.trim() })
       }
     } catch (exception) {
@@ -253,7 +253,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createDepartment : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createDepartment : t.saveChangesLabel
 
   const renderOptionSelect = (
     label: string,
@@ -264,7 +264,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
     disabled = false,
     helperText?: string
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -272,11 +272,11 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
             <em>{emptyLabel}</em>
           </MenuItem>
           {value && !options.some(option => String(option.id) === value) && (
-            <MenuItem value={value}>{`Mục #${value}`}</MenuItem>
+            <MenuItem value={value}>{t.itemByValue(value)}</MenuItem>
           )}
           {options.map(option => (
             <MenuItem key={option.id} value={String(option.id)}>
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -339,12 +339,12 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createDepartment : `Chi tiết phòng ban${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createDepartment : `${t.departmentDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -380,7 +380,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
 
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
         <Grid container spacing={4} sx={{ mt: 2 }}>
-          <Grid item xs={12} sm={6} md={8}>
+          <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
             <TextField
               fullWidth
               size='small'
@@ -391,18 +391,18 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
               required
             />
           </Grid>
-          {renderOptionSelect('Quản lý', managerId, setManagerId, managerOptions, '(Không chọn)')}
-          {renderOptionSelect('Phòng ban cấp trên', parentId, setParentId, parentOptions, '(Phòng ban gốc)')}
+          {renderOptionSelect(t.manager, managerId, setManagerId, managerOptions, t.notChosen)}
+          {renderOptionSelect(t.parentDepartment, parentId, setParentId, parentOptions, t.rootDepartmentLabel)}
           {renderOptionSelect(
-            'Công ty',
+            t.company,
             companyId,
             setCompanyId,
             companies,
-            '(Hiển thị với tất cả công ty)',
+            t.allCompaniesOption,
             false,
-            'Để trống như form Odoo: phòng ban dùng chung mọi công ty (BE rơi xuống công ty đầu tiên khi tạo mới).'
+            t.emptyParentDepartmentHint
           )}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControl fullWidth size='small'>
               <InputLabel>{t.color}</InputLabel>
               <Select label={t.color} value={color} onChange={event => setColor(event.target.value)} disabled={saving}>
@@ -414,7 +414,7 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControlLabel
               control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
               label={t.active}
@@ -423,24 +423,24 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
 
           {!isCreate && (
             <>
-              <Grid item xs={12} sm={6} md={8}>
+              <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
                 <TextField fullWidth size='small' label={t.fullName} value={displayCompleteName} disabled />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Số nhân viên'
+                  label={t.employeeCountLabel}
                   value={departmentMembers === null ? '—' : departmentMembers.length}
-                  helperText='Đếm từ nhân viên hiện tại trong phòng ban (stat button trên form Odoo) — chỉ đọc'
+                  helperText={t.employeeCountHint}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={8}>
+              <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Thành viên'
+                  label={t.membersLabel}
                   value={
                     departmentMembers === null
                       ? '—'
@@ -449,22 +449,22 @@ const PhongBanDetail = ({ departmentId }: { departmentId?: string }) => {
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Phòng ban cấp dưới'
+                  label={t.childDepartmentsLabel}
                   value={childNames.join(', ') || '—'}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Số kế hoạch'
+                  label={t.planCountLabel}
                   value={record?.plans_count ?? '—'}
-                  helperText='Kế hoạch hoạt động gắn với phòng ban — chỉ đọc'
+                  helperText={t.departmentActivityPlansHint}
                   disabled
                 />
               </Grid>

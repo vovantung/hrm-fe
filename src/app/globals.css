@@ -1,14 +1,15 @@
-/* VI: Font hiển thị SFProText (bản Black Italic) cho chữ thương hiệu Txuyen ở đầu menu trái — file local
-   /public/font/SFProText-BlackItalic.otf khai báo bằng @font-face đúng nét 900 italic của file (không nạp từ
-   mạng, có fallback font theme khi file lỗi); đặt ở đầu file như trước. */
-/* EN: SFProText (Black Italic cut) display font for the Txuyen wordmark at the top of the left menu — the local
-   file /public/font/SFProText-BlackItalic.otf declared via @font-face at the file's own 900 italic cut (no
-   network fetch, falls back to the theme font if the file fails); placed at the top of the file as before. */
+/* VI: Font hiển thị SF Pro Display (bản Black) cho chữ thương hiệu TXUYEN ERP ở đầu menu dọc và menu ngang —
+   file local /public/font/SF-Pro-Display-Black.otf khai báo bằng @font-face đúng nét 900 thường của file
+   (không nạp từ mạng, có fallback font theme khi file lỗi); đặt ở đầu file như trước. */
+/* EN: SF Pro Display (Black cut) display font for the TXUYEN ERP wordmark at the top of the vertical and
+   horizontal menus — the local file /public/font/SF-Pro-Display-Black.otf declared via @font-face at the
+   file's own 900 normal cut (no network fetch, falls back to the theme font if the file fails); placed at
+   the top of the file as before. */
 @font-face {
-  font-family: 'SFProText';
-  src: url('/font/SFProText-BlackItalic.otf') format('opentype');
+  font-family: 'SFProDisplay';
+  src: url('/font/SF-Pro-Display-Black.otf') format('opentype');
   font-weight: 900;
-  font-style: italic;
+  font-style: normal;
   font-display: swap;
 }
 

@@ -5,6 +5,8 @@
 //     live via RPC: fields_get + list/form/inherit arch + sample data; txu3 schema cross-checked via
 //     information_schema: 6 real rules BASIC/PCAT/BHXH/GROSS/TTNCN/NET).
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type SalaryRuleRecordType = {
   id: number
   name?: string | null
@@ -232,25 +234,92 @@ export function salaryRuleFormFromRecord(record: SalaryRuleRecordType | null): S
 }
 
 // VI: Selection của Odoo 20 (đo live fields_get trên txu1) — format [value, nhãn tiếng Việt của txu1].
-export const CONDITION_SELECT_OPTIONS = [
-  { value: 'none', label: 'Luôn áp dụng (Always Present)' },
-  { value: 'property_input', label: 'Giá trị đầu vào (Input Value)' },
-  { value: 'domain', label: 'Miền (Domain)' },
-  { value: 'python', label: 'Biểu thức Python' }
-]
+type SelectionOptionType = { value: string; label: string }
 
-export const AMOUNT_SELECT_OPTIONS = [
-  { value: 'percentage', label: 'Phần trăm (%)' },
-  { value: 'property_input', label: 'Giá trị đầu vào (Input Value)' },
-  { value: 'fix', label: 'Giá trị cố định' },
-  { value: 'code', label: 'Mã Python' }
-]
+const CONDITION_SELECT_OPTIONS_BY_LOCALE: Record<UiLocale, SelectionOptionType[]> = {
+  vi: [
+    { value: 'none', label: 'Luôn áp dụng (Always Present)' },
+    { value: 'property_input', label: 'Giá trị đầu vào (Input Value)' },
+    { value: 'domain', label: 'Miền (Domain)' },
+    { value: 'python', label: 'Biểu thức Python' }
+  ],
+  en: [
+    { value: 'none', label: 'Always Present' },
+    { value: 'property_input', label: 'Input Value' },
+    { value: 'domain', label: 'Domain' },
+    { value: 'python', label: 'Python expression' }
+  ],
+  fr: [
+    { value: 'none', label: 'Toujours applicable (Always Present)' },
+    { value: 'property_input', label: 'Valeur d’entrée (Input Value)' },
+    { value: 'domain', label: 'Domaine (Domain)' },
+    { value: 'python', label: 'Expression Python' }
+  ],
+  ar: [
+    { value: 'none', label: 'ينطبق دائمًا (Always Present)' },
+    { value: 'property_input', label: 'قيمة الإدخال (Input Value)' },
+    { value: 'domain', label: 'المجال (Domain)' },
+    { value: 'python', label: 'تعبير Python' }
+  ]
+}
 
-export const APPEARS_ON_PAYSLIP_OPTIONS = [
-  { value: 'always', label: 'Luôn hiện (Always)' },
-  { value: 'never', label: 'Không bao giờ hiện (Never)' },
-  { value: 'non_zero', label: 'Nếu kết quả khác 0 (If Result is not zero)' }
-]
+export const getConditionSelectOptions = (locale: UiLocale): SelectionOptionType[] =>
+  CONDITION_SELECT_OPTIONS_BY_LOCALE[locale]
+
+const AMOUNT_SELECT_OPTIONS_BY_LOCALE: Record<UiLocale, SelectionOptionType[]> = {
+  vi: [
+    { value: 'percentage', label: 'Phần trăm (%)' },
+    { value: 'property_input', label: 'Giá trị đầu vào (Input Value)' },
+    { value: 'fix', label: 'Giá trị cố định' },
+    { value: 'code', label: 'Mã Python' }
+  ],
+  en: [
+    { value: 'percentage', label: 'Percentage (%)' },
+    { value: 'property_input', label: 'Input Value' },
+    { value: 'fix', label: 'Fixed amount' },
+    { value: 'code', label: 'Python code' }
+  ],
+  fr: [
+    { value: 'percentage', label: 'Pourcentage (%)' },
+    { value: 'property_input', label: 'Valeur d’entrée (Input Value)' },
+    { value: 'fix', label: 'Montant fixe' },
+    { value: 'code', label: 'Code Python' }
+  ],
+  ar: [
+    { value: 'percentage', label: 'النسبة المئوية (%)' },
+    { value: 'property_input', label: 'قيمة الإدخال (Input Value)' },
+    { value: 'fix', label: 'قيمة ثابتة' },
+    { value: 'code', label: 'كود Python' }
+  ]
+}
+
+export const getAmountSelectOptions = (locale: UiLocale): SelectionOptionType[] => AMOUNT_SELECT_OPTIONS_BY_LOCALE[locale]
+
+const APPEARS_ON_PAYSLIP_OPTIONS_BY_LOCALE: Record<UiLocale, SelectionOptionType[]> = {
+  vi: [
+    { value: 'always', label: 'Luôn hiện (Always)' },
+    { value: 'never', label: 'Không bao giờ hiện (Never)' },
+    { value: 'non_zero', label: 'Nếu kết quả khác 0 (If Result is not zero)' }
+  ],
+  en: [
+    { value: 'always', label: 'Always shown (Always)' },
+    { value: 'never', label: 'Never shown (Never)' },
+    { value: 'non_zero', label: 'If result is not zero (If Result is not zero)' }
+  ],
+  fr: [
+    { value: 'always', label: 'Toujours affiché (Always)' },
+    { value: 'never', label: 'Jamais affiché (Never)' },
+    { value: 'non_zero', label: 'Si le résultat est différent de 0 (If Result is not zero)' }
+  ],
+  ar: [
+    { value: 'always', label: 'يظهر دائمًا (Always)' },
+    { value: 'never', label: 'لا يظهر أبدًا (Never)' },
+    { value: 'non_zero', label: 'إذا لم يكن الناتج صفرًا (If Result is not zero)' }
+  ]
+}
+
+export const getAppearsOnPayslipOptions = (locale: UiLocale): SelectionOptionType[] =>
+  APPEARS_ON_PAYSLIP_OPTIONS_BY_LOCALE[locale]
 
 export function optionLabel(options: { value: string; label: string }[], value?: string | null): string {
   if (!value) return '—'
@@ -272,13 +341,29 @@ export function normalizeAmountSelect(value?: string | null): string {
 
 // VI: Danh sách biến/kết quả mẫu hiển thị cạnh ô nhập Python như form Odoo (chỉ đọc, không gửi đi).
 // EN: Sample variables/output shown beside the Python editors like the Odoo form (read-only, never sent).
-export const PYTHON_VARS_HELP =
-  'Biến khả dụng: payslip, employee, version, company, result_rules, categories, worked_days, inputs. ' +
-  'Đầu ra điều kiện: result (boolean). Đầu ra tính lương: result (số tiền gốc), result_rate (mặc định 100.0), ' +
-  'result_qty (mặc định 1), result_name; tổng = result * result_rate / 100 * result_qty.'
+const PYTHON_VARS_HELP_BY_LOCALE: Record<UiLocale, string> = {
+  vi:
+    'Biến khả dụng: payslip, employee, version, company, result_rules, categories, worked_days, inputs. ' +
+    'Đầu ra điều kiện: result (boolean). Đầu ra tính lương: result (số tiền gốc), result_rate (mặc định 100.0), ' +
+    'result_qty (mặc định 1), result_name; tổng = result * result_rate / 100 * result_qty.',
+  en:
+    'Available variables: payslip, employee, version, company, result_rules, categories, worked_days, inputs. ' +
+    'Condition output: result (boolean). Payroll computation output: result (base amount), result_rate (default 100.0), ' +
+    'result_qty (default 1), result_name; total = result * result_rate / 100 * result_qty.',
+  fr:
+    'Variables disponibles : payslip, employee, version, company, result_rules, categories, worked_days, inputs. ' +
+    'Sortie de condition : result (booléen). Sortie du calcul salarial : result (montant de base), result_rate (100.0 par défaut), ' +
+    'result_qty (1 par défaut), result_name ; total = result * result_rate / 100 * result_qty.',
+  ar:
+    'المتغيرات المتاحة: payslip، employee، version، company، result_rules، categories، worked_days، inputs. ' +
+    'مخرجات الشرط: result (boolean). مخرجات حساب الراتب: result (المبلغ الأساسي)، result_rate (الافتراضي 100.0)، ' +
+    'result_qty (الافتراضي 1)، result_name؛ الإجمالي = result * result_rate / 100 * result_qty.'
+}
 
-export function formatCompactNumber(value: number | string | null | undefined): string {
+export const getPythonVarsHelp = (locale: UiLocale): string => PYTHON_VARS_HELP_BY_LOCALE[locale]
+
+export function formatCompactNumber(locale: UiLocale, value: number | string | null | undefined): string {
   const num = Number(value)
 
-  return Number.isFinite(num) ? num.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '—'
+  return Number.isFinite(num) ? num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 4 }) : '—'
 }

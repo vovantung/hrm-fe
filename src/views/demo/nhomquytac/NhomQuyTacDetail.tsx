@@ -116,7 +116,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const category = json?.data as SalaryRuleCategoryRecordType
@@ -194,8 +194,8 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -248,14 +248,14 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên nhóm quy tắc lương là bắt buộc.')
+      setError(t.salaryRuleGroupNameRequiredMessage)
 
       return
     }
 
     if (!code.trim()) {
       setSuccess('')
-      setError('Mã nhóm quy tắc lương là bắt buộc.')
+      setError(t.salaryRuleGroupCodeRequiredMessage)
 
       return
     }
@@ -264,7 +264,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
 
     if (premiumValues.some(value => value.trim() !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
       setSuccess('')
-      setError('Số tiền/phần trăm premium phải là số không âm.')
+      setError(t.premiumAmountPercentNonNegativeMessage)
 
       return
     }
@@ -304,7 +304,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -316,7 +316,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu nhóm quy tắc lương.')
+        setSuccess(t.salaryRuleGroupSavedMessage)
         setRecord({ ...(record as SalaryRuleCategoryRecordType), name: name.trim(), code: code.trim() })
       }
     } catch (exception) {
@@ -330,7 +330,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createRuleCategory : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createRuleCategory : t.saveChangesLabel
 
   const renderOptionSelect = (
     label: string,
@@ -340,7 +340,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
     emptyLabel: string,
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -348,12 +348,12 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
             <em>{emptyLabel}</em>
           </MenuItem>
           {value && !options.some(option => String(option.id) === value) && (
-            <MenuItem value={value}>{`Mục #${value}`}</MenuItem>
+            <MenuItem value={value}>{t.itemByValue(value)}</MenuItem>
           )}
           {options.map(option => (
             <MenuItem key={option.id} value={String(option.id)}>
               {option.code ? `${option.code} — ` : ''}
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -415,12 +415,12 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createRuleCategory : `Chi tiết nhóm quy tắc lương${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createRuleCategory : `${t.salaryRuleGroupDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -456,7 +456,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
 
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
         <Grid container spacing={4} sx={{ mt: 2 }}>
-          <Grid item xs={12} sm={6} md={8}>
+          <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
             <TextField
               fullWidth
               size='small'
@@ -467,7 +467,7 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
               required
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -478,21 +478,21 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
               required
             />
           </Grid>
-          {renderOptionSelect('Danh mục cha', parentId, setParentId, parentOptions, '(Không có — nhóm gốc)')}
-          {renderOptionSelect('Quốc gia', countryId, setCountryId, countries, '(Tất cả quốc gia)')}
+          {renderOptionSelect(t.parentCategory, parentId, setParentId, parentOptions, t.noParentRootGroupLabel)}
+          {renderOptionSelect(t.country, countryId, setCountryId, countries, t.allCountriesOption)}
           <Grid item xs={12}>
             <TextField
               fullWidth
               size='small'
               multiline
               rows={3}
-              label='Mô tả (note)'
+              label={t.descriptionNoteLabel}
               value={note}
               onChange={event => setNote(event.target.value)}
               disabled={saving}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControl fullWidth size='small'>
               <InputLabel>{t.optionalOnLabel}</InputLabel>
               <Select
@@ -506,28 +506,28 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
                     ? (selected as number[])
                         .map(id => workEntryTypes.find(option => option.id === id)?.name ?? `#${id}`)
                         .join(', ')
-                    : 'Không dùng trên dòng thời gian'
+                    : t.notUsedOnTimelineLabel
                 }
               >
                 {workEntryTypes.map(option => (
                   <MenuItem key={option.id} value={option.id}>
                     {option.code ? `${option.code} — ` : ''}
-                    {option.name ?? `Mục #${option.id}`}
+                    {option.name ?? t.itemByOptionId(option.id)}
                   </MenuItem>
                 ))}
               </Select>
               {!optionalLoaded && <FormHelperText>{t.relationLockedNotice}</FormHelperText>}
             </FormControl>
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControlLabel
               control={
                 <Switch checked={isPremiumPay} onChange={event => setIsPremiumPay(event.target.checked)} disabled={saving} size='small' />
               }
-              label='Premium Pay (nhóm premium hợp pháp)'
+              label={t.premiumPayValidGroupLabel}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControlLabel
               control={<Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />}
               label={t.active}
@@ -543,36 +543,36 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
                   Premium Pay
                 </Typography>
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
                   type='number'
-                  label='Số tiền premium / giờ'
+                  label={t.premiumAmountPerHourLabel}
                   value={premiumPerHour}
                   onChange={event => setPremiumPerHour(event.target.value)}
                   disabled={saving}
                   inputProps={{ step: 'any', min: 0 }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
                   type='number'
-                  label='Số tiền premium / ngày'
+                  label={t.premiumAmountPerDayLabel}
                   value={premiumPerDay}
                   onChange={event => setPremiumPerDay(event.target.value)}
                   disabled={saving}
                   inputProps={{ step: 'any', min: 0 }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
                   type='number'
-                  label='% lương giờ (Hourly Rate)'
+                  label={t.hourlyRatePercentLabel}
                   value={premiumPercentage}
                   onChange={event => setPremiumPercentage(event.target.value)}
                   disabled={saving}
@@ -584,21 +584,21 @@ const NhomQuyTacDetail = ({ categoryId }: { categoryId?: string }) => {
 
           {!isCreate && (
             <>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Số quy tắc thuộc nhóm'
+                  label={t.salaryRuleGroupRuleCountLabel}
                   value={ruleCount === null ? '—' : ruleCount}
-                  helperText='Đếm từ quan hệ quy tắc lương — chỉ đọc'
+                  helperText={t.salaryRuleCountReadOnlyLabel}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={8}>
+              <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Danh mục con'
+                  label={t.subcategoryLabel}
                   value={childNames.join(', ') || '—'}
                   disabled
                 />

@@ -268,14 +268,14 @@ const PaymentStatusBar = ({ state }: { state?: string | null }) => {
 
 // VI: Nhãn trạng thái chứng từ thanh toán (BE trả tên enum DRAFT/POSTED/CANCEL, chuẩn hoá hoa/thường).
 // EN: Payment state labels (the BE returns enum names DRAFT/POSTED/CANCEL, case-normalised).
-const paymentStateLabel = (state?: string | null) => {
+const paymentStateLabel = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch ((state ?? '').toLowerCase()) {
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     case 'posted':
-      return 'Đã ghi sổ'
+      return t.postedParen
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return state ?? '—'
   }
@@ -283,12 +283,12 @@ const paymentStateLabel = (state?: string | null) => {
 
 // VI: Nhãn loại thanh toán (payment_type của Odoo: inbound thu tiền / outbound chi tiền).
 // EN: Payment-type labels (Odoo payment_type: inbound receipts / outbound payments).
-const paymentTypeLabel = (paymentType?: string | null) => {
+const paymentTypeLabel = (t: ReturnType<typeof useUiText>, paymentType?: string | null) => {
   switch ((paymentType ?? '').toLowerCase()) {
     case 'inbound':
-      return 'Thu tiền'
+      return t.cashIn
     case 'outbound':
-      return 'Chi tiền'
+      return t.cashOut
     default:
       return paymentType ?? '—'
   }
@@ -296,12 +296,12 @@ const paymentTypeLabel = (paymentType?: string | null) => {
 
 // VI: Nhãn loại đối tác (partner_type của Odoo).
 // EN: Partner-type labels (Odoo partner_type).
-const partnerTypeLabel = (partnerType?: string | null) => {
+const partnerTypeLabel = (t: ReturnType<typeof useUiText>, partnerType?: string | null) => {
   switch ((partnerType ?? '').toLowerCase()) {
     case 'customer':
-      return 'Khách hàng'
+      return t.customer
     case 'supplier':
-      return 'Nhà cung cấp'
+      return t.vendor
     default:
       return partnerType ?? '—'
   }
@@ -309,16 +309,16 @@ const partnerTypeLabel = (partnerType?: string | null) => {
 
 // VI: Nhãn loại chứng từ hoá đơn cho bảng liên quan (move_type của account.move).
 // EN: Invoice move-type labels for the related table (account.move move_type).
-const invoiceMoveTypeLabel = (moveType?: string | null) => {
+const invoiceMoveTypeLabel = (t: ReturnType<typeof useUiText>, moveType?: string | null) => {
   switch ((moveType ?? '').toLowerCase()) {
     case 'out_invoice':
-      return 'Hoá đơn bán hàng'
+      return t.customerInvoice
     case 'in_invoice':
-      return 'Hoá đơn mua hàng'
+      return t.vendorInvoice
     case 'out_refund':
-      return 'Hoá đơn bán trả lại'
+      return t.salesReturnInvoiceLabel
     case 'in_refund':
-      return 'Hoá đơn mua trả lại'
+      return t.purchaseReturnInvoiceLabel
     default:
       return moveType ?? '—'
   }
@@ -326,14 +326,14 @@ const invoiceMoveTypeLabel = (moveType?: string | null) => {
 
 // VI: Nhãn trạng thái bút toán của hoá đơn liên quan (BE trả value draft/posted/cancel ở DTO này).
 // EN: Related-invoice journal-state labels (this DTO carries draft/posted/cancel values).
-const invoiceStateLabel = (state?: string | null) => {
+const invoiceStateLabel = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch ((state ?? '').toLowerCase()) {
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     case 'posted':
-      return 'Đã ghi sổ'
+      return t.postedParen
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return state ?? '—'
   }
@@ -341,18 +341,18 @@ const invoiceStateLabel = (state?: string | null) => {
 
 // VI: Nhãn trạng thái thanh toán của hoá đơn liên quan (payment_state của Odoo, chuẩn hoá hoa/thường).
 // EN: Related-invoice payment-state labels (Odoo payment_state, case-normalised).
-const invoicePaymentStateLabel = (value?: string | null) => {
+const invoicePaymentStateLabel = (t: ReturnType<typeof useUiText>, value?: string | null) => {
   switch ((value ?? '').toLowerCase()) {
     case 'not_paid':
-      return 'Chưa thanh toán'
+      return t.unpaid
     case 'in_payment':
-      return 'Đang thanh toán'
+      return t.payingLabel
     case 'partial':
-      return 'Thanh toán một phần'
+      return t.partiallyPaidLabel
     case 'paid':
-      return 'Đã thanh toán'
+      return t.paid
     case 'reversed':
-      return 'Đã đảo chiều'
+      return t.reversedLabel
     default:
       return value ?? '—'
   }
@@ -362,10 +362,10 @@ const invoicePaymentStateLabel = (value?: string | null) => {
 //     cùng quy tắc isOutboundPayment phía BE để hiển thị nhãn trước khi lưu.
 // EN: The payment type derived from the chosen invoice's move type while creating (vendor/out-refund = money
 //     out; otherwise money in) — the same rule as the BE's isOutboundPayment, shown before saving.
-const derivedPaymentTypeLabel = (moveType?: string | null) => {
+const derivedPaymentTypeLabel = (t: ReturnType<typeof useUiText>, moveType?: string | null) => {
   const normalized = (moveType ?? '').toLowerCase()
 
-  return normalized === 'in_invoice' || normalized === 'out_refund' ? 'Chi tiền' : 'Thu tiền'
+  return normalized === 'in_invoice' || normalized === 'out_refund' ? t.cashOut : t.cashIn
 }
 
 // VI: Định dạng ngày ISO của BE sang dd/mm/yyyy (BE trả LocalDate dạng ISO cho các mốc ngày chứng từ).
@@ -771,7 +771,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     const json = await res.json().catch(() => null)
 
     if (!res.ok || json?.success === false) {
-      throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     applyRecord(json.data as PaymentDetailType)
@@ -796,7 +796,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
         if (cancelled) return
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`)
+          throw new Error(json?.message || t.erpApiHttpErrorAtUrlMessage(res.status, erpUrl, erpUrl))
         }
 
         applyRecord(json.data as PaymentDetailType)
@@ -1019,7 +1019,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const newId = json?.data?.id
@@ -1055,7 +1055,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       await loadDetail(paymentNumericId)
@@ -1086,7 +1086,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setCancelDialogOpen(false)
@@ -1124,7 +1124,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDeleteDialogOpen(false)
@@ -1267,16 +1267,16 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
                 >
                   <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{invoice.name ?? '—'}</TableCell>
                   {relatedInvoicesCols.isColumnVisible('moveType') && (
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{invoiceMoveTypeLabel(invoice.moveType)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{invoiceMoveTypeLabel(t, invoice.moveType)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('invoiceDate') && (
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(invoice.invoiceDate)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('state') && (
-                    <TableCell align='center'>{invoiceStateLabel(invoice.state)}</TableCell>
+                    <TableCell align='center'>{invoiceStateLabel(t, invoice.state)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('paymentState') && (
-                    <TableCell>{invoicePaymentStateLabel(invoice.paymentState)}</TableCell>
+                    <TableCell>{invoicePaymentStateLabel(t, invoice.paymentState)}</TableCell>
                   )}
                   {relatedInvoicesCols.isColumnVisible('amountTotal') && (
                     <TableCell align='right'>{formatMoney(invoice.amountTotal)}</TableCell>
@@ -1296,7 +1296,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
         </TableContainer>
       ) : (
         <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-          {isCreate ? 'Chưa chọn hoá đơn.' : 'Chứng từ chưa gắn hoá đơn liên quan nào.'}
+          {isCreate ? t.noInvoiceSelectedYet : t.documentNoRelatedInvoiceAttached}
         </Typography>
       )}
     </>
@@ -1342,7 +1342,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             <TableRow
               key={payslip.payslipId ?? payslip.name}
               hover={payslip.payslipId != null}
-              title={payslip.payslipId != null ? 'Mở chi tiết phiếu lương này' : undefined}
+              title={payslip.payslipId != null ? t.openPayslipDetail : undefined}
               onClick={payslip.payslipId != null ? () => openPayslip(payslip.payslipId as number) : undefined}
               sx={{ cursor: payslip.payslipId != null ? 'pointer' : 'default' }}
             >
@@ -1399,7 +1399,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       )}
       <Grid container spacing={4}>
         {isCreate && createKind === 'invoice' && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControl fullWidth size='small'>
               <InputLabel>{t.invoiceRequired}</InputLabel>
               <Select
@@ -1422,7 +1422,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
                   <MenuItem key={option.id} value={String(option.id)}>
                     {option.name ?? `#${option.id}`}
                     {option.partnerName ? ` · ${option.partnerName}` : ''}
-                    {` · Còn nợ ${formatMoney(option.amountResidual)}`}
+                    {t.amountStillOwed(formatMoney(option.amountResidual))}
                   </MenuItem>
                 ))}
               </Select>
@@ -1431,30 +1431,36 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
         )}
         {isCreate && createKind === 'invoice' && selectedInvoices.length > 0 && (
           <Grid item xs={12}>
+            {/* VI: Mỗi hàng phân bổ nằm trong lưới cột chuẩn trang chi tiết — thông tin hoá đơn ô rộng, ô số tiền phân bổ ô thường.
+                EN: Each allocation row sits in the standard detail-page column grid — invoice info in the wide cell, allocation amount in a normal cell. */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {selectedInvoices.map(option => (
-                <Box key={option.id} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Typography sx={{ fontSize: '0.85rem', flexGrow: 1 }}>
-                    {option.name ?? `#${option.id}`}
-                    {option.partnerName ? ` · ${option.partnerName}` : ''}
-                    {` · Còn nợ ${formatMoney(option.amountResidual)}`}
-                  </Typography>
-                  <TextField
-                    size='small'
-                    label={`Số tiền phân bổ (${option.name ?? `#${option.id}`})`}
-                    value={invoiceAllocations[String(option.id)] ?? ''}
-                    disabled={busy}
-                    inputProps={{ inputMode: 'decimal' }}
-                    onChange={event => handleInvoiceAllocationChange(option.id, event.target.value)}
-                    sx={{ width: 280 }}
-                  />
-                </Box>
+                <Grid key={option.id} container spacing={2} alignItems='center'>
+                  <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
+                    <Typography sx={{ fontSize: '0.85rem' }}>
+                      {option.name ?? `#${option.id}`}
+                      {option.partnerName ? ` · ${option.partnerName}` : ''}
+                      {t.amountStillOwed(formatMoney(option.amountResidual))}
+                    </Typography>
+                  </Grid>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+                    <TextField
+                      fullWidth
+                      size='small'
+                      label={t.allocatedAmountLabel(option.name ?? `#${option.id}`)}
+                      value={invoiceAllocations[String(option.id)] ?? ''}
+                      disabled={busy}
+                      inputProps={{ inputMode: 'decimal' }}
+                      onChange={event => handleInvoiceAllocationChange(option.id, event.target.value)}
+                    />
+                  </Grid>
+                </Grid>
               ))}
             </Box>
           </Grid>
         )}
         {isCreate && createKind === 'payslip' && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControl fullWidth size='small'>
               <InputLabel>{t.payslipRequired}</InputLabel>
               <Select
@@ -1470,14 +1476,14 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
                   <MenuItem key={option.id} value={String(option.id)}>
                     {option.name ?? `#${option.id}`}
                     {option.employeeName ? ` · ${option.employeeName}` : ''}
-                    {` · Còn phải trả ${formatMoney(option.amountRemaining)}`}
+                    {t.amountStillPayable(formatMoney(option.amountRemaining))}
                   </MenuItem>
                 ))}
               </Select>
             </FormControl>
           </Grid>
         )}
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField
             label={t.partner}
             value={
@@ -1489,19 +1495,19 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             }
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField
             label={t.paymentType}
             value={
               isCreate
                 ? createKind === 'payslip'
                   ? t.cashOut
-                  : derivedPaymentTypeLabel(selectedInvoice?.moveType)
-                : paymentTypeLabel(record?.paymentType)
+                  : derivedPaymentTypeLabel(t, selectedInvoice?.moveType)
+                : paymentTypeLabel(t, record?.paymentType)
             }
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           {isCreate ? (
             <FormControl fullWidth size='small'>
               <InputLabel>{t.journalRequired}</InputLabel>
@@ -1511,7 +1517,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
                 </MenuItem>
                 {journalOptions.map(journal => (
                   <MenuItem key={journal.id} value={String(journal.id)}>
-                    {journal.name ?? `Sổ #${journal.id}`}
+                    {journal.name ?? t.journalNumberLabel(journal.id)}
                     {journal.code ? ` (${journal.code})` : ''}
                   </MenuItem>
                 ))}
@@ -1521,7 +1527,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             <ReadOnlyField label={t.journal} value={record?.journalName ?? '—'} />
           )}
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           {isCreate ? (
             <TextField
               fullWidth
@@ -1537,7 +1543,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             <ReadOnlyField label={t.paymentDate} value={formatDate(record?.paymentDate)} />
           )}
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           {isCreate && createKind === 'invoice' ? (
 
             // VI: Tổng chứng từ là tổng các dòng phân bổ phía trên (sửa từng dòng để trả một phần
@@ -1552,7 +1558,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             <TextField
               fullWidth
               size='small'
-              label='Số tiền *'
+              label={t.amountRequiredLabel}
               value={amount}
               disabled={busy}
               inputProps={{ inputMode: 'decimal' }}
@@ -1563,7 +1569,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           )}
         </Grid>
         {!isCreate && (
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
               <Box sx={{ flexGrow: 1 }}>
                 <ReadOnlyField label={t.entryNumber} value={record?.journalEntryName ?? '—'} />
@@ -1630,11 +1636,11 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
               >
                 {record.journalEntryName ?? `#${record.journalEntryId}`}
               </Typography>
-              {` · ${invoiceStateLabel(record.journalEntryState)}`}
+              {` · ${invoiceStateLabel(t, record.journalEntryState)}`}
             </Typography>
           ) : (
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-              Chưa có bút toán — bút toán thanh toán sẽ được tạo khi ghi sổ chứng từ.
+              {t.noJournalEntryYetNote}
             </Typography>
           )}
         </>
@@ -1644,14 +1650,14 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
 
   const otherTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Loại đối tác' value={isCreate ? '—' : partnerTypeLabel(record?.partnerType)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.partnerTypeLabel} value={isCreate ? '—' : partnerTypeLabel(t, record?.partnerType)} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField label={t.currency} value={isCreate ? '—' : (record?.currencyName ?? '—')} />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <ReadOnlyField label='Trạng thái chứng từ' value={isCreate ? 'Nháp (mới)' : paymentStateLabel(record?.state)} />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <ReadOnlyField label={t.documentStatusLabel} value={isCreate ? t.draftNewLabel : paymentStateLabel(t, record?.state)} />
       </Grid>
       <Grid item xs={12}>
         <TextField
@@ -1667,8 +1673,8 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           placeholder={
             isCreate
               ? createKind === 'payslip'
-                ? 'Ghi chú sẽ mang số phiếu lương được thanh toán (BE tự điền khi tạo).'
-                : 'Ghi chú sẽ mang số hoá đơn được thanh toán (BE tự điền khi tạo).'
+                ? t.noteWillContainPayslipNumber
+                : t.noteWillContainInvoiceNumber
               : '—'
           }
         />
@@ -1676,7 +1682,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
     </Grid>
   )
 
-  const saveDraftLabel = saving ? 'Đang lưu…' : 'Lưu nháp chứng từ thanh toán'
+  const saveDraftLabel = saving ? t.savingLabel : t.savePaymentDraft
 
   const actionButton = (tooltip: string, icon: ReactNode, onClick: () => void, disabled: boolean = busy) => (
     <Tooltip title={tooltip}>
@@ -1748,7 +1754,7 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createPaymentDocument : record?.name ?? `Chứng từ thanh toán #${paymentId ?? ''}`}
+            {isCreate ? t.createPaymentDocument : record?.name ?? t.paymentDocumentById(paymentId ?? '')}
           </Typography>
         </Box>
 
@@ -1773,16 +1779,16 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
                 saving || acting
               )}
             {isCreate &&
-              actionButton('Đăng ký và ghi sổ thanh toán', <i className='tabler-check' />, () => void handleCreate('register'))}
-            {isDraft && actionButton('Ghi sổ chứng từ thanh toán', <i className='tabler-check' />, () => void handlePost())}
-            {isDraft && actionButton('Hủy chứng từ thanh toán', <i className='tabler-ban' />, () => setCancelDialogOpen(true))}
+              actionButton(t.registerAndPostPayment, <i className='tabler-check' />, () => void handleCreate('register'))}
+            {isDraft && actionButton(t.postPaymentEntry, <i className='tabler-check' />, () => void handlePost())}
+            {isDraft && actionButton(t.cancelPaymentDocHeading, <i className='tabler-ban' />, () => setCancelDialogOpen(true))}
             {/* VI: Nút Xoá chỉ hiện khi BE cho xoá hẳn (deletable): nháp/đã huỷ hoặc chứng từ không còn
                 đối soát sống (đã bị gỡ đối soát). Chứng từ còn đối soát thật không có nút này.
                 EN: Delete shows only when the BE allows hard deletion (deletable): draft/cancelled or no
                 surviving reconciliation. Still-reconciled payments never show this button. */}
             {!isCreate &&
               record?.deletable &&
-              actionButton('Xoá chứng từ thanh toán', <i className='tabler-trash' />, () => setDeleteDialogOpen(true))}
+              actionButton(t.deletePaymentEntry, <i className='tabler-trash' />, () => setDeleteDialogOpen(true))}
             {acting && <CircularProgress size={36} />}
           </Box>
         </Box>
@@ -1804,12 +1810,11 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           amount of 0 — shown explicitly instead of blending into ordinary posted rows, with the delete path. */}
       {!isCreate && record?.unreconciled && (
         <Alert severity='warning' sx={{ mt: 2 }}>
-          Chứng từ này hiện không còn đối soát với{' '}
-          {displayedRelatedPayslips.length > 0 ? 'phiếu lương' : 'hoá đơn'} liên quan (số đã đối soát hiện tại:{' '}
-          {formatMoney(record.reconciledAmount)}). Nếu không còn cần nữa, có thể xoá hẳn chứng từ này bằng nút
-          thùng rác ở header — bút toán thanh toán gắn kèm và liên kết hoá đơn sẽ bị xoá theo.
-          {record.journalEntryState?.toLowerCase() === 'cancel' &&
-            ' Bút toán thanh toán gắn kèm hiện đang ở trạng thái đã huỷ.'}
+          {t.unreconciledPaymentAlert(
+            displayedRelatedPayslips.length > 0 ? t.payslipFragment : t.invoiceFragment,
+            formatMoney(record.reconciledAmount)
+          )}
+          {record.journalEntryState?.toLowerCase() === 'cancel' && ` ${t.attachedPaymentEntryCancelled}`}
         </Alert>
       )}
       {/* VI: Dòng thông tin đối soát một phần (2026-12-27): đã đối soát một phần nhưng còn dư trên
@@ -1826,9 +1831,11 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
         Number(record.reconciledAmount ?? 0) > 0 &&
         Number(record.amountResidual ?? 0) > 0 && (
           <Alert severity='info' sx={{ mt: 2 }}>
-            Chứng từ này mới đối soát {formatMoney(record.reconciledAmount)} trên tổng {formatMoney(record.amount)}
-            — còn dư {formatMoney(record.amountResidual)} chưa đối soát, vẫn áp tiếp được cho hoá đơn cùng khách ở
-            khối “Dư có chưa phân bổ” trên trang hoá đơn hoặc qua màn hình Đối soát.
+            {t.partlyReconciledPaymentAlert(
+              formatMoney(record.reconciledAmount),
+              formatMoney(record.amount),
+              formatMoney(record.amountResidual)
+            )}
           </Alert>
         )}
 
@@ -1857,13 +1864,13 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
       <Dialog open={cancelDialogOpen} onClose={() => !busy && setCancelDialogOpen(false)}>
         <DialogTitle>{t.cancelPaymentDocHeading}</DialogTitle>
         <DialogContent>
-          <Typography>{t.confirmCancelPaymentFrag}<strong>{record?.name ?? ''}</strong>? Chứng từ đã hủy không ghi sổ được nữa.
+          <Typography>{t.confirmCancelPaymentFrag}<strong>{record?.name ?? ''}</strong>? {t.cancelledDocumentCannotPost}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setCancelDialogOpen(false)} disabled={busy}>{t.no}</Button>
           <Button variant='contained' color='error' disabled={busy} onClick={handleCancel}>
-            {busy ? 'Đang xử lý…' : 'Hủy chứng từ'}
+            {busy ? t.processingLabel : t.cancelEntry2}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1878,13 +1885,13 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
           <Typography>{t.confirmDeletePayment}<strong>{record?.name ?? ''}</strong>? Bút toán thanh
             toán gắn kèm và liên kết hoá đơn liên quan sẽ bị xoá theo, không khôi phục được.
             {record?.unreconciled &&
-              ` Chứng từ hiện không còn đối soát với ${displayedRelatedPayslips.length > 0 ? 'phiếu lương' : 'hoá đơn'} liên quan nào nên xoá được.`}
+              t.entryNoLongerReconciled(displayedRelatedPayslips.length > 0 ? t.payslipFragment : t.invoiceFragment)}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDeleteDialogOpen(false)} disabled={busy}>{t.no}</Button>
           <Button variant='contained' color='error' disabled={busy} onClick={() => void handleDelete()}>
-            {busy ? 'Đang xoá…' : 'Xoá chứng từ'}
+            {busy ? t.deletingLabel2 : t.deleteEntry2}
           </Button>
         </DialogActions>
       </Dialog>

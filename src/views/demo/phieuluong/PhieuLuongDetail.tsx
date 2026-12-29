@@ -478,7 +478,7 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       await loadData()
@@ -489,7 +489,7 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
 
       setPayslipReconcileNotice({
         tone: 'success',
-        text: `Đã đối soát ${appliedText} từ ${paymentLabel} với phiếu lương này.`
+        text: t.reconciledPaymentWithPayslipMessage(appliedText, paymentLabel)
       })
     } catch (error) {
       setPayslipReconcileNotice({
@@ -521,7 +521,7 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
 
       if (!res.ok || json?.success === false) {
         throw new Error(
-          json?.message || `ERP API trả về HTTP ${res.status} (đã khởi động lại backend sau khi thêm API đọc phiếu lương chưa?)`
+          json?.message || t.erpApiPayslipReadRestartMessage(res.status)
         )
       }
 
@@ -594,8 +594,8 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setDetail(null)
     } finally {
@@ -640,7 +640,7 @@ const PhieuLuongDetail = ({ payslipId }: { payslipId: string }) => {
       if (!res.ok || json?.success === false) {
         throw new Error(
           json?.message ||
-            `ERP API trả về HTTP ${res.status} (đã khởi động lại backend sau khi thêm API vòng đời phiếu lương chưa?)`
+            t.erpApiPayslipLifecycleRestartMessage(res.status)
         )
       }
 
@@ -654,7 +654,7 @@ return
 
       await loadData()
     } catch (exception) {
-      setLifecycleError(exception instanceof Error ? exception.message : 'Thao tác phiếu lương thất bại')
+      setLifecycleError(exception instanceof Error ? exception.message : t.payslipOperationFailedMessage)
     } finally {
       setLifecycleBusy(false)
     }
@@ -695,7 +695,7 @@ return
   //     appended "· Kỳ ..." duplicated it; without employee/dates the BE name is kept verbatim.
   const payslipHeading =
     payslip?.employeeName && payslip?.dateFrom && payslip?.dateTo
-      ? `Phiếu lương - ${payslip.employeeName} - ${payslip.dateFrom.slice(0, 10)} - ${payslip.dateTo.slice(0, 10)}`
+      ? t.payslipTitleLabel(payslip.employeeName, payslip.dateFrom.slice(0, 10), payslip.dateTo.slice(0, 10))
       : payslip?.name ?? t.payslip
 
   // VI: Hiện/ẩn nút vòng đời theo trạng thái BE trả (ép chữ thường; done/verify là từ vựng cũ của
@@ -819,7 +819,7 @@ return
                   <Chip
                     size='small'
                     variant='outlined'
-                    label={day.isPaid ? 'Có trả' : 'Không trả'}
+                    label={day.isPaid ? t.paidLabel : t.notPaidLabel}
                     color={day.isPaid ? 'success' : 'default'}
                   />
                 </TableCell>
@@ -1031,16 +1031,18 @@ return
     </TableContainer>
   )
 
-  // VI: Ô chỉ đọc theo thang lưới như chi tiết nhân viên: <600px 1 cột, 600–899px 2 cột (sm=6),
-  //     ≥900px 3 cột (md=4); trước đây chỉ xs=12/md=6 nên thu hẹp nhảy thẳng 2 → 1 cột.
-  // EN: Read-only cells use the employee-detail grid ladder: 1 column <600px, 2 columns at 600–899px
-  //     (sm=6), 3 columns ≥900px (md=4); previously xs=12/md=6 jumped straight from 2 to 1 column.
+  // VI: Ô chỉ đọc theo thang lưới 5 cấp như chi tiết nhân viên: <600px 1 cột, 600–899px 2 cột (sm=6),
+  //     900–1199px 3 cột (md=4), 1200–1535px 4 cột (lg=3), ≥1536px 5 cột (xl=2.4); trước đây chỉ
+  //     xs=12/md=6 nên thu hẹp nhảy thẳng 2 → 1 cột.
+  // EN: Read-only cells use the employee-detail 5-step grid ladder: 1 column <600px, 2 at 600–899px
+  //     (sm=6), 3 at 900–1199px (md=4), 4 at 1200–1535px (lg=3), 5 from 1536px (xl=2.4); previously
+  //     xs=12/md=6 jumped straight from 2 to 1 column.
   // VI: Ô chỉ đọc không dùng disabled (chữ sẽ bị làm mờ màu disabled) — giữ readOnly để giá trị hiện đậm như
   //     trường readonly của Odoo và vẫn chọn/copy được.
   // EN: Read-only cells avoid `disabled` (which washes the text into the disabled color) — readOnly keeps
   //     values full-strength like Odoo readonly fields and still allows selection/copy.
   const readOnlyField = (label: string, value: React.ReactNode) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <TextField
         fullWidth
         size='small'
@@ -1054,25 +1056,25 @@ return
 
   const otherTab = (
     <Grid container spacing={4}>
-      {readOnlyField('Nhân viên', payslip?.employeeName ?? '—')}
+      {readOnlyField(t.employee, payslip?.employeeName ?? '—')}
       {readOnlyField(
-        'Phòng ban',
+        t.department,
         employeeDepartmentId != null ? (departmentNames[employeeDepartmentId] ?? `#${employeeDepartmentId}`) : '—'
       )}
       {readOnlyField(
-        'Chức danh (Job)',
+        t.jobTitleLabel,
         employeeJobId != null ? (jobNames[employeeJobId] ?? `#${employeeJobId}`) : '—'
       )}
-      {readOnlyField('Công ty', payslip?.companyId != null ? `#${payslip.companyId}` : '—')}
-      {readOnlyField('Kỳ lương', `${formatDate(payslip?.dateFrom)} → ${formatDate(payslip?.dateTo)}`)}
+      {readOnlyField(t.company, payslip?.companyId != null ? `#${payslip.companyId}` : '—')}
+      {readOnlyField(t.payrollPeriod, `${formatDate(payslip?.dateFrom)} → ${formatDate(payslip?.dateTo)}`)}
       {/* VI: Cấu trúc lương hiện structName BE trả về (cấu trúc của phiếu; phiếu cũ trỏ tới cấu trúc đã
           bị xoá thì rơi xuống cấu trúc gắn trực tiếp trên nhân viên, không qua loại cấu trúc — xem types.ts).
           EN: Salary structure shows the BE-returned structName (the payslip's structure; legacy payslips
           pointing at a deleted structure fall back to the employee's directly attached structure, not via
           a structure type — see types.ts). */}
-      {readOnlyField('Cấu trúc lương', payslip?.structName ?? (payslip?.structId != null ? `#${payslip.structId}` : '—'))}
-      {readOnlyField('Ngày ghi sổ (Accounting Date)', formatDate(payslip?.accountingDate))}
-      {readOnlyField('Ngày trả lương (Paid Date)', formatDate(payslip?.paidDate))}
+      {readOnlyField(t.payrollStructureParen, payslip?.structName ?? (payslip?.structId != null ? `#${payslip.structId}` : '—'))}
+      {readOnlyField(t.accountingDateLabel, formatDate(payslip?.accountingDate))}
+      {readOnlyField(t.paidDateLabel, formatDate(payslip?.paidDate))}
       {/* VI: Trạng thái thanh toán tại phần phiếu lương (2026-12-21): đã trả/còn phải trả BE suy từ đối
           soát trên dòng phải trả của bút toán lương — phiếu trả một phần hiện "Trả một phần" dù wordmark
           trạng thái vẫn validated; chưa có bút toán/phần phải trả thì hiện "—" như các ô cũ thiếu dữ liệu.
@@ -1080,30 +1082,30 @@ return
           from reconciliations on the payroll entry's payable lines — a partly paid payslip shows "Trả một
           phần" while its status wordmark stays validated; with no entry/payable line these render "—" like
           other missing fields. */}
-      {readOnlyField('Trạng thái thanh toán', payslipPaymentStatusLabel(locale, payslip?.paymentStatus))}
-      {readOnlyField('Đã trả lương', formatMoney(locale, payslip?.amountPaid))}
-      {readOnlyField('Còn phải trả lương', formatMoney(locale, payslip?.amountRemaining))}
+      {readOnlyField(t.paymentStatusLabel2, payslipPaymentStatusLabel(locale, payslip?.paymentStatus))}
+      {readOnlyField(t.paidParen, formatMoney(locale, payslip?.amountPaid))}
+      {readOnlyField(t.salaryToPayLabel, formatMoney(locale, payslip?.amountRemaining))}
       {/* VI: Tên sổ/số bút toán đọc từ chi tiết bút toán gắn với phiếu (tab Chứng từ liên quan tải về cùng lượt);
           chưa tải được thì giữ dạng #id như trước.
           EN: Journal/entry names come from the attached entry's detail (loaded for the related-documents tab in
           the same pass); the #id fallback remains when it cannot be loaded. */}
       {readOnlyField(
-        'Sổ nhật ký lương (Journal)',
+        t.salaryJournalLabel,
         relatedMove?.journalName ?? (payslip?.journalId != null ? `#${payslip.journalId}` : '—')
       )}
       {readOnlyField(
-        'Bút toán (Journal Entry)',
+        t.journalEntryLabel,
         payslip?.moveId != null
           ? relatedMove?.name && relatedMove.name !== '/'
             ? `${relatedMove.name} (#${payslip.moveId})`
             : `#${payslip.moveId}`
           : '—'
       )}
-      {readOnlyField('Phiên bản lương (Contract/Version)', payslip?.versionId != null ? `#${payslip.versionId}` : '—')}
-      {readOnlyField('Đợt trả lương (Pay Run)', payslip?.payslipRunId != null ? `#${payslip.payslipRunId}` : '—')}
-      {readOnlyField('Tiền tệ (Currency)', payslip?.currencyId != null ? `#${payslip.currencyId}` : '—')}
-      {readOnlyField('Tổng ngày công', formatNumber(locale, payslip?.sumWorkedDays))}
-      {readOnlyField('Tổng giờ công', formatNumber(locale, payslip?.sumWorkedHours))}
+      {readOnlyField(t.salaryVersionLabel, payslip?.versionId != null ? `#${payslip.versionId}` : '—')}
+      {readOnlyField(t.payRunLabel, payslip?.payslipRunId != null ? `#${payslip.payslipRunId}` : '—')}
+      {readOnlyField(t.currencyLabel, payslip?.currencyId != null ? `#${payslip.currencyId}` : '—')}
+      {readOnlyField(t.totalWorkdaysLabel, formatNumber(locale, payslip?.sumWorkedDays))}
+      {readOnlyField(t.totalWorkHoursLabel, formatNumber(locale, payslip?.sumWorkedHours))}
     </Grid>
   )
 
@@ -1180,14 +1182,13 @@ return
 
       {relatedAttendancesError && (
         <Alert severity='warning' sx={{ mt: 2 }}>
-          Chưa tải được chấm công trong kỳ của phiếu này từ ERP — số liệu chấm công bên dưới có thể đang thiếu.
+          {t.payslipAttendanceLoadFailedNote}
         </Alert>
       )}
 
       {relatedAttendances != null && attendanceRows.length === 0 && !relatedAttendancesError && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Không có ca chấm công nào của nhân viên trong kỳ này. Nhân viên tính lương theo lịch làm việc (không theo
-          chấm công thật) vẫn có dòng ngày công từ giờ chuẩn của lịch — xem tab Ngày công.
+          {t.noAttendanceShiftsInPeriodNote}
         </Typography>
       )}
 
@@ -1229,7 +1230,7 @@ return
           <TableBody>
             <TableRow
               hover={attendanceUrl != null}
-              title={attendanceUrl != null ? 'Xem chấm công của phiếu lương này' : undefined}
+              title={attendanceUrl != null ? t.viewPayslipAttendanceLabel : undefined}
               onClick={attendanceUrl != null ? () => router.push(attendanceUrl) : undefined}
               sx={{ cursor: attendanceUrl != null ? 'pointer' : 'default' }}
             >
@@ -1252,16 +1253,12 @@ return
 
       {payslip?.moveId == null ? (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1 }}>
-          Phiếu này chưa có bút toán lương — bút toán được sinh khi phiếu được tính từ các dòng lương có cấu hình
-          tài khoản Nợ/Có, thiếu cấu hình thì ghi cặp dòng theo lương thực nhận.
+          {t.noPayslipJournalEntryNote}
         </Typography>
       ) : (
         <>
           {relatedMoveError && (
-            <Alert severity='warning' sx={{ mt: 2 }}>
-              Chưa tải được chi tiết bút toán #{payslip.moveId} từ ERP — chỉ hiện được thông tin trên phiếu; mở
-              bút toán để xem đầy đủ.
-            </Alert>
+            <Alert severity='warning' sx={{ mt: 2 }}>{t.payslipJournalEntryLoadFailed(payslip.moveId)}</Alert>
           )}
 
           {/* VI: Bảng bút toán liên quan đúng cấu trúc bảng Thanh toán liên quan ở tab Thông tin chung của chi tiết
@@ -1372,7 +1369,7 @@ return
                   <TableRow
                     key={payment.paymentId ?? payment.name}
                     hover={payment.paymentId != null}
-                    title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+                    title={payment.paymentId != null ? t.openPaymentDocumentDetail : undefined}
                     onClick={
                       payment.paymentId != null
                         ? () => router.push(`${localePrefix}/accounting/customer-payments/${payment.paymentId}`)
@@ -1692,9 +1689,9 @@ return
             <Typography variant='body2' sx={{ color: 'text.secondary' }}>
               <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>{t.paidWorkdaysColon}</Box>{' '}
               <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>
-                {formatNumber(locale, payslip.sumWorkedPaidDays)} ngày
+                {t.todayApprovedDaysLabel(formatNumber(locale, payslip.sumWorkedPaidDays))}
               </Box>
-              {` · ${formatNumber(locale, payslip.sumWorkedHours)} giờ`}
+              {t.sumWorkedHoursLabel(formatNumber(locale, payslip.sumWorkedHours))}
             </Typography>
 
             {/* VI: Dòng trạng thái thanh toán tại phiếu (2026-12-21, chuyển lên header 2026-12-23, rút gọn
@@ -1723,18 +1720,18 @@ return
                 <Box component='span' sx={{ fontWeight: 600, color: 'text.primary' }}>{t.paymentStatusColon}</Box>{' '}
                 {paymentFullyPaid ? (
                   <>
-                    Đã thanh toán đủ{' '}
+                    {t.paidInFullLabel}{' '}
                     <Box component='span' sx={{ fontWeight: 700, color: 'success.main' }}>
                       {formatMoney(locale, payslip.amountPaid ?? payslip.netWage)}
                     </Box>
                   </>
                 ) : paymentPartlyPaid ? (
                   <>
-                    Đã thanh toán{' '}
+                    {t.paid}{' '}
                     <Box component='span' sx={{ fontWeight: 700, color: 'success.main' }}>
                       {formatMoney(locale, payslip.amountPaid)}
                     </Box>
-                    {', còn lại '}
+                    {t.remainingSuffix}{' '}
                     <Box component='span' sx={{ fontWeight: 700, color: 'warning.main' }}>
                       {formatMoney(locale, payslip.amountRemaining)}
                     </Box>
@@ -1928,49 +1925,39 @@ return
         maxWidth='sm'
       >
         <DialogTitle>
-          {lifecycleDialog === 'compute' && 'Tính lại phiếu lương'}
-          {lifecycleDialog === 'validate' && 'Xác nhận phiếu lương'}
-          {lifecycleDialog === 'draft' && 'Đưa phiếu lương về nháp'}
-          {lifecycleDialog === 'cancel' && 'Huỷ phiếu lương'}
-          {lifecycleDialog === 'delete' && 'Xoá phiếu lương'}
+          {lifecycleDialog === 'compute' && t.computePayslipParen}
+          {lifecycleDialog === 'validate' && t.validatePayslip}
+          {lifecycleDialog === 'draft' && t.resetPayslipToDraft}
+          {lifecycleDialog === 'cancel' && t.cancelPayslipLabel}
+          {lifecycleDialog === 'delete' && t.deletePayslipLabel}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
             {lifecycleError && <Alert severity='error'>{lifecycleError}</Alert>}
             {lifecycleDialog === 'compute' && (
               <Typography variant='body2'>
-                Hệ thống tính lại ngày công và các dòng lương của phiếu nháp theo chấm công/cấu hình hiện
-                tại, đồng thời sinh bút toán lương nháp mới thay bút toán cũ. Dòng nhập liệu giữ nguyên.
-                Chỉ áp dụng cho phiếu nháp chưa ghi sổ bút toán và chưa đối soát với chứng từ ngoài.
+                {t.payslipComputeDialogNote}
               </Typography>
             )}
             {lifecycleDialog === 'validate' && (
               <Typography variant='body2'>
-                Phiếu sẽ sang trạng thái validated và bút toán lương (nếu có) sẽ được ghi sổ. Xác nhận không tự
-                đưa phiếu sang Đã trả — trạng thái Đã trả chỉ phát sinh khi thanh toán/đối soát (nút Thanh toán
-                hoặc Đối soát trên phiếu này đưa sang trang tương ứng của phiếu, hoặc đăng ký/đối soát tay).
-                Các dòng lương giữ nguyên như đã tính khi tạo phiếu (chưa tính lại).
+                {t.payslipValidateDialogNote}
               </Typography>
             )}
             {lifecycleDialog === 'draft' && (
               <Typography variant='body2'>
-                Phiếu sẽ về trạng thái draft và bút toán lương (nếu có) sẽ về nháp. Đối soát với các chứng từ
-                thanh toán lương liên quan sẽ bị gỡ — chứng từ thanh toán không bị xoá, vẫn liên kết với phiếu
-                và dùng lại được khi thanh toán lại sau khi xác nhận; đối soát khấu trừ nội bộ trong bút toán
-                lương giữ nguyên.
-                {normalizedPayslipState === 'paid' && ' Ngày trả lương sẽ bị bỏ.'}
+                {t.payslipDraftDialogNote}
+                {normalizedPayslipState === 'paid' && ` ${t.paidDateDiscardedMessage}`}
               </Typography>
             )}
             {lifecycleDialog === 'cancel' && (
               <Typography variant='body2'>
-                Phiếu sẽ sang trạng thái cancel; bút toán lương sẽ bị huỷ và gỡ mọi đối soát. Các chứng từ
-                thanh toán lương liên quan (nếu có) sẽ thành đã gỡ đối soát và xoá được ở trang Chứng từ
-                thanh toán. Phiếu đã huỷ là trạng thái cuối, chỉ còn Xoá hẳn.
+                {t.payslipCancelDialogNote}
               </Typography>
             )}
             {lifecycleDialog === 'delete' && (
               <Typography variant='body2'>
-                {`Xoá hẳn phiếu lương này cùng bút toán lương gắn kèm${(relatedMove?.relatedPayments ?? []).length > 0 ? ` và ${(relatedMove?.relatedPayments ?? []).length} chứng từ thanh toán liên quan (${(relatedMove?.relatedPayments ?? []).map(payment => payment.name ?? `#${payment.paymentId}`).join(', ')}) sẽ bị xoá kèm` : ''}. Hành động không hoàn tác được.`}
+                {t.deletePayslipPermanentlyLabel((relatedMove?.relatedPayments ?? []).length > 0 ? t.relatedPaymentsDeletedWithLabel((relatedMove?.relatedPayments ?? []).length, (relatedMove?.relatedPayments ?? []).map(payment => payment.name ?? `#${payment.paymentId}`).join(', ')) : '')}{' '}{t.irreversibleActionNote}
               </Typography>
             )}
           </Box>
@@ -1983,7 +1970,7 @@ return
               onClick={() => void runLifecycleAction('compute')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : t.computePayslip}
+              {lifecycleBusy ? t.processingLabel : t.computePayslip}
             </Button>
           )}
           {lifecycleDialog === 'validate' && (
@@ -1992,7 +1979,7 @@ return
               onClick={() => void runLifecycleAction('validate')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : t.validatePayslip}
+              {lifecycleBusy ? t.processingLabel : t.validatePayslip}
             </Button>
           )}
           {lifecycleDialog === 'draft' && (
@@ -2001,7 +1988,7 @@ return
               onClick={() => void runLifecycleAction('draft')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : t.resetToDraft}
+              {lifecycleBusy ? t.processingLabel : t.resetToDraft}
             </Button>
           )}
           {lifecycleDialog === 'cancel' && (
@@ -2011,7 +1998,7 @@ return
               onClick={() => void runLifecycleAction('cancel')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : t.cancelPayslip}
+              {lifecycleBusy ? t.processingLabel : t.cancelPayslip}
             </Button>
           )}
           {lifecycleDialog === 'delete' && (
@@ -2021,7 +2008,7 @@ return
               onClick={() => void runLifecycleAction('delete')}
               disabled={lifecycleBusy}
             >
-              {lifecycleBusy ? 'Đang xử lý…' : t.deletePayslip}
+              {lifecycleBusy ? t.processingLabel : t.deletePayslip}
             </Button>
           )}
         </DialogActions>

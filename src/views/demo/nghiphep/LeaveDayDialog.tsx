@@ -40,7 +40,7 @@ import {
   type TimeOffRecordType,
   type WorkEntryTypeRowType
 } from './timeOffUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 type EmployeeInfoType = {
   id: number
@@ -64,21 +64,21 @@ type LeaveDayDialogProps = {
 export type DurationModeType = 'full' | 'am' | 'pm' | 'specific'
 
 // VI: Các lựa chọn đơn vị thời lượng theo request_unit của loại công như form Odoo: loại giờ chỉ có
-//     "Theo giờ"; loại nửa ngày có cả ngày/sáng/chiều; loại ngày chỉ có cả ngày.
+//     t.byHourLabel; loại nửa ngày có cả ngày/sáng/chiều; loại ngày chỉ có cả ngày.
 // EN: Duration-unit choices by the type's request_unit like the Odoo form: hour types only offer
 //     "By hours"; half-day types offer full/morning/afternoon; day types only full day.
-export function durationOptionsFor(wet: WorkEntryTypeRowType | undefined): { value: DurationModeType; label: string }[] {
+export function durationOptionsFor(t: ReturnType<typeof useUiText>, wet: WorkEntryTypeRowType | undefined): { value: DurationModeType; label: string }[] {
   switch ((wet?.request_unit ?? '').trim().toLowerCase()) {
     case 'hour':
-      return [{ value: 'specific', label: 'Theo giờ (cụ thể)' }]
+      return [{ value: 'specific', label: t.hourlySpecificLabel }]
     case 'half_day':
       return [
-        { value: 'full', label: 'Cả ngày' },
-        { value: 'am', label: 'Buổi sáng' },
-        { value: 'pm', label: 'Buổi chiều' }
+        { value: 'full', label: t.fullDay },
+        { value: 'am', label: t.morningLabel },
+        { value: 'pm', label: t.afternoonLabel }
       ]
     default:
-      return [{ value: 'full', label: 'Cả ngày' }]
+      return [{ value: 'full', label: t.fullDay }]
   }
 }
 
@@ -94,6 +94,7 @@ export function defaultModeFor(wet: WorkEntryTypeRowType | undefined): DurationM
 //     cancelled show a single chip because they sit outside the forward approval flow.
 export const LeaveStateWordmark = ({ leave }: { leave: TimeOffRecordType }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const theme = useTheme()
   const isLight = theme.palette.mode === 'light'
   const stateKey = (leave.state ?? '').trim().toLowerCase()
@@ -118,7 +119,7 @@ export const LeaveStateWordmark = ({ leave }: { leave: TimeOffRecordType }) => {
           userSelect: 'none'
         }}
       >
-        {leaveStateLabel(stateKey)}
+        {leaveStateLabel(locale, stateKey)}
       </Box>
     )
   }
@@ -152,7 +153,7 @@ export const LeaveStateWordmark = ({ leave }: { leave: TimeOffRecordType }) => {
         ]
 
   return (
-    <Box sx={{ display: 'flex', userSelect: 'none', flexShrink: 0 }} role='status' aria-label='Trạng thái đơn nghỉ'>
+    <Box sx={{ display: 'flex', userSelect: 'none', flexShrink: 0 }} role='status' aria-label={t.leaveRequestStatusLabel}>
       {steps.map((step, index) => {
         const isActive = index === activeIndex
         const isPast = index < activeIndex
@@ -213,6 +214,7 @@ const SummaryStat = ({ label, value }: { label: string; value: string }) => (
 
 const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEntryTypes, onChanged }: LeaveDayDialogProps) => {
   const t = useUiText()
+  const locale = useUiLocale()
 
 
   // VI: Danh sách loại nghỉ chọn được trên form: loại công thuộc nhóm nghỉ (mã LEAVE* hoặc count_as
@@ -272,7 +274,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
   const [balanceText, setBalanceText] = useState('')
 
   const selectedWet = leaveTypes.find(wet => wet.id === formWetId)
-  const durationOptions = durationOptionsFor(selectedWet)
+  const durationOptions = durationOptionsFor(t, selectedWet)
 
   // VI: Mỗi lần mở cửa sổ cho một ô ngày khác thì đóng form đang sửa dở và xoá lỗi cũ.
   // EN: Opening the window on another day cell closes any half-edited form and clears stale errors.
@@ -316,7 +318,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
 
         if (!cancelled && data) {
           setBalanceText(
-            `Số dư ${selectedWet.name ?? selectedWet.code ?? ''}: còn lại ${formatLeaveDays(data.remainingDays)} ngày (đã cấp ${formatLeaveDays(data.allocatedDays)} · đã nghỉ ${formatLeaveDays(data.takenDays)})`
+            t.leaveBalanceSummary(selectedWet.name ?? selectedWet.code ?? '', formatLeaveDays(locale, data.remainingDays), formatLeaveDays(locale, data.allocatedDays), formatLeaveDays(locale, data.takenDays))
           )
         }
       } catch {
@@ -383,31 +385,31 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
     const wetId = Number(formWetId)
 
     if (!wetId) {
-      setFormError('Chưa chọn loại nghỉ.')
+      setFormError(t.leaveTypeNotSelectedError)
 
       return
     }
 
     if (!formFrom || !formTo) {
-      setFormError('Chưa đủ ngày bắt đầu/kết thúc nghỉ.')
+      setFormError(t.leaveStartEndDateMissingError)
 
       return
     }
 
     if (formTo < formFrom) {
-      setFormError('Ngày kết thúc phải từ ngày bắt đầu trở đi.')
+      setFormError(t.leaveEndDateFromStartError)
 
       return
     }
 
     if ((formMode === 'am' || formMode === 'pm') && formFrom !== formTo) {
-      setFormError('Nghỉ nửa ngày chỉ áp dụng cho một ngày — hãy chọn một ngày hoặc để cả ngày.')
+      setFormError(t.halfDayLeaveSingleDayError)
 
       return
     }
 
     if (formMode === 'specific' && !(Number(formHours) > 0)) {
-      setFormError('Nghỉ theo giờ cần nhập số giờ lớn hơn 0.')
+      setFormError(t.hourlyLeaveHoursPositiveError)
 
       return
     }
@@ -439,7 +441,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setEditingId(null)
@@ -462,7 +464,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (deleteConfirmId === leave.id) setDeleteConfirmId(null)
@@ -483,7 +485,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDeleteConfirmId(null)
@@ -498,30 +500,30 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
 
   const validatedTodayDays = leaves
     .filter(leave => (leave.state ?? '').trim().toLowerCase() === 'validate')
-    .reduce((sum, leave) => sum + (leaveSegmentForDay(leave, date)?.fraction ?? 1), 0)
+    .reduce((sum, leave) => sum + (leaveSegmentForDay(locale, leave, date)?.fraction ?? 1), 0)
 
   const periodLabel = (leave: TimeOffRecordType): string => {
-    const segment = leaveSegmentForDay(leave, date)
+    const segment = leaveSegmentForDay(locale, leave, date)
 
     if (!segment) return ''
 
-    if (segment.kind === 'am') return 'Buổi sáng'
-    if (segment.kind === 'pm') return 'Buổi chiều'
-    if (segment.kind === 'hours') return 'Theo giờ'
+    if (segment.kind === 'am') return t.morningLabel
+    if (segment.kind === 'pm') return t.afternoonLabel
+    if (segment.kind === 'hours') return t.byHourLabel
 
-    return 'Cả ngày'
+    return t.fullDay
   }
 
   const validationTypeLabel = (leave: TimeOffRecordType): string => {
     switch ((leave.validationType ?? '').trim().toLowerCase()) {
       case 'both':
-        return 'Duyệt hai bậc: quản lý + HR'
+        return t.twoStepApprovalManagerHrLabel
       case 'manager':
-        return 'Quản lý duyệt'
+        return t.managerApprovalLabel
       case 'hr':
-        return 'HR duyệt'
+        return t.hrApprovalLabel
       case 'no_validation':
-        return 'Không cần duyệt'
+        return t.noApprovalNeededLabel
       default:
         return ''
     }
@@ -536,7 +538,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
     const canBack = stateKey === 'validate1' || stateKey === 'validate' || stateKey === 'refuse'
     const canDelete = stateKey !== 'validate'
     const canEdit = stateKey === 'confirm' || stateKey === 'validate1' || stateKey === 'cancel'
-    const approveLabel = stateKey === 'confirm' && isBoth ? t.approvedStep1 : 'Duyệt'
+    const approveLabel = stateKey === 'confirm' && isBoth ? t.approvedStep1 : t.approveLabel
     const busy = busyKey.startsWith(`${leave.id}-`)
 
     const actionButtonSx = { border: 1, borderColor: 'divider', width: 36, height: 36 } as const
@@ -549,9 +551,9 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               {leave.workEntryTypeName ?? leaveTypeLabelFallback(leave)} ({leaveTypeLabelFallback(leave)})
             </Typography>
             <Typography variant='body2' sx={{ color: 'text.secondary', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              {formatDateDmY((leave.requestDateFrom ?? '').slice(0, 10))} →{' '}
-              {formatDateDmY((leave.requestDateTo ?? '').slice(0, 10))} · {periodLabel(leave)} ·{' '}
-              {formatLeaveDays(leave.numberOfDays)} ngày ({formatLeaveHours(leave.numberOfHours)})
+              {formatDateDmY(locale, (leave.requestDateFrom ?? '').slice(0, 10))} →{' '}
+              {formatDateDmY(locale, (leave.requestDateTo ?? '').slice(0, 10))} · {periodLabel(leave)} ·{' '}
+              {formatLeaveDays(locale, leave.numberOfDays)} {t.daysWord} ({formatLeaveHours(locale, leave.numberOfHours)})
             </Typography>
             {leave.name && (
               <Typography variant='body2' sx={{ fontSize: '0.85rem', lineHeight: 1.5 }}>
@@ -576,7 +578,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                   color='success'
                   disabled={busy}
                   onClick={() => runAction(leave, 'approve')}
-                  aria-label={`${approveLabel} đơn nghỉ ${leave.id}`}
+                  aria-label={t.approveLeaveRequestLeaveIdLabel(approveLabel, leave.id)}
                   sx={actionButtonSx}
                 >
                   {busyKey === `${leave.id}-approve` ? <CircularProgress size={18} /> : <i className='tabler-check' />}
@@ -591,7 +593,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                   size='small'
                   disabled={busy}
                   onClick={() => runAction(leave, 'back-to-approval')}
-                  aria-label={`Đưa đơn nghỉ ${leave.id} về chờ duyệt`}
+                  aria-label={t.returnLeaveRequestToPendingLeaveIdLabel(leave.id)}
                   sx={actionButtonSx}
                 >
                   {busyKey === `${leave.id}-back-to-approval` ? <CircularProgress size={18} /> : <i className='tabler-arrow-back-up' />}
@@ -607,7 +609,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                   color='error'
                   disabled={busy}
                   onClick={() => runAction(leave, 'refuse')}
-                  aria-label={`Từ chối đơn nghỉ ${leave.id}`}
+                  aria-label={t.rejectLeaveRequestLeaveIdLabel(leave.id)}
                   sx={actionButtonSx}
                 >
                   {busyKey === `${leave.id}-refuse` ? <CircularProgress size={18} /> : <i className='tabler-ban' />}
@@ -622,7 +624,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                   size='small'
                   disabled={busy}
                   onClick={() => runAction(leave, 'cancel')}
-                  aria-label={`Huỷ đơn nghỉ ${leave.id}`}
+                  aria-label={t.cancelLeaveRequestLeaveIdLabel(leave.id)}
                   sx={actionButtonSx}
                 >
                   {busyKey === `${leave.id}-cancel` ? <CircularProgress size={18} /> : <i className='tabler-x' />}
@@ -637,7 +639,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                   size='small'
                   disabled={busy}
                   onClick={() => openEditForm(leave)}
-                  aria-label={`Sửa đơn nghỉ ${leave.id}`}
+                  aria-label={t.editLeaveRequestLeaveIdLabel(leave.id)}
                   sx={actionButtonSx}
                 >
                   <i className='tabler-pencil' />
@@ -660,7 +662,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                     color='error'
                     disabled={busy}
                     onClick={() => setDeleteConfirmId(leave.id)}
-                    aria-label={`Xoá đơn nghỉ ${leave.id}`}
+                    aria-label={t.deleteLeaveRequestLeaveIdLabel(leave.id)}
                     sx={actionButtonSx}
                   >
                     <i className='tabler-trash' />
@@ -682,10 +684,10 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
   const leaveTypeLabelFallback = (leave: TimeOffRecordType): string => {
     const wet = workEntryTypes.find(item => item.id === leave.workEntryTypeId)
 
-    return leave.workEntryTypeCode ?? wet?.code ?? leave.workEntryTypeName ?? wet?.name ?? `Loại #${leave.workEntryTypeId}`
+    return leave.workEntryTypeCode ?? wet?.code ?? leave.workEntryTypeName ?? wet?.name ?? t.leaveWorkEntryTypeLabel(leave.workEntryTypeId)
   }
 
-  const title = employee ? `${employee.name ?? `Nhân viên #${employee.id}`} — ${formatDateDmY(date)}` : formatDateDmY(date)
+  const title = employee ? `${employee.name ?? `Nhân viên #${employee.id}`} — ${formatDateDmY(locale, date)}` : formatDateDmY(locale, date)
 
   return (
     <DraggableDialog
@@ -695,8 +697,8 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
       width={560}
     >
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap', mb: 2, mt: 0.5 }}>
-        <SummaryStat label='Đơn trong ngày' value={String(leaves.length)} />
-        <SummaryStat label='Đã duyệt hôm nay' value={`${formatLeaveDays(validatedTodayDays)} ngày`} />
+        <SummaryStat label={t.leaveRequestsTodayLabel} value={String(leaves.length)} />
+        <SummaryStat label={t.approvedTodayLabel} value={t.todayApprovedDaysLabel(formatLeaveDays(locale, validatedTodayDays))} />
       </Box>
 
       {actionError && (
@@ -723,7 +725,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
         <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '3px', p: 2, mt: 1 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
             <Typography sx={{ fontWeight: 700, fontSize: '0.92rem' }}>
-              {editingId === 'new' ? 'Tạo đơn nghỉ mới' : 'Sửa đơn nghỉ'}
+              {editingId === 'new' ? t.createNewLeaveRequestLabel : t.editLeaveRequestLabel}
             </Typography>
             <IconButton size='small' onClick={closeForm} aria-label={t.closeForm} sx={{ border: 1, borderColor: 'divider' }}>
               <i className='tabler-x' />
@@ -741,7 +743,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               size='small'
               select
               fullWidth
-              label='Loại nghỉ *'
+              label={t.leaveTypeRequiredLabel}
               value={formWetId}
               onChange={event => {
                 const wetId = Number(event.target.value) || ''
@@ -753,7 +755,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
             >
               {leaveTypes.map(wet => (
                 <MenuItem key={wet.id} value={wet.id}>
-                  {wet.name ?? `Loại #${wet.id}`}
+                  {wet.name ?? t.leaveTypeWetLabel(wet.id)}
                   {wet.code ? ` (${wet.code})` : ''}
                 </MenuItem>
               ))}
@@ -761,7 +763,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
             <TextField
               size='small'
               fullWidth
-              label='Lý do (tuỳ chọn)'
+              label={t.reasonOptionalLabel}
               value={formName}
               onChange={event => setFormName(event.target.value)}
             />
@@ -769,7 +771,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               size='small'
               fullWidth
               type='date'
-              label='Từ ngày *'
+              label={t.fromDateRequiredLabel}
               InputLabelProps={{ shrink: true }}
               value={formFrom}
               onChange={event => setFormFrom(event.target.value)}
@@ -778,7 +780,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               size='small'
               fullWidth
               type='date'
-              label='Đến ngày *'
+              label={t.toDateRequiredLabel}
               InputLabelProps={{ shrink: true }}
               value={formTo}
               onChange={event => setFormTo(event.target.value)}
@@ -802,7 +804,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
                 size='small'
                 fullWidth
                 type='number'
-                label='Số giờ nghỉ *'
+                label={t.leaveHoursRequiredLabel}
                 value={formHours}
                 onChange={event => setFormHours(event.target.value)}
                 inputProps={{ min: 0, step: 0.5 }}
@@ -829,7 +831,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               onClick={saveForm}
               sx={{ textTransform: 'none', fontWeight: 600 }}
             >
-              {editingId === 'new' ? 'Tạo đơn' : 'Lưu thay đổi'}
+              {editingId === 'new' ? t.createLeaveRequestLabel : t.saveChangesLabel}
             </Button>
           </Box>
         </Box>

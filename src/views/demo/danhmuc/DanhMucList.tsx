@@ -12,6 +12,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import LinearProgress from '@mui/material/LinearProgress'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -135,7 +136,7 @@ const DanhMucList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -143,7 +144,7 @@ const DanhMucList = () => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: { items, total, model } }
     // EN: ERP wraps responses in ApiResponse { success, message, data: { items, total, model } }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.data?.items ?? []) as CategoryType[]
@@ -267,8 +268,8 @@ const DanhMucList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setCategories([])
       pagination.setTotalItems(0)
@@ -339,14 +340,22 @@ const DanhMucList = () => {
         <Box>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.category}</Typography>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Button
             variant='contained'
             startIcon={<i className='tabler-plus' />}
             onClick={() => router.push(`${pathname}/create`)}
           >{t.createCategory}</Button>
+          <Button
+            variant='outlined'
+            onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+            disabled={loading}
+          >{t.reload}</Button>
           {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này tại góc phải trên cùng, cùng hàng tiêu đề. */}
           {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
           <UserHistoryToggleButton />
         </Box>
       </Box>
@@ -354,17 +363,12 @@ const DanhMucList = () => {
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByCategoryPh}
-          placeholder='VD: Laptop, Hàng hóa…'
+          placeholder={t.categoryExample}
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <Button
-          variant='outlined'
-          onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-          disabled={loading}
-        >{t.reload}</Button>
       </Box>
 
       {error && (
@@ -477,7 +481,7 @@ const DanhMucList = () => {
                     {isColumnVisible('parentCategory') && (
                       <TableCell>
                         {category.parent_id != null
-                          ? (categoryNames[category.parent_id] ?? `Danh mục #${category.parent_id}`)
+                          ? (categoryNames[category.parent_id] ?? t.parentCategoryIdLabel(category.parent_id))
                           : '—'}
                       </TableCell>
                     )}
@@ -493,7 +497,7 @@ const DanhMucList = () => {
                 {categories.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có danh mục nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noMatchingCategories}
                     </TableCell>
                   </TableRow>
                 )}

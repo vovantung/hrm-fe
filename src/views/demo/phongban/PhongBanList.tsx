@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -212,13 +213,13 @@ const PhongBanList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
 
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.data?.items ?? []) as DepartmentRecordType[]
@@ -303,8 +304,8 @@ const PhongBanList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setDepartments([])
       pagination.setTotalItems(0)
@@ -349,7 +350,7 @@ const PhongBanList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const deletedName = departmentToDelete.name ?? `#${departmentToDelete.id}`
@@ -357,7 +358,7 @@ const PhongBanList = () => {
       setDepartmentToDelete(null)
       serverPageCache.invalidate()
       await loadData(pagination.page, searchText, { forceRefresh: true })
-      setNotice(`Đã xóa (lưu trữ) phòng ban ${deletedName}.`)
+      setNotice(t.departmentDeletedMessage(deletedName))
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.deleteDepartmentFailed)
       setDepartmentToDelete(null)
@@ -388,44 +389,51 @@ const PhongBanList = () => {
         <Box>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.department}</Typography>
         </Box>
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createDepartment} slotProps={listTooltipSlotProps}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createDepartment}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createDepartment} slotProps={listTooltipSlotProps}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createDepartment}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByDepartmentPh}
-          placeholder='VD: Quản trị…'
+          placeholder={t.departmentNameExample}
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControlLabel
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' }}}
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
@@ -535,21 +543,21 @@ const PhongBanList = () => {
                       {isColumnVisible('parentDepartment') && (
                         <TableCell>
                           {department.parent_id != null
-                            ? (departmentNames[department.parent_id] ?? `Phòng ban #${department.parent_id}`)
+                            ? (departmentNames[department.parent_id] ?? t.parentDepartmentRefLabel(department.parent_id))
                             : '—'}
                         </TableCell>
                       )}
                       {isColumnVisible('manager') && (
                         <TableCell>
                           {department.manager_id != null
-                            ? (managerNames[department.manager_id] ?? `Nhân viên #${department.manager_id}`)
+                            ? (managerNames[department.manager_id] ?? t.managerEmployeeRefLabel(department.manager_id))
                             : '—'}
                         </TableCell>
                       )}
                       {isColumnVisible('company') && (
                         <TableCell>
                           {department.company_id != null
-                            ? (companyNames[department.company_id] ?? `Công ty #${department.company_id}`)
+                            ? (companyNames[department.company_id] ?? t.departmentCompanyRefLabel(department.company_id))
                             : '—'}
                         </TableCell>
                       )}
@@ -575,7 +583,7 @@ const PhongBanList = () => {
                       )}
                       {isColumnVisible('status') && (
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <ListStatusWordmark value={department.active} ariaLabelPrefix='Trạng thái phòng ban' />
+                          <ListStatusWordmark value={department.active} ariaLabelPrefix={t.departmentStatusLabel} />
                         </TableCell>
                       )}
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
@@ -584,7 +592,7 @@ const PhongBanList = () => {
                             color='error'
                             size='small'
                             sx={rowDeleteButtonSx}
-                            aria-label={`Xóa phòng ban ${department.name ?? department.id}`}
+                            aria-label={t.deleteDepartmentLabel(department.name ?? department.id)}
                             onClick={() => setDepartmentToDelete(department)}
                           >
                             <i className='tabler-trash' />
@@ -598,7 +606,7 @@ const PhongBanList = () => {
                 {departments.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có phòng ban nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noDepartmentsMatchSearch}
                     </TableCell>
                   </TableRow>
                 )}
@@ -624,18 +632,17 @@ const PhongBanList = () => {
         <DialogTitle>{t.deleteDepartmentTitle}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa phòng ban{' '}
+            {t.deleteDepartmentPrefix}{' '}
             <strong>{departmentToDelete?.name ?? (departmentToDelete ? `#${departmentToDelete.id}` : '')}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            ERP không xóa cứng phòng ban: phòng ban sẽ được lưu trữ (active = false) qua POST
-            /api/config/departments/{'{id}'}/archive và không còn xuất hiện trong danh sách mặc định.
+            {t.archiveDepartmentNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDepartmentToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteDepartmentTitle}
+            {deleting ? t.deletingLabel : t.deleteDepartmentTitle}
           </Button>
         </DialogActions>
       </Dialog>

@@ -221,8 +221,8 @@ export function optionLabel(options: { value: string; label: string }[], value?:
 
 // VI: Số thập phân hiển thị trong ô số (dấu phẩy thập phân kiểu vi-VN như các trang khác, bỏ số 0 thừa).
 // EN: Compact decimal formatting for numeric fields (vi-VN decimal comma like other pages, trailing zeros trimmed).
-export function formatCompactNumber(value: number | string | null | undefined): string {
+export function formatCompactNumber(locale: UiLocale, value: number | string | null | undefined): string {
   const num = Number(value)
 
-  return Number.isFinite(num) ? num.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '—'
+  return Number.isFinite(num) ? num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 4 }) : '—'
 }

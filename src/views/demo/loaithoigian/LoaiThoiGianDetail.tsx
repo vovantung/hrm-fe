@@ -175,7 +175,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const typeRecord = json?.data as TimeTypeRecordType
@@ -236,8 +236,8 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -252,14 +252,14 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên loại thời gian là bắt buộc.')
+      setError(t.timeTypeNameRequired)
 
       return
     }
 
     if (!code.trim()) {
       setSuccess('')
-      setError('Mã loại thời gian là bắt buộc.')
+      setError(t.timeTypeCodeRequired)
 
       return
     }
@@ -268,7 +268,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
 
     if (!Number.isFinite(ratePercent) || ratePercent < 0) {
       setSuccess('')
-      setError('Tỷ lệ trả lương phải là số không âm.')
+      setError(t.payRateMustBeNonNegative)
 
       return
     }
@@ -277,7 +277,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
 
     if (!Number.isFinite(maxNegative) || maxNegative < 0) {
       setSuccess('')
-      setError('Số ngày/giờ âm tối đa phải là số không âm.')
+      setError(t.maxNegativeDaysHoursMustBeNonNegative)
 
       return
     }
@@ -339,7 +339,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -351,7 +351,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu loại thời gian.')
+        setSuccess(t.timeTypeSaved)
         setRecord({ ...(record as TimeTypeRecordType), name: name.trim(), code: code.trim() })
       }
     } catch (exception) {
@@ -365,7 +365,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createTimeType : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createTimeType : t.saveChangesLabel
 
   // VI: Ô công tắc trong lưới form (mẫu Nhân viên/TaiKhoanDetail) — nhãn đầy đủ, ô nhập disabled khi đang lưu.
   // EN: Switch cell in the form grid (employee/account-detail pattern) — full label, disabled while saving.
@@ -375,7 +375,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     onChange: (value: boolean) => void,
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControlLabel
         control={<Switch checked={checked} onChange={event => onChange(event.target.checked)} disabled={saving || disabled} size='small' />}
         label={label}
@@ -390,7 +390,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     options: { value: string; label: string }[],
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -409,7 +409,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
     value: number[],
     onChange: (value: number[]) => void
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select
@@ -426,7 +426,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
         >
           {salaryCategories.map(category => (
             <MenuItem key={category.id} value={category.id}>
-              {category.name ?? `Nhóm #${category.id}`}
+              {category.name ?? t.timeTypeGroupIdLabel(category.id)}
               {category.code ? ` (${category.code})` : ''}
             </MenuItem>
           ))}
@@ -439,7 +439,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
 
   const generalTabContent = (
     <Grid container spacing={3}>
-      <Grid item xs={12} sm={6} md={8}>
+      <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
         <TextField
           fullWidth
           size='small'
@@ -451,7 +451,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
           required
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -463,10 +463,10 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
           required
         />
       </Grid>
-      {renderSelectField('Tính là', countAs, setCountAs, COUNT_AS_OPTIONS(locale))}
-      {renderSelectField('Đơn vị', unitOfMeasure, setUnitOfMeasure, UNIT_OF_MEASURE_OPTIONS(locale))}
-      {renderSelectField('Kiểu thời lượng', requestUnit, setRequestUnit, REQUEST_UNIT_OPTIONS(locale))}
-      <Grid item xs={12} sm={6} md={4}>
+      {renderSelectField(t.countsAs, countAs, setCountAs, COUNT_AS_OPTIONS(locale))}
+      {renderSelectField(t.unit, unitOfMeasure, setUnitOfMeasure, UNIT_OF_MEASURE_OPTIONS(locale))}
+      {renderSelectField(t.durationType, requestUnit, setRequestUnit, REQUEST_UNIT_OPTIONS(locale))}
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.country}</InputLabel>
           <Select label={t.country} value={countryId} onChange={event => setCountryId(event.target.value)} disabled={saving}>
@@ -475,25 +475,25 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
             </MenuItem>
             {countries.map(country => (
               <MenuItem key={country.id} value={String(country.id)}>
-                {country.name ?? `Quốc gia #${country.id}`}
+                {country.name ?? t.countryIdLabel(country.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
-          label='Mã hiển thị'
-          placeholder='VD: ATT, PTO, OT… (tối đa 3 ký tự)'
+          label={t.displayCodeLabel}
+          placeholder={t.timeTypeCodeExample}
           value={displayCode}
           onChange={event => setDisplayCode(event.target.value)}
           disabled={saving}
           inputProps={{ maxLength: 3 }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.displayColor}</InputLabel>
           <Select label={t.displayColor} value={color} onChange={event => setColor(event.target.value)} disabled={saving}>
@@ -505,39 +505,39 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           type='number'
-          label='Thứ tự (sequence)'
+          label={t.sequenceLabel}
           value={sequence}
           onChange={event => setSequence(event.target.value)}
           disabled={saving}
         />
       </Grid>
-      {renderSwitchField('Chọn được trong Lịch làm việc', resourceCalendarSelectable, setResourceCalendarSelectable)}
-      {renderSwitchField('Chọn được khi tạo đơn nghỉ', timeOffSelectable, setTimeOffSelectable)}
-      {renderSwitchField('Đang sử dụng', active, setActive)}
+      {renderSwitchField(t.selectableInWorkScheduleLabel, resourceCalendarSelectable, setResourceCalendarSelectable)}
+      {renderSwitchField(t.selectableWhenCreatingLeaveLabel, timeOffSelectable, setTimeOffSelectable)}
+      {renderSwitchField(t.active, active, setActive)}
       {record && (
         <>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Số phân bổ' value={formatCompactNumber(record.allocation_count)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.allocationCountLabel} value={formatCompactNumber(locale, record.allocation_count)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Ngày nghỉ của nhóm' value={formatCompactNumber(record.group_days_leave)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.groupLeaveDaysLabel} value={formatCompactNumber(locale, record.group_days_leave)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Ngày nghỉ tối đa' value={formatCompactNumber(record.max_leaves)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.maximumLeaveDaysLabel} value={formatCompactNumber(locale, record.max_leaves)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Ngày nghỉ đã nhận' value={formatCompactNumber(record.leaves_taken)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.leaveDaysTakenLabel} value={formatCompactNumber(locale, record.leaves_taken)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Ngày nghỉ còn lại' value={formatCompactNumber(record.virtual_remaining_leaves)} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.remainingLeaveDaysLabel} value={formatCompactNumber(locale, record.virtual_remaining_leaves)} disabled />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <TextField fullWidth size='small' label='Là giờ tăng ca' value={record.is_extra_hours ? t.credit : t.no} disabled />
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+            <TextField fullWidth size='small' label={t.isOvertimeHoursLabel} value={record.is_extra_hours ? t.credit : t.no} disabled />
           </Grid>
         </>
       )}
@@ -547,32 +547,32 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
   const payrollTabContent = (
     <Box>
       <Typography variant='body2' sx={{ color: 'text.secondary', fontStyle: 'italic', mb: 3 }}>
-        Định nghĩa loại thời gian này ảnh hưởng tới phiếu lương và tính lương như thế nào.
+        {t.workEntryTypePayrollImpactNote}
       </Typography>
       <Grid container spacing={3}>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
             type='number'
-            label='Tỷ lệ trả lương (%)'
-            helperText='100% = trả đủ lương, 0% = không trả lương (Odoo lưu dạng phân số)'
+            label={t.payRatePercentLabel}
+            helperText={t.payRateHint}
             value={amountRatePercent}
             onChange={event => setAmountRatePercent(event.target.value)}
             disabled={saving}
             inputProps={{ min: 0, step: 'any' }}
           />
         </Grid>
-        {renderSwitchField('Hiển thị giờ trên phiếu lương', displayHours, setDisplayHours, isHourRequest)}
-        {renderSelectField('Làm tròn ngày', roundDaysType, setRoundDaysType, ROUND_DAYS_OPTIONS(locale), isHourRequest)}
-        {renderMultiCategorySelect('Nhóm quy tắc lương', categoryIds, setCategoryIds)}
-        {renderMultiCategorySelect('Nhóm lương tuỳ chọn', optionalCategoryIds, setOptionalCategoryIds)}
-        <Grid item xs={12} sm={6} md={4}>
+        {renderSwitchField(t.showHoursOnPayslipLabel, displayHours, setDisplayHours, isHourRequest)}
+        {renderSelectField(t.roundDaysLabel, roundDaysType, setRoundDaysType, ROUND_DAYS_OPTIONS(locale), isHourRequest)}
+        {renderMultiCategorySelect(t.salaryRuleCategoryFull, categoryIds, setCategoryIds)}
+        {renderMultiCategorySelect(t.optionalSalaryGroupLabel, optionalCategoryIds, setOptionalCategoryIds)}
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
-            label='Mã xuất dữ liệu bên ngoài'
-            placeholder='Mã dùng trong xuất dữ liệu thủ công'
+            label={t.externalExportCodeLabel}
+            placeholder={t.manualExportCodeLabel}
             value={externalCode}
             onChange={event => setExternalCode(event.target.value)}
             disabled={saving}
@@ -585,7 +585,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
             multiline
             rows={4}
             label={t.description}
-            placeholder='Mô tả loại thời gian này dùng trong trường hợp nào'
+            placeholder={t.timeTypeDescriptionHint}
             value={description}
             onChange={event => setDescription(event.target.value)}
             disabled={saving}
@@ -594,7 +594,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
       </Grid>
       {!categoriesLoaded && !isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Chưa đọc được nhóm quy tắc lương hiện tại từ ERP — các ô nhóm lương đang khoá và sẽ giữ nguyên khi lưu.
+          {t.salaryRuleGroupsLoadFailedNote}
         </Typography>
       )}
     </Box>
@@ -603,47 +603,47 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
   const timeOffTabContent = (
     <Box>
       <Typography variant='body2' sx={{ color: 'text.secondary', fontStyle: 'italic', mb: 3 }}>
-        Cấu hình phê duyệt, phân bổ và quản lý đơn nghỉ cho loại thời gian này.
+        {t.workEntryTypeConfigNote}
       </Typography>
       <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.leaveRequestDoc}</Typography>
       <Grid container spacing={3} sx={{ mb: 3 }}>
-        {renderSelectField('Phê duyệt đơn nghỉ', leaveValidationType, setLeaveValidationType, VALIDATION_TYPE_OPTIONS(locale))}
+        {renderSelectField(t.leaveRequestApprovalLabel, leaveValidationType, setLeaveValidationType, VALIDATION_TYPE_OPTIONS(locale))}
       </Grid>
       <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.allocationWord}</Typography>
       <Grid container spacing={3} sx={{ mb: 3 }}>
-        {renderSwitchField('Yêu cầu phân bổ', requiresAllocation, setRequiresAllocation)}
-        {renderSwitchField('Cho phép nhân viên yêu cầu', employeeRequests, setEmployeeRequests, !requiresAllocation)}
+        {renderSwitchField(t.allocationRequestLabel, requiresAllocation, setRequiresAllocation)}
+        {renderSwitchField(t.allowEmployeeRequestLabel, employeeRequests, setEmployeeRequests, !requiresAllocation)}
         {requiresAllocation &&
           employeeRequests &&
-          renderSelectField('Phê duyệt phân bổ', allocationValidationType, setAllocationValidationType, VALIDATION_TYPE_OPTIONS(locale))}
+          renderSelectField(t.allocationApprovalLabel, allocationValidationType, setAllocationValidationType, VALIDATION_TYPE_OPTIONS(locale))}
       </Grid>
       <Typography variant='subtitle2' sx={{ fontWeight: 600, mb: 2 }}>{t.configurationHeading}</Typography>
       <Grid container spacing={3}>
-        {renderSwitchField('Cho phép âm quá số đã phân bổ', allowsNegative, setAllowsNegative, !requiresAllocation)}
-        <Grid item xs={12} sm={6} md={4}>
+        {renderSwitchField(t.allowNegativeBeyondAllocationLabel, allowsNegative, setAllowsNegative, !requiresAllocation)}
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
             type='number'
-            label={unitOfMeasure === 'hour' ? 'Âm tối đa (giờ)' : 'Âm tối đa (ngày)'}
+            label={unitOfMeasure === 'hour' ? t.maxNegativeHoursLabel : t.maxNegativeDaysLabel}
             value={maxAllowedNegative}
             onChange={event => setMaxAllowedNegative(event.target.value)}
             disabled={saving || !allowsNegative}
             inputProps={{ min: 0, step: 1 }}
           />
         </Grid>
-        {renderSelectField('Tính ngày theo', countDaysAs, setCountDaysAs, COUNT_DAYS_AS_OPTIONS(locale))}
-        {renderSwitchField('Bao gồm ngày lễ trong thời lượng', includePublicHolidays, setIncludePublicHolidays)}
-        {renderSwitchField('Ẩn trên bảng điều khiển', hideOnDashboard, setHideOnDashboard)}
-        {renderSwitchField('Yêu cầu chứng từ hỗ trợ', supportDocument, setSupportDocument)}
+        {renderSelectField(t.calculateDaysByLabel, countDaysAs, setCountDaysAs, COUNT_DAYS_AS_OPTIONS(locale))}
+        {renderSwitchField(t.includeHolidaysInDurationLabel, includePublicHolidays, setIncludePublicHolidays)}
+        {renderSwitchField(t.hideOnDashboardLabel, hideOnDashboard, setHideOnDashboard)}
+        {renderSwitchField(t.requiresSupportingDocumentLabel, supportDocument, setSupportDocument)}
         {renderSwitchField(
-          'Được tính khi cộng dồn (accrual)',
+          t.countedOnAccrualLabel,
           elligibleForAccrualRate,
           setElligibleForAccrualRate,
           countAs !== 'absence'
         )}
-        {renderSwitchField('Cho phép xin nghỉ chồng lên', allowRequestOnTop, setAllowRequestOnTop, countAs === 'absence')}
-        {renderSwitchField('Hiện đơn nghỉ trên Lịch', createCalendarMeeting, setCreateCalendarMeeting, countAs === 'absence')}
+        {renderSwitchField(t.allowOverlappingLeaveLabel, allowRequestOnTop, setAllowRequestOnTop, countAs === 'absence')}
+        {renderSwitchField(t.showLeaveOnCalendarLabel, createCalendarMeeting, setCreateCalendarMeeting, countAs === 'absence')}
       </Grid>
     </Box>
   )
@@ -713,12 +713,12 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createTimeType : `Chi tiết loại thời gian${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createTimeType : `${t.workEntryTypeDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -743,8 +743,7 @@ const LoaiThoiGianDetail = ({ timeTypeId }: { timeTypeId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Loại thời gian mới sẽ được tạo qua POST {erpUrl}/api/config/work-entry-types. Tên và mã là bắt buộc; mã
-          dùng làm tham chiếu trong quy tắc lương.
+          {t.newWorkEntryTypeNote(erpUrl)}
         </Typography>
       )}
 

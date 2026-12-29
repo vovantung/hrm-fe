@@ -31,10 +31,10 @@ import { useSelector } from 'react-redux'
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { fetchAllMasterDataRows } from '@/views/demo/nghiphep/timeOffUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Util Imports (local)
-import { PAYROLL_CLOSING_DATE_OPTIONS } from './loaiNhanVienTypes'
+import { getPayrollClosingDateOptions } from './loaiNhanVienTypes'
 import type { EmployeeCountRowType, EmployeeTypeRecordType, OptionRowType } from './loaiNhanVienTypes'
 
 // VI: Trang chi tiết loại nhân viên (`hr.employee.type`) và tạo mới — cùng một form một khối theo sườn
@@ -52,6 +52,7 @@ import type { EmployeeCountRowType, EmployeeTypeRecordType, OptionRowType } from
 //     No active switch — the table has no such column. No employeeTypeId = create; with it = edit.
 const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -109,7 +110,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const employeeType = json?.data as EmployeeTypeRecordType
@@ -125,8 +126,8 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -143,7 +144,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên loại nhân viên là bắt buộc.')
+      setError(t.employeeTypeNameRequired)
 
       return
     }
@@ -177,7 +178,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -189,11 +190,11 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu loại nhân viên.')
+        setSuccess(t.employeeTypeSaved)
         setRecord({ ...(record as EmployeeTypeRecordType), name: name.trim(), code: code.trim() || null })
       }
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Lưu loại nhân viên thất bại')
+      setError(exception instanceof Error ? exception.message : t.employeeTypeSaveFailed)
     } finally {
       setSaving(false)
     }
@@ -203,7 +204,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createEmployeeType : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createEmployeeType : t.saveChangesLabel
 
   const selectedCountryCode = countryId
     ? (countries.find(country => String(country.id) === countryId)?.code ?? record?.country_code ?? '—')
@@ -218,7 +219,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
     disabled = false,
     helperText?: string
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -226,12 +227,12 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
             <em>{emptyLabel}</em>
           </MenuItem>
           {value && !options.some(option => String(option.id) === value) && (
-            <MenuItem value={value}>{`Mục #${value}`}</MenuItem>
+            <MenuItem value={value}>{t.itemByValue(value)}</MenuItem>
           )}
           {options.map(option => (
             <MenuItem key={option.id} value={String(option.id)}>
               {option.code ? `${option.code} — ` : ''}
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -294,7 +295,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createEmployeeType : `Chi tiết loại nhân viên${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createEmployeeType : `${t.employeeTypeDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
@@ -327,7 +328,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
 
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
         <Grid container spacing={4} sx={{ mt: 2 }}>
-          <Grid item xs={12} sm={6} md={8}>
+          <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
             <TextField
               fullWidth
               size='small'
@@ -338,7 +339,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
               required
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -348,9 +349,9 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
               disabled={saving}
             />
           </Grid>
-          {renderOptionSelect('Quốc gia', countryId, setCountryId, countries, '(Tất cả quốc gia)')}
-          {renderOptionSelect('Công ty', companyId, setCompanyId, companies, '(Tất cả công ty)')}
-          <Grid item xs={12} sm={6} md={4}>
+          {renderOptionSelect(t.country, countryId, setCountryId, countries, t.allCountriesOption)}
+          {renderOptionSelect(t.company, companyId, setCompanyId, companies, t.allCompaniesLabel)}
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControl fullWidth size='small'>
               <InputLabel>{t.payrollClosingDate}</InputLabel>
               <Select
@@ -362,7 +363,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
                 <MenuItem value=''>
                   <em>{t.notSet}</em>
                 </MenuItem>
-                {PAYROLL_CLOSING_DATE_OPTIONS.map(option => (
+                {getPayrollClosingDateOptions(locale).map(option => (
                   <MenuItem key={option.value} value={option.value}>
                     {option.label}
                   </MenuItem>
@@ -370,7 +371,7 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <FormControlLabel
               control={
                 <Switch
@@ -380,10 +381,10 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
                   size='small'
                 />
               }
-              label='Auto Post (tự động tạo & xác thực phiếu lương khi chốt)'
+              label={t.autoPostLabel}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
             <TextField
               fullWidth
               size='small'
@@ -398,21 +399,21 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
 
           {!isCreate && (
             <>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Số nhân viên thuộc loại'
+                  label={t.employeesOfTypeCountLabel}
                   value={typeEmployees === null ? '—' : typeEmployees.length}
-                  helperText='Đếm từ nhân viên hiện tại (nút View Employees trên list Odoo) — chỉ đọc'
+                  helperText={t.employeeTypeCountHint}
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={8}>
+              <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
                 <TextField
                   fullWidth
                   size='small'
-                  label='Nhân viên thuộc loại'
+                  label={t.employeesOfTypeLabel}
                   value={
                     typeEmployees === null
                       ? '—'
@@ -421,8 +422,8 @@ const LoaiNhanVienDetail = ({ employeeTypeId }: { employeeTypeId?: string }) => 
                   disabled
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <TextField fullWidth size='small' label='Mã quốc gia' value={selectedCountryCode} disabled />
+              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+                <TextField fullWidth size='small' label={t.countryCodeLabel} value={selectedCountryCode} disabled />
               </Grid>
             </>
           )}

@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -40,7 +41,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -50,7 +51,7 @@ import { useServerPageCache } from '@/hooks/useServerPageCache'
 import ServerPagination from '@/components/erp/ServerPagination'
 import ListStatusWordmark from '@/components/erp/ListStatusWordmark'
 import { ColumnVisibilityPickerCell, useColumnVisibility } from '@/components/erp/ColumnVisibilityPicker'
-import { formatDate, pickingKindConfig } from '@/views/demo/phieukho/pickingTypes'
+import { formatDate, getPickingKindConfig } from '@/views/demo/phieukho/pickingTypes'
 import type { PickingDetailType, PickingKind } from '@/views/demo/phieukho/pickingTypes'
 
 // VI: Số phiếu trên mỗi trang (20/trang như các trang hệ thống); đồng thời là limit gửi BE cho mỗi lần gọi
@@ -102,7 +103,8 @@ const createOptionLabel = (option: CreateOptionType) => option.name ?? option.di
 //     validate/cancel/return.
 const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
   const t = useUiText()
-  const config = pickingKindConfig[kind]
+  const locale = useUiLocale()
+  const config = getPickingKindConfig(locale)[kind]
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -193,7 +195,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -201,7 +203,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: PageResponse{items,totalCount,...} }
     // EN: ERP wraps responses in ApiResponse { success, message, data: PageResponse{items,totalCount,...} }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const page = json?.data && !json?.items ? json.data : json
@@ -300,8 +302,8 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setPickings([])
       pagination.setTotalItems(0)
@@ -332,22 +334,22 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const count = Number(json?.data)
 
       setReserveMessage(
         Number.isFinite(count) && count > 0
-          ? `Đã kiểm tra giữ chỗ cho ${count} phiếu mở.`
-          : 'Đã kiểm tra giữ chỗ cho các phiếu mở.'
+          ? t.reservationCheckedOpenPickingsCountMessage(count)
+          : t.reservationCheckedOpenPickingsMessage
       )
       void loadData(pagination.page, searchText, { forceRefresh: true })
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setReservingAll(false)
@@ -413,7 +415,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
       const quantity = Number(line.quantity)
 
       if (!line.productId || !Number.isFinite(quantity) || quantity <= 0) {
-        setCreateError('Mỗi dòng phiếu cần chọn sản phẩm và số lượng lớn hơn 0.')
+        setCreateError(t.pickingLineProductQuantityMessage)
 
         return
       }
@@ -427,13 +429,13 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
 
     if (kind === 'internal') {
       if (!createSourceLocationId || !createDestinationLocationId) {
-        setCreateError('Chọn kho nguồn và kho đích cho phiếu chuyển nội bộ.')
+        setCreateError(t.selectSourceDestinationWarehousesMessage)
 
         return
       }
 
       if (createSourceLocationId === createDestinationLocationId) {
-        setCreateError('Kho nguồn và kho đích phải khác nhau.')
+        setCreateError(t.sourceDestinationWarehousesDifferentMessage)
 
         return
       }
@@ -469,7 +471,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const newId = json?.data?.id as number | undefined
@@ -564,93 +566,97 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
-      </Box>
-
-      <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Nút Tải lại đặt đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (như các trang danh sách hệ thống):
-            IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label;
-            hiện spinner 20px lúc đang tải. Nút dấu cộng ngay sau là nút tạo phiếu thủ công (hàng đi ngoài đơn / chuyển nội bộ).
-            EN: The Reload button sits at the start of the toolbar, right BEFORE the search box (like the system list pages):
-            a bordered divider IconButton, 32x32 box (size small, 20px icon) — full label in tooltip + aria-label; shows a 20px
-            spinner while loading. The plus button right after it creates a picking by hand (orderless goods / internal transfers). */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          {/* VI: Nút giữ chỗ tất cả (chỉ Phiếu giao): gọi reserve-open cho mọi phiếu mở rồi tải lại trang hiện tại. */}
-          {/* EN: Reserve-for-all button (deliveries only): calls reserve-open for every open picking, then reloads. */}
-          {(kind === 'outgoing' || kind === 'internal') && (
-            <Tooltip title={t.checkReservedAllOpen}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Nút Tải lại đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc) (như các trang danh sách hệ thống):
+              IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label;
+              hiện spinner 20px lúc đang tải. Nút dấu cộng ngay sau là nút tạo phiếu thủ công (hàng đi ngoài đơn / chuyển nội bộ).
+              EN: The Reload button sits on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider) (like the system list pages):
+              a bordered divider IconButton, 32x32 box (size small, 20px icon) — full label in tooltip + aria-label; shows a 20px
+              spinner while loading. The plus button right after it creates a picking by hand (orderless goods / internal transfers). */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload}>
               <span>
                 <IconButton
                   size='small'
-                  onClick={() => void handleReserveAll()}
-                  disabled={reservingAll || loading}
-                  aria-label={t.checkReservedAllDeliveryOpen}
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
                   sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                 >
-                  {reservingAll ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-package' />}
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
                 </IconButton>
               </span>
             </Tooltip>
-          )}
-          {/* VI: Nút tạo phiếu THỦ CÔNG (cả ba trang): hàng đi ngoài đơn nhập/giao qua POST
-              /acc/stock-pickings/manual, chuyển nội bộ qua internal-transfers; mở hộp chọn
-              đối tác (tuỳ chọn với nhập/giao), kho nguồn/đích (chuyển nội bộ) và các dòng hàng.
-              EN: Manual-create button (all three pages): orderless receipts/deliveries via POST
-              /acc/stock-pickings/manual, internal transfers via internal-transfers; opens a dialog
-              picking the partner (optional for receipts/deliveries), source/destination (internal)
-              and the product lines. */}
-          <Tooltip
-            title={
-              kind === 'internal'
-                ? 'Tạo phiếu chuyển kho nội bộ'
-                : `Tạo ${config.pickingLabel} thủ công (không qua đơn)`
-            }
-          >
-            <span>
-              <IconButton
-                size='small'
-                onClick={openCreateDialog}
-                disabled={loading}
-                aria-label={kind === 'internal' ? 'Tạo phiếu chuyển kho nội bộ' : 'Tạo phiếu thủ công'}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                <i className='tabler-plus' />
-              </IconButton>
-            </span>
-          </Tooltip>
+            {/* VI: Nút giữ chỗ tất cả (chỉ Phiếu giao): gọi reserve-open cho mọi phiếu mở rồi tải lại trang hiện tại. */}
+            {/* EN: Reserve-for-all button (deliveries only): calls reserve-open for every open picking, then reloads. */}
+            {(kind === 'outgoing' || kind === 'internal') && (
+              <Tooltip title={t.checkReservedAllOpen}>
+                <span>
+                  <IconButton
+                    size='small'
+                    onClick={() => void handleReserveAll()}
+                    disabled={reservingAll || loading}
+                    aria-label={t.checkReservedAllDeliveryOpen}
+                    sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                  >
+                    {reservingAll ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-package' />}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            )}
+            {/* VI: Nút tạo phiếu THỦ CÔNG (cả ba trang): hàng đi ngoài đơn nhập/giao qua POST
+                /acc/stock-pickings/manual, chuyển nội bộ qua internal-transfers; mở hộp chọn
+                đối tác (tuỳ chọn với nhập/giao), kho nguồn/đích (chuyển nội bộ) và các dòng hàng.
+                EN: Manual-create button (all three pages): orderless receipts/deliveries via POST
+                /acc/stock-pickings/manual, internal transfers via internal-transfers; opens a dialog
+                picking the partner (optional for receipts/deliveries), source/destination (internal)
+                and the product lines. */}
+            <Tooltip
+              title={
+                kind === 'internal'
+                  ? t.createInternalTransferPickingLabel
+                  : t.createManualPickingNotViaOrderMessage(config.pickingLabel)
+              }
+            >
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={openCreateDialog}
+                  disabled={loading}
+                  aria-label={kind === 'internal' ? t.createInternalTransferPickingLabel : t.createManualPickingLabel}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  <i className='tabler-plus' />
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
         </Box>
-        {/* VI: Ô tìm kiếm đặt SAU nút Tải lại như các trang danh sách hệ thống — vẫn flexGrow chiếm phần giãn còn lại
-            của thanh (tới maxWidth 480) trước các bộ lọc trạng thái/ngày. BE khớp q trên số phiếu hoặc tên đối tác.
-            EN: The search box sits AFTER the Reload button as on the system list pages — it still flex-grows through the
-            row's remaining space (up to maxWidth 480) ahead of the state/date filters. The BE matches q against the picking number or partner name. */}
+      </Box>
+
+      <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước các bộ lọc trạng thái/ngày. BE khớp q trên số phiếu hoặc tên đối tác.
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the state/date filters. The BE matches q against the picking number or partner name. */}
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
-          label={`Tìm theo số phiếu hoặc ${config.partnerLabel.toLowerCase()}`}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
+          label={t.searchByPickingOrPartnerPlaceholder(config.partnerLabel.toLowerCase())}
           placeholder={
             kind === 'incoming'
-              ? 'VD: WH/IN/00001…, công ty ABC…'
+              ? t.warehouseInExamplePlaceholder
               : kind === 'outgoing'
-                ? 'VD: WH/OUT/00001…, khách hàng XYZ…'
+                ? t.warehouseOutExamplePlaceholder
                 : 'VD: WH/INT/00001…'
           }
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <FormControl size='small' sx={{ minWidth: 180 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.status}</InputLabel>
           <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
             <MenuItem value=''>{t.all}</MenuItem>
@@ -665,8 +671,8 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
         <TextField
           size='small'
           type='date'
-          label='Từ ngày dự kiến'
-          sx={{ minWidth: 170 }}
+          label={t.expectedDateFromLabel}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateFrom(event.target.value)}
@@ -674,8 +680,8 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
         <TextField
           size='small'
           type='date'
-          label='Đến ngày dự kiến'
-          sx={{ minWidth: 170 }}
+          label={t.expectedDateToLabel}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateTo(event.target.value)}
@@ -806,10 +812,10 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                         </TableCell>
                       )}
                       {isColumnVisible('scheduledDate') && (
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.scheduledDate)}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(locale, picking.scheduledDate)}</TableCell>
                       )}
                       {isColumnVisible('doneDate') && (
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(picking.doneDate)}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(locale, picking.doneDate)}</TableCell>
                       )}
                       {isColumnVisible('origin') && (
                         <TableCell>
@@ -818,7 +824,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                               <Typography
                                 component='span'
                                 variant='body2'
-                                title={`Mở chi tiết ${config.originLabel.toLowerCase()}`}
+                                title={t.openOriginDetailsLabel(config.originLabel.toLowerCase())}
                                 onClick={(event: React.MouseEvent) => openOriginOrder(event, picking)}
                                 sx={{
                                   color: 'primary.main',
@@ -843,7 +849,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <ListStatusWordmark
                             value={picking.state}
-                            ariaLabelPrefix={`Trạng thái ${config.pickingLabel}`}
+                            ariaLabelPrefix={t.pickingStatusLabel(config.pickingLabel)}
                           />
                         </TableCell>
                       )}
@@ -854,7 +860,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                 {pickings.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : `Không có ${config.pickingLabel} nào khớp điều kiện lọc.`}
+                      {error ? t.erpDataLoadFailed : t.noPickingMatchesFilterMessage(config.pickingLabel)}
                     </TableCell>
                   </TableRow>
                 )}
@@ -883,7 +889,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
           detail page. */}
       <Dialog open={createOpen} onClose={() => !creating && setCreateOpen(false)} fullWidth maxWidth='sm'>
         <DialogTitle>
-          {kind === 'internal' ? 'Tạo phiếu chuyển kho nội bộ' : `Tạo ${config.pickingLabel} thủ công`}
+          {kind === 'internal' ? t.createInternalTransferPickingLabel : t.createManualPickingWithLabelMessage(config.pickingLabel)}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
@@ -918,17 +924,14 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                   </Select>
                 </FormControl>
                 {createCatalogsLoaded && locationOptions.length < 2 && (
-                  <Alert severity='warning'>
-                    Hệ thống hiện chỉ có {locationOptions.length} kho nội bộ — chuyển nội bộ cần ít nhất hai kho nội bộ
-                    khác nhau (tạo thêm kho ở mục cấu hình trước).
-                  </Alert>
+                  <Alert severity='warning'>{t.internalTransferNeedsTwoWarehousesNote(locationOptions.length)}</Alert>
                 )}
               </>
             ) : (
               <FormControl size='small' fullWidth>
-                <InputLabel>{config.partnerLabel} (tuỳ chọn)</InputLabel>
+                <InputLabel>{t.partnerOptionalLabel(config.partnerLabel)}</InputLabel>
                 <Select
-                  label={`${config.partnerLabel} (tuỳ chọn)`}
+                  label={t.partnerOptionalLabel(config.partnerLabel)}
                   value={createPartnerId}
                   onChange={event => setCreatePartnerId(event.target.value)}
                 >
@@ -952,8 +955,8 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
               InputLabelProps={{ shrink: true }}
             />
             {createLines.map((line, lineIndex) => (
-              <Box key={lineIndex} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                <FormControl size='small' sx={{ flexGrow: 1, minWidth: 180 }}>
+              <Box key={lineIndex} sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: 'stretch' }}>
+                <FormControl size='small' sx={{ width: { xs: '100%' }, minWidth: { xs: 0, sm: 180 }, flexGrow: 1 }}>
                   <InputLabel>{t.product}</InputLabel>
                   <Select
                     label={t.product}
@@ -980,7 +983,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                       prev.map((item, index) => (index === lineIndex ? { ...item, quantity: event.target.value } : item))
                     )
                   }
-                  sx={{ width: 110 }}
+                  sx={{ width: { xs: '100%', sm: 110 } }}
                 />
                 <TextField
                   size='small'
@@ -993,7 +996,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                       )
                     )
                   }
-                  sx={{ flexGrow: 1, minWidth: 120 }}
+                  sx={{ width: { xs: '100%' }, minWidth: { xs: 0, sm: 120 }, flexGrow: 1 }}
                 />
                 <Tooltip title={t.deleteLine}>
                   <span>
@@ -1025,7 +1028,7 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
         <DialogActions>
           <Button onClick={() => setCreateOpen(false)} disabled={creating}>{t.cancel}</Button>
           <Button onClick={() => void handleCreatePicking()} disabled={creating} variant='contained'>
-            {creating ? 'Đang tạo…' : 'Tạo phiếu'}
+            {creating ? t.creatingLabel : t.createPickingLabel}
           </Button>
         </DialogActions>
       </Dialog>

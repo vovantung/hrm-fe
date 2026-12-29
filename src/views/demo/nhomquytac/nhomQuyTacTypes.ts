@@ -5,6 +5,8 @@
 //     measured live via RPC: fields_get + list/premium list/form/premium form/search arch + sample data;
 //     txu3 schema cross-checked via information_schema) and shared helpers.
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type SalaryRuleCategoryRecordType = {
   id: number
   name?: string | null
@@ -31,8 +33,8 @@ export type OptionRowType = {
 
 // VI: Định dạng số gọn cho các ô số tiền/phần trăm premium (dấu phẩy thập phân vi-VN, bỏ số 0 thừa).
 // EN: Compact number formatting for premium amount/percentage fields (vi-VN decimal comma, trailing zeros trimmed).
-export function formatCompactNumber(value: number | string | null | undefined): string {
+export function formatCompactNumber(locale: UiLocale, value: number | string | null | undefined): string {
   const num = Number(value)
 
-  return Number.isFinite(num) ? num.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '—'
+  return Number.isFinite(num) ? num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 4 }) : '—'
 }

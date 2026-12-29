@@ -3,6 +3,8 @@
 // EN: Types for the Salary Structures page (`hr.payroll.structure` — Odoo txu1 action 939 measured live
 //     via RPC: fields_get + list/form arch + sample records 2/3) and shared option labels.
 
+import type { UiLocale } from '@/utils/uiText'
+
 export type PayrollStructureRecordType = {
   id: number
   name?: string | null
@@ -40,8 +42,8 @@ export type StructureRelationsType = {
 
 // VI: Số thập phân hiển thị trong ô số (dấu phẩy thập phân kiểu vi-VN như các trang khác, bỏ số 0 thừa).
 // EN: Compact decimal formatting for numeric fields (vi-VN decimal comma like other pages, trailing zeros trimmed).
-export function formatCompactNumber(value: number | string | null | undefined): string {
+export function formatCompactNumber(locale: UiLocale, value: number | string | null | undefined): string {
   const num = Number(value)
 
-  return Number.isFinite(num) ? num.toLocaleString('vi-VN', { maximumFractionDigits: 4 }) : '—'
+  return Number.isFinite(num) ? num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 4 }) : '—'
 }

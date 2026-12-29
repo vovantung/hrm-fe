@@ -11,6 +11,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Table from '@mui/material/Table'
@@ -45,7 +46,8 @@ import {
   recordOvertimeHours,
   type AttendanceRecordType
 } from './attendanceUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
+import type { UiLocale } from '@/utils/uiText'
 
 // VI: Nhân viên từ GET /api/config/employees (bản ghi master-data theo cột snake_case, chỉ đọc các cột lưới tháng cần).
 // EN: Employee from GET /api/config/employees (master-data record in snake_case; only the monthly-grid columns).
@@ -113,13 +115,18 @@ type MonthDayType = {
 const ODOO_FONT_FAMILY =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", Arial, "Odoo Unicode Support Noto", sans-serif'
 
-const WEEKDAY_LABELS_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+const WEEKDAY_LABELS_BY_LOCALE: Record<UiLocale, string[]> = {
+  vi: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
+  ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
+}
 
 // VI: Các ngày trong tháng được chọn: mỗi ngày gồm chuỗi ngày yyyy-mm-dd, số ngày, nhãn thứ tiếng Việt,
 //     thứ theo quy ước Odoo và cờ hôm nay. Ngày tháng tính theo UTC để không lệch theo múi giờ trình duyệt.
 // EN: Days of the selected month: each with its yyyy-mm-dd string, day number, Vietnamese weekday label,
 //     Odoo-convention weekday and today flag. Month math uses UTC so browser timezones cannot shift it.
-function getMonthDays(monthValue: string): MonthDayType[] {
+function getMonthDays(locale: UiLocale, monthValue: string): MonthDayType[] {
   const [year, monthIdx] = monthValue.split('-').map(Number)
 
   if (!year || !monthIdx) return []
@@ -136,7 +143,7 @@ function getMonthDays(monthValue: string): MonthDayType[] {
     days.push({
       dateStr,
       day,
-      weekdayLabel: WEEKDAY_LABELS_VI[utcDay],
+      weekdayLabel: WEEKDAY_LABELS_BY_LOCALE[locale][utcDay],
       odooDayOfWeek: (utcDay + 6) % 7,
       isToday: dateStr === todayStr
     })
@@ -223,6 +230,7 @@ function getAdjustedStandardHours(
 //     active employees + schedule lines + calendar leaves via the common catalog endpoint (500-per-call loop).
 const BangChamCong = () => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -277,7 +285,7 @@ const BangChamCong = () => {
   // EN: Fetch sequence counter so late stale loads cannot overwrite a newer month (fast month switching).
   const requestSeqRef = useRef(0)
 
-  const days = getMonthDays(month)
+  const days = getMonthDays(locale, month)
 
   // VI: Khoảng ngày của tháng được chọn: từ ngày 01 tới ngày cuối tháng.
   // EN: Date range of the selected month: the 1st through the last day of the month.
@@ -302,13 +310,13 @@ const BangChamCong = () => {
       const res = await fetch(`${erpUrl}/api/config/${model}?${query.toString()}`, { method: 'GET' })
 
       if (!res.ok) {
-        throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}/api/config/${model}`)
+        throw new Error(t.erpApiHttpErrorConfig(res.status, erpUrl, model))
       }
 
       const json = await res.json().catch(() => null)
 
       if (json?.success === false) {
-        throw new Error(json?.message || `ERP API báo lỗi tại /api/config/${model}`)
+        throw new Error(json?.message || t.erpApiErrorConfig(model))
       }
 
       const items = (json?.data?.items ?? []) as T[]
@@ -350,7 +358,7 @@ const BangChamCong = () => {
       const res = await fetch(`${erpUrl}/hrm/hr/attendances/search?${query.toString()}`, { method: 'GET' })
 
       if (!res.ok) {
-        throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}/hrm/hr/attendances/search`)
+        throw new Error(t.erpApiHttpErrorAttendancesSearch(res.status, erpUrl))
       }
 
       const json = await res.json().catch(() => null)
@@ -405,7 +413,7 @@ const BangChamCong = () => {
         if (record.employeeId != null && !employeeById.has(record.employeeId)) {
           employeeById.set(record.employeeId, {
             id: record.employeeId,
-            name: record.employeeName ?? `Nhân viên #${record.employeeId}`,
+            name: record.employeeName ?? t.employeeByRecordId(record.employeeId),
             resource_calendar_id: record.resourceCalendarId ?? null
           })
         }
@@ -514,8 +522,8 @@ const BangChamCong = () => {
             bucket.push({
               key: segmentKey,
               label: isWindowSegment
-                ? segment.ruleName || segment.workEntryTypeName || segment.workEntryTypeCode || 'Cửa sổ giờ'
-                : segment.workEntryTypeName || segment.workEntryTypeCode || 'Tăng ca',
+                ? segment.ruleName || segment.workEntryTypeName || segment.workEntryTypeCode || t.timeWindow
+                : segment.workEntryTypeName || segment.workEntryTypeCode || t.overtime,
               hours: segmentHours
             })
           }
@@ -534,8 +542,8 @@ const BangChamCong = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       if (requestSeq === requestSeqRef.current) {
@@ -615,10 +623,10 @@ const BangChamCong = () => {
   const renderDayTooltip = (employee: EmployeeRowType, day: MonthDayType, aggregate: DayAggregateType, isNonWorking: boolean) => (
     <Box sx={{ color: '#ffffff' }}>
       <Typography variant='body2' sx={{ fontWeight: 700, color: '#ffffff' }}>
-        {employee.name ?? `Nhân viên #${employee.id}`} — {formatDateDmY(day.dateStr)}
+        {employee.name ?? t.employeeById(employee.id)} — {formatDateDmY(locale, day.dateStr)}
       </Typography>
       <Typography variant='body2' sx={{ color: '#ffffff' }}>
-        Ngày công thường: {formatDurationHours(aggregate.normalHours)}
+        {t.normalWorkHoursValue(formatDurationHours(locale, aggregate.normalHours))}
       </Typography>
       {aggregate.overtimeByType.length > 0 ? (
 
@@ -626,13 +634,13 @@ const BangChamCong = () => {
         // EN: Overtime per BE-classified work type (matched rule / typed shift) — e.g. "Làm thêm giờ: 1 giờ".
         aggregate.overtimeByType.map(entry => (
           <Typography key={entry.key} variant='body2' sx={{ color: '#ffab91', fontWeight: 600 }}>
-            {entry.label}: {formatDurationHours(entry.hours)}
+            {entry.label}: {formatDurationHours(locale, entry.hours)}
           </Typography>
         ))
       ) : (
         aggregate.overtimeHours > 0 && (
           <Typography variant='body2' sx={{ color: '#ffab91', fontWeight: 600 }}>
-            Tăng ca: {formatDurationHours(aggregate.overtimeHours)}
+            {t.overtimeHoursValue(formatDurationHours(locale, aggregate.overtimeHours))}
           </Typography>
         )
       )}
@@ -642,12 +650,12 @@ const BangChamCong = () => {
           never added into the overtime line above. */}
       {aggregate.windowByType.map(entry => (
         <Typography key={entry.key} variant='body2' sx={{ color: '#ffd54f', fontWeight: 600 }}>
-          {entry.label}: {formatDurationHours(entry.hours)}
+          {entry.label}: {formatDurationHours(locale, entry.hours)}
         </Typography>
       ))}
       {aggregate.blockedLeaveHours > 0 && (
         <Typography variant='body2' sx={{ color: 'rgba(255,255,255,0.75)' }}>
-          Nghỉ theo lịch: {formatDurationHours(aggregate.blockedLeaveHours)}
+          {t.scheduledLeaveHoursValue(formatDurationHours(locale, aggregate.blockedLeaveHours))}
         </Typography>
       )}
       {isNonWorking && (
@@ -691,7 +699,7 @@ const BangChamCong = () => {
     Math.max(
       240,
       employees.reduce(
-        (max, employee) => Math.max(max, (employee.name ?? `Nhân viên #${employee.id}`).length),
+        (max, employee) => Math.max(max, (employee.name ?? t.employeeById(employee.id)).length),
         0
       ) *
         7.5 +
@@ -740,9 +748,9 @@ const BangChamCong = () => {
   //     BE hr.time.rule dry-run) are not displayed on the attendance grid per user request.
   const renderHoursCell = (normal: number, overtime: number, strong: boolean) => (
     <Box>
-      <Box sx={{ fontWeight: strong ? 700 : 600, lineHeight: 1.25 }}>{formatHours(normal)}</Box>
+      <Box sx={{ fontWeight: strong ? 700 : 600, lineHeight: 1.25 }}>{formatHours(locale, normal)}</Box>
       {overtime > 0 && (
-        <Box sx={{ color: 'error.main', fontWeight: 600, lineHeight: 1.25 }}>+{formatHours(overtime)}</Box>
+        <Box sx={{ color: 'error.main', fontWeight: 600, lineHeight: 1.25 }}>+{formatHours(locale, overtime)}</Box>
       )}
     </Box>
   )
@@ -789,16 +797,20 @@ const BangChamCong = () => {
           >
             <i className='tabler-chevron-left' />
           </IconButton>
-          <TextField
-            size='small'
-            type='month'
-            label='Tháng chấm công'
-            value={month}
-            disabled={lockedEmployeeId != null}
-            InputLabelProps={{ shrink: true }}
-            onChange={event => setMonth(event.target.value)}
-            sx={{ minWidth: 170 }}
-          />
+          {/* VI: Ô tháng rộng 100% trong wrapper flex tự co của cụm nút chuyển tháng (không min/max) — đặt width trực tiếp trên cụm sẽ đẩy các nút sang hàng dưới.
+              EN: The month field is 100% wide inside its own auto flex wrapper in the month-stepper cluster (no min/max) — width directly on the cluster would push the buttons onto lower rows. */}
+          <Box sx={{ flex: '1 1 auto' }}>
+            <TextField
+              size='small'
+              type='month'
+              label={t.attendanceMonth}
+              value={month}
+              disabled={lockedEmployeeId != null}
+              InputLabelProps={{ shrink: true }}
+              onChange={event => setMonth(event.target.value)}
+              sx={{ width: '100%' }}
+            />
+          </Box>
           <IconButton
             size='small'
             onClick={() => setMonth(shiftMonth(month, 1))}
@@ -818,12 +830,15 @@ const BangChamCong = () => {
             disabled={loading}
             aria-label={t.reload}
             title={t.reload}
-            sx={{ border: 1, borderColor: 'divider', ml: 2 }}
+            sx={{ border: 1, borderColor: 'divider' }}
           >
             <i className='tabler-refresh' />
           </IconButton>
           {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt cuối cụm điều khiển tháng như trang Sản phẩm. */}
           {/* EN: Toggle for this page's own right history panel at the end of the month controls, like the Product page. */}
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
           <UserHistoryToggleButton />
         </Box>
       </Box>
@@ -856,24 +871,22 @@ const BangChamCong = () => {
           }}
         >
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            Đang hiển thị chấm công của{' '}
+            {t.showingAttendanceOfPrefix}{' '}
             <strong>
               {payslipContext?.employeeName ??
                 employees.find(employee => employee.id === lockedEmployeeId)?.name ??
-                'nhân viên trên phiếu'}
+                t.employeesOnSheet}
             </strong>
             {lockedPayslipId != null && (
               <>
                 {' '}
-                cho phiếu lương <strong>{payslipContext?.name ?? `#${lockedPayslipId}`}</strong>
+                {t.forPayslipFragment}{' '}<strong>{payslipContext?.name ?? `#${lockedPayslipId}`}</strong>
                 {payslipContext?.dateFrom && payslipContext?.dateTo
-                  ? ` · Kỳ ${formatDateDmY(payslipContext.dateFrom.slice(0, 10))} → ${formatDateDmY(
-                      payslipContext.dateTo.slice(0, 10)
-                    )}`
+                  ? t.payslipPeriodRangeLabel(formatDateDmY(locale, payslipContext.dateFrom.slice(0, 10)), formatDateDmY(locale, payslipContext.dateTo.slice(0, 10)))
                   : ''}
               </>
             )}{' '}
-            — chỉ phần chấm công đã sinh phiếu này, tháng và nhân viên đã khóa theo phiếu.
+            {t.lockedPayslipAttendanceNote}
           </Typography>
           {lockedPayslipId != null && (
             <Button
@@ -1082,7 +1095,7 @@ const BangChamCong = () => {
                           bgcolor: theme.palette.mode === 'light' ? '#ffffff' : '#191919'
                         })}
                       >
-                        {employee.name ?? `Nhân viên #${employee.id}`}
+                        {employee.name ?? t.employeeById(employee.id)}
                       </TableCell>
                       {days.map(day => {
                         const aggregate = byEmployee.get(employee.id)?.get(day.dateStr)
@@ -1186,7 +1199,7 @@ const BangChamCong = () => {
                 {employees.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={days.length + 2} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có nhân viên nào đang hoạt động.'}
+                      {error ? t.erpDataLoadFailed : t.noActiveEmployees}
                     </TableCell>
                   </TableRow>
                 )}
@@ -1203,7 +1216,7 @@ const BangChamCong = () => {
                         bgcolor: theme.palette.mode === 'light' ? '#ffffff' : '#191919'
                       })}
                     >
-                      Tổng tháng {month}
+                      {t.monthlyTotalLabel(month)}
                     </TableCell>
                     {dayTotals.map((total, index) => (
                       <TableCell key={days[index].dateStr} align='center'>

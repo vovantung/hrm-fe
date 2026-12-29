@@ -17,6 +17,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -126,7 +127,7 @@ const PhieuLuongList = () => {
       if (!res.ok || json?.success === false) {
         throw new Error(
           json?.message ||
-            `ERP API trả về HTTP ${res.status} tại ${erpUrl}/hrm/hr/payslips/search (đã khởi động lại backend sau khi thêm API đọc phiếu lương chưa?)`
+            t.erpApiPayslipsSearchRestartMessage(res.status, erpUrl)
         )
       }
 
@@ -140,8 +141,8 @@ const PhieuLuongList = () => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setPayslips([])
       setPayslipsOfPage([])
@@ -241,14 +242,14 @@ const PhieuLuongList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const paidCount = selectedIds.size
 
       setPayDialogOpen(false)
       await loadData(searchText, stateFilter)
-      setNotice(`Đã trả lương cho ${paidCount} phiếu lương.`)
+      setNotice(t.paidSalaryForPayslipsMessage(paidCount))
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.payPayslipFailed)
     } finally {
@@ -300,56 +301,59 @@ const PhieuLuongList = () => {
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Cụm nút Tải lại + Tạo phiếu lương đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc; thay
+              vì Tạo phiếu lương ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm/
+              nhân viên: IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip +
+              aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
+              EN: Reload + Create-payslip buttons grouped side by side on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider; instead of Create alone in the header above), in the same arrangement as the product/
+              employee list pages: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in
+              tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData()}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createPayslip}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createPayslip}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Cụm nút Tải lại + Tạo phiếu lương đặt cạnh nhau ở đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (thay
-            vì Tạo phiếu lương ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm/
-            nhân viên: IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip +
-            aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
-            EN: Reload + Create-payslip buttons grouped side by side at the start of the toolbar, right BEFORE
-            the search box (instead of Create alone in the header above), in the same arrangement as the product/
-            employee list pages: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in
-            tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData()}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createPayslip}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createPayslip}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
-        {/* VI: Ô tìm kiếm đặt SAU cụm nút Tải lại/Tạo phiếu lương như trang danh sách sản phẩm/nhân viên — vẫn
-            flexGrow chiếm phần giãn còn lại của thanh (tới maxWidth 440) trước bộ lọc Trạng thái.
-            EN: The search box sits AFTER the Reload/Create button group as on the product/employee list pages —
-            it still flex-grows through the row's remaining space (up to maxWidth 440) ahead of the status filter. */}
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước bộ lọc Trạng thái.
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the status filter. */}
         <TextField
           size='small'
-          sx={{ minWidth: 300, flexGrow: 1, maxWidth: 440 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByPayslipNamePh}
           placeholder='VD: Simon, Payslip…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <FormControl size='small' sx={{ minWidth: 200 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.status}</InputLabel>
           <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
             <MenuItem value=''>{t.all}</MenuItem>
@@ -371,7 +375,7 @@ const PhieuLuongList = () => {
           disabled={selectedIds.size === 0}
           onClick={() => setPayDialogOpen(true)}
         >
-          Trả lương ({selectedIds.size})
+          {t.paySelectedPayslipsLabel(selectedIds.size)}
         </Button>
       </Box>
 
@@ -459,7 +463,7 @@ const PhieuLuongList = () => {
                       yet) render "—". */}
                   {isColumnVisible('paymentStatus') && <TableCell align='center'>{t.payment}</TableCell>}
                   <ColumnVisibilityPickerCell
-                    lockedOptions={[{ key: 'select', label: 'Chọn phiếu' }]}
+                    lockedOptions={[{ key: 'select', label: t.selectPayslipLabel }]}
                     options={[
                       { key: 'employee', label: t.employee },
                       { key: 'period', label: t.payrollPeriod },
@@ -511,7 +515,7 @@ const PhieuLuongList = () => {
                             {payslip.employeeName ?? '—'}
                           </Typography>
                           <Typography variant='caption' sx={theme => ({ fontSize: '0.85rem', color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' })}>
-                            {payslip.name ?? `Phiếu #${payslip.id}`}
+                            {payslip.name ?? t.payslipRefLabel(payslip.id)}
                           </Typography>
                         </TableCell>
                       )}
@@ -546,7 +550,7 @@ const PhieuLuongList = () => {
                         <TableCell>
                           {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN giá trị state API trả, không map nhãn qua payslipStateMeta.
                               EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW state value from the API with no label mapping via payslipStateMeta. */}
-                          <ListStatusWordmark value={payslip.state} ariaLabelPrefix='Trạng thái phiếu lương' />
+                          <ListStatusWordmark value={payslip.state} ariaLabelPrefix={t.payslipStatusAria} />
                         </TableCell>
                       )}
                       {isColumnVisible('paymentStatus') && (
@@ -561,7 +565,7 @@ const PhieuLuongList = () => {
                 {payslipsOfPage.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={10} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có phiếu lương nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noPayslipsMatchSearch}
                     </TableCell>
                   </TableRow>
                 )}
@@ -579,7 +583,7 @@ const PhieuLuongList = () => {
                       }
                       sx={{ fontWeight: 600 }}
                     >
-                      Tổng cộng ({payslips.length} phiếu đã tải)
+                      {t.loadedPayslipsTotalLabel(payslips.length)}
                     </TableCell>
                     {isColumnVisible('basicWage') && (
                       <TableCell align='right' sx={{ fontWeight: 700 }}>
@@ -613,7 +617,7 @@ const PhieuLuongList = () => {
       )}
 
       <Dialog open={payDialogOpen} onClose={() => !paying && setPayDialogOpen(false)} fullWidth maxWidth='sm'>
-        <DialogTitle>Trả lương cho {selectedIds.size} phiếu lương</DialogTitle>
+        <DialogTitle>{t.payForPayslipsTitle(selectedIds.size)}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 2 }}>
             <FormControl fullWidth size='small'>
@@ -639,7 +643,7 @@ const PhieuLuongList = () => {
             <TextField
               fullWidth
               size='small'
-              label='Tham chiếu (Reference)'
+              label={t.referenceLabel}
               value={paymentReference}
               onChange={event => setPaymentReference(event.target.value)}
             />
@@ -648,7 +652,7 @@ const PhieuLuongList = () => {
         <DialogActions>
           <Button variant='outlined' onClick={() => setPayDialogOpen(false)} disabled={paying}>{t.cancel}</Button>
           <Button variant='contained' color='success' onClick={handlePay} disabled={paying || !journalId}>
-            {paying ? 'Đang trả lương…' : 'Xác nhận trả lương'}
+            {paying ? t.payingSalaryLabel : t.confirmSalaryPaymentLabel}
           </Button>
         </DialogActions>
       </Dialog>

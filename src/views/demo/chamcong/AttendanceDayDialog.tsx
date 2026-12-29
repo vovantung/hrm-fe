@@ -23,7 +23,7 @@ import DraggableDialog from '@/components/erp/DraggableDialog'
 import {
   formatDurationHours,
   formatTime,
-  formatWeekdayVi,
+  formatWeekday,
   recordNormalHours,
   recordOvertimeHours,
   toVnDateKey,
@@ -31,7 +31,7 @@ import {
   workedHoursFromTimes,
   type AttendanceRecordType
 } from './attendanceUtils'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 type EmployeeInfoType = {
   id: number
@@ -52,9 +52,9 @@ type AttendanceDayDialogProps = {
 }
 
 // VI: Ngày chấm công chỉ có HAI trạng thái trên wordmark: Nháp → Đã xác nhận. Không có trạng thái
-//     "Từ chối": "Từ chối" là nút bấm khi đang Đã xác nhận để đưa trạng thái quay về Nháp (xem nút ở hàng trạng
+//     t.reject: t.reject là nút bấm khi đang Đã xác nhận để đưa trạng thái quay về Nháp (xem nút ở hàng trạng
 //     thái), đang Nháp thì chỉ có nút "Xác nhận". `state` null/khác lạ coi như nháp.
-// EN: A work day has only TWO wordmark states: Draft → Validated. There is no "Refused" state: "Từ chối"
+// EN: A work day has only TWO wordmark states: Draft → Validated. There is no "Refused" state: t.reject
 //     is the button shown while Validated that sends the state back to Draft (see the status-row buttons);
 //     while Draft only the "Xác nhận" button shows. Null/unknown `state` counts as draft.
 
@@ -87,6 +87,7 @@ function aggregateGroupState(records: AttendanceRecordType[]): string {
 
 const AttendanceStateWordmark = ({ state }: { state?: string | null }) => {
   const t = useUiText()
+  const locale = useUiLocale()
 
   const steps = [
     { key: 'draft', label: t.draft },
@@ -227,6 +228,7 @@ const AttendanceShiftEditor = ({
   onLiveHoursChange: (id: number, hours: number | null) => void
 }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const [checkInTime, setCheckInTime] = useState<string>(record.checkIn ? formatTime(record.checkIn) : '')
   const [checkOutTime, setCheckOutTime] = useState<string>(record.checkOut ? formatTime(record.checkOut) : '')
 
@@ -292,7 +294,7 @@ const AttendanceShiftEditor = ({
       //     Alert chèn vào luồng làm đổi chiều cao form và xuất hiện thanh cuộn dọc.
       // EN: Errors surface via the browser's own alert (window.alert), never an in-dialog Alert: an Alert in
       //     the flow changes the form height and brings up the vertical scrollbar.
-      window.alert('Giờ vào không hợp lệ. Nhập theo dạng HH:mm.')
+      window.alert(t.invalidClockInFormat)
 
       return
     }
@@ -344,14 +346,14 @@ const AttendanceShiftEditor = ({
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const updated = (json?.data && !json?.workedHours ? json.data : json) as AttendanceRecordType
 
       onSaved(updated)
     } catch (exception) {
-      window.alert(exception instanceof Error ? exception.message : 'Không lưu được chấm công')
+      window.alert(exception instanceof Error ? exception.message : t.cannotSaveAttendance)
     } finally {
       setSaving(false)
     }
@@ -365,12 +367,12 @@ const AttendanceShiftEditor = ({
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       onDeleted(Number(record.id))
     } catch (exception) {
-      window.alert(exception instanceof Error ? exception.message : 'Không xóa được chấm công')
+      window.alert(exception instanceof Error ? exception.message : t.cannotDeleteAttendance)
       setDeleting(false)
     }
   }
@@ -398,7 +400,7 @@ const AttendanceShiftEditor = ({
         <TextField
           size='small'
           type='time'
-          label='Giờ vào'
+          label={t.clockInTime}
           value={checkInTime}
           onChange={event => setCheckInTime(event.target.value)}
           InputLabelProps={{ shrink: true }}
@@ -407,7 +409,7 @@ const AttendanceShiftEditor = ({
         <TextField
           size='small'
           type='time'
-          label='Giờ ra'
+          label={t.clockOutTime}
           value={checkOutTime}
           onChange={event => setCheckOutTime(event.target.value)}
           InputLabelProps={{ shrink: true }}
@@ -419,7 +421,7 @@ const AttendanceShiftEditor = ({
           size='small'
           type='text'
           inputMode='decimal'
-          label='Nghỉ giữa ca (giờ)'
+          label={t.midShiftBreakHours}
           value={breakText}
           onChange={event => setBreakText(event.target.value)}
           disabled={busy}
@@ -466,7 +468,7 @@ const AttendanceShiftEditor = ({
             disabled={busy}
             sx={{ height: 32 }}
           >
-            {deleting ? 'Đang xóa…' : 'Xác nhận xóa'}
+            {deleting ? t.deletingLabel : t.confirmDeleteLabel}
           </Button>
           <Button
             size='small'
@@ -530,6 +532,7 @@ const AttendanceDayDialog = ({
   onChanged
 }: AttendanceDayDialogProps) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const [items, setItems] = useState<AttendanceRecordType[]>([])
 
   // VI: Giờ làm tạm tính theo hai ô Giờ vào/Giờ ra đang sửa, chưa lưu — để thẻ số liệu ở đầu cửa sổ cập nhật ngay.
@@ -667,12 +670,12 @@ const AttendanceDayDialog = ({
 
   // VI: Xác nhận/Từ chối cho CẢ NGÀY (không còn tabs theo loại công): gửi lại mọi ca trong ngày chưa ở trạng
   //     thái đích với `state` mới, giữ nguyên giờ vào/ra, nghỉ giữa ca, tăng ca đã duyệt và loại công hiện
-  //     có để PUT không làm mất dữ liệu. Nút "Từ chối" (chỉ hiện khi Đã xác nhận) gửi `draft` để đưa trạng
+  //     có để PUT không làm mất dữ liệu. Nút t.reject (chỉ hiện khi Đã xác nhận) gửi `draft` để đưa trạng
   //     thái về Nháp — không có trạng thái "bị từ chối" trên wordmark. Lỗi hiện bằng window.alert (không dùng
   //     Alert trong hộp thoại để không đổi chiều cao form); thành công phản ánh qua wordmark/nút đổi ngay.
   // EN: Confirm/Refuse for the WHOLE DAY (no more work-type tabs): resend every shift of the day not yet in
   //     the target state with the new `state`, echoing times, break, validated overtime and work type so the
-  //     PUT cannot drop any data. The "Từ chối" button (shown only while Validated) sends `draft` back to
+  //     PUT cannot drop any data. The t.reject button (shown only while Validated) sends `draft` back to
   //     Draft — there is no "refused" state on the wordmark. Errors surface via window.alert (no in-dialog
   //     Alert, so the form height never changes); success is reflected in place by the wordmark/button swap.
   const handleGroupStateChange = async (nextState: 'validated' | 'draft') => {
@@ -685,7 +688,7 @@ const AttendanceDayDialog = ({
     // VI: PUT bắt buộc có giờ vào; thiếu thì dừng trước khi gửi để tránh cập nhật dở dang.
     // EN: PUT requires a check-in; abort before sending when one is missing so no half-done update happens.
     if (targets.some(record => !record.checkIn)) {
-      window.alert('Có ca thiếu giờ vào nên không đổi được trạng thái chấm công trong ngày.')
+      window.alert(t.missingClockInCannotChangeDailyStatus)
 
       return
     }
@@ -713,7 +716,7 @@ const AttendanceDayDialog = ({
         const json = await res.json().catch(() => null)
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+          throw new Error(json?.message || t.erpApiHttpError(res.status))
         }
 
         updatedRows.push((json?.data && !json?.workedHours ? json.data : json) as AttendanceRecordType)
@@ -724,7 +727,7 @@ const AttendanceDayDialog = ({
       // EN: No success Alert: the just-saved shifts are applied to `items` in the finally below, so the wordmark
       //     and button swap in place — that is the feedback; an inserted Alert would shove the cards at that moment.
     } catch (exception) {
-      window.alert(exception instanceof Error ? exception.message : 'Không đổi được trạng thái chấm công trong ngày')
+      window.alert(exception instanceof Error ? exception.message : t.cannotChangeDailyAttendanceStatus)
     } finally {
       // VI: Áp cả các ca đã đổi thành công trước khi lỗi (nếu có) để wordmark phản ánh đúng trạng thái hiện tại,
       //     rồi tải lại lưới tháng một lần.
@@ -758,7 +761,7 @@ const AttendanceDayDialog = ({
       //     lên thanh cửa sổ theo yêu cầu; thanh tiêu đề tự cắt … khi tên dài).
       // EN: Title bar carries the employee name + full date on one line (the date line moved up from the body to
       //     the window bar as requested; the bar ellipsizes long names itself).
-      title={`Chấm công — ${employee?.name ?? `Nhân viên #${employee?.id ?? ''}`} · ${formatWeekdayVi(date)}`}
+      title={t.attendanceDayTitle(employee?.name ?? t.employeeById(employee?.id ?? ''), formatWeekday(locale, date))}
 
       // VI: Chiều cao theo `dialogHeight` tính phía trên (ngày trống 314px; ngày có ca cộng hàng trạng thái
       //     và từng ca trong ngày) nên một ca kèm trường Nghỉ giữa ca nằm gọn không cuộn dọc; trường
@@ -780,14 +783,14 @@ const AttendanceDayDialog = ({
               EN: Gaps around the totals row shrink on both sides: mt: -2 pulls it toward DialogContent's top
               padding (24px → ~16px), mb: 1.5 (6px) instead of the previous mb: 3 (12px) toward the status row. */}
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 1, flexWrap: 'wrap', mt: -2, mb: 1.5 }}>
-            <SummaryStat label={t.normalHours} value={formatDurationHours(totalNormal)} />
-            <SummaryStat label={t.overtime} value={formatDurationHours(totalOvertime)} warning={totalOvertime > 0} />
+            <SummaryStat label={t.normalHours} value={formatDurationHours(locale, totalNormal)} />
+            <SummaryStat label={t.overtime} value={formatDurationHours(locale, totalOvertime)} warning={totalOvertime > 0} />
             {/* VI: Thẻ giờ bị nghỉ lịch chặn do BE dry-run theo hr.time.rule gửi kèm — chỉ hiện khi > 0.
                 Giờ thiếu (`dayMissingHours`) BE vẫn trả nhưng không còn hiển thị ở trang Chấm công.
                 EN: Blocked-leave card from the BE hr.time.rule dry-run — shown only when > 0.
                 Missing hours (`dayMissingHours`) are still returned by the BE but no longer displayed
                 on the attendance page. */}
-            {totalBlockedLeave > 0 && <SummaryStat label='Nghỉ theo lịch' value={formatDurationHours(totalBlockedLeave)} />}
+            {totalBlockedLeave > 0 && <SummaryStat label={t.scheduledLeave} value={formatDurationHours(locale, totalBlockedLeave)} />}
           </Box>
 
           {items.length > 0 && (
@@ -802,17 +805,17 @@ const AttendanceDayDialog = ({
               16px (its mb: 4) above the shift cards below it. */}
           <Box sx={{ pt: 4 }}>
           {/* VI: Hàng trạng thái của CẢ NGÀY, ngay đầu phần thân khi đã có ca: nút Xác nhận/Từ chối canh
-              trái, wordmark (kèm cờ "Ca đang mở" khi ngày có ca đang mở) canh phải. Hàng cao cố định 30px
+              trái, wordmark (kèm cờ t.openShift khi ngày có ca đang mở) canh phải. Hàng cao cố định 30px
               theo wordmark đã giảm 4px (nút icon Xác nhận/Từ chối thu xuống 28px cho cân với wordmark,
               chip 30px, tất cả canh giữa) nên đổi trạng thái/ẩn-hiện chip không làm hàng cao thấp khác nhau.
-              Chỉ có hai trạng thái: đang Nháp thì nút "Xác nhận", đang Đã xác nhận thì nút "Từ chối" để quay
+              Chỉ có hai trạng thái: đang Nháp thì nút "Xác nhận", đang Đã xác nhận thì nút t.reject để quay
               về Nháp.
               EN: Status row for the WHOLE DAY, at the top of the body when shifts exist: the Confirm/Refuse
               button left-aligned, the wordmark (plus the "open shift" flag when the day has one)
               right-aligned. The row is a fixed 30px tall following the wordmark reduced by 4px (Confirm/
               Refuse icon buttons shrunk to 28px to balance the wordmark, chip 30px, all centered), so state
               switches and chip show/hide never change its height. Only two states exist: Draft shows
-              "Xác nhận", Validated shows "Từ chối" to return to Draft. */}
+              "Xác nhận", Validated shows t.reject to return to Draft. */}
           <Box sx={{ display: 'flex', alignItems: 'center', height: 30, mb: 4 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               {/* VI: Hai nút Xác nhận/Từ chối thay nhau hiển thị theo trạng thái của cả ngày: Đã xác
@@ -830,14 +833,14 @@ const AttendanceDayDialog = ({
                     full tooltip + aria-label with span-wrapped disabled tooltip, spinner while applying) but with
                     the box shrunk to 28x28 and an 18px icon to balance the 30px-tall wordmark; the icon keeps the
                     error hue to distinguish the action. */
-                <Tooltip title={stateBusy ? 'Đang lưu…' : t.reject}>
+                <Tooltip title={stateBusy ? t.savingLabel : t.reject}>
                   <span>
                     <IconButton
                       size='small'
                       color='error'
                       onClick={() => handleGroupStateChange('draft')}
                       disabled={stateBusy}
-                      aria-label={stateBusy ? 'Đang lưu…' : t.reject}
+                      aria-label={stateBusy ? t.savingLabel : t.reject}
                       sx={{ border: 1, borderColor: 'divider', width: 28, height: 28, flexShrink: 0, fontSize: '1.125rem' }}
                     >
                       {stateBusy ? <CircularProgress size={14} color='inherit' /> : <i className='tabler-ban' />}
@@ -855,14 +858,14 @@ const AttendanceDayDialog = ({
                     background, full tooltip + aria-label with span-wrapped disabled tooltip, spinner while
                     applying) but with the box shrunk to 28x28 and an 18px icon to balance the 30px-tall wordmark;
                     the icon keeps the primary hue to distinguish the action. */
-                <Tooltip title={stateBusy ? 'Đang lưu…' : t.confirm}>
+                <Tooltip title={stateBusy ? t.savingLabel : t.confirm}>
                   <span>
                     <IconButton
                       size='small'
                       color='primary'
                       onClick={() => handleGroupStateChange('validated')}
                       disabled={stateBusy}
-                      aria-label={stateBusy ? 'Đang lưu…' : t.confirm}
+                      aria-label={stateBusy ? t.savingLabel : t.confirm}
                       sx={{ border: 1, borderColor: 'divider', width: 28, height: 28, flexShrink: 0, fontSize: '1.125rem' }}
                     >
                       {stateBusy ? <CircularProgress size={14} color='inherit' /> : <i className='tabler-check' />}
@@ -873,7 +876,7 @@ const AttendanceDayDialog = ({
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, ml: 'auto', pl: 2 }}>
               {hasOpenShift && (
-                <Chip size='small' color='warning' variant='outlined' label='Ca đang mở' sx={{ height: 30 }} />
+                <Chip size='small' color='warning' variant='outlined' label={t.openShift} sx={{ height: 30 }} />
               )}
               <AttendanceStateWordmark state={groupState} />
             </Box>

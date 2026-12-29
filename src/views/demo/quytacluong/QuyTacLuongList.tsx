@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -256,7 +257,7 @@ const QuyTacLuongList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -264,7 +265,7 @@ const QuyTacLuongList = () => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: { items, total, model } }
     // EN: ERP wraps responses in ApiResponse { success, message, data: { items, total, model } }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.data?.items ?? []) as RuleType[]
@@ -363,8 +364,8 @@ const QuyTacLuongList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setRules([])
       pagination.setTotalItems(0)
@@ -417,7 +418,7 @@ const QuyTacLuongList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const deletedName = ruleToDelete.name ?? `#${ruleToDelete.id}`
@@ -432,7 +433,7 @@ const QuyTacLuongList = () => {
       // VI: Tải lại trang hiện tại (bỏ qua cache); nếu trang này vừa trống (xóa dòng cuối của trang cuối), loadData tự lùi về trang hợp lệ cuối cùng.
       // EN: Reload the current page (bypassing cache); if it just emptied (deleted the last row of the last page), loadData falls back to the last valid page.
       await loadData(pagination.page, searchText, { forceRefresh: true })
-      setNotice(`Đã xóa (lưu trữ) quy tắc lương ${deletedName}.`)
+      setNotice(t.salaryRuleDeletedMessage(deletedName))
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.deleteSalaryRuleFailed)
       setRuleToDelete(null)
@@ -473,56 +474,60 @@ const QuyTacLuongList = () => {
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Cụm nút Tải lại + Tạo mới quy tắc lương đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc; thay
+              vì Tạo mới ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm: IconButton
+              viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label; Tải lại bọc span
+              và hiện spinner 20px lúc đang tải.
+              EN: Reload + Create-rule buttons grouped side by side on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider; instead of Create alone in the header above), in the same arrangement as the product
+              list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
+              aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createSalaryRule} slotProps={listTooltipSlotProps}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createSalaryRule}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Cụm nút Tải lại + Tạo mới quy tắc lương đặt cạnh nhau ở đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (thay
-            vì Tạo mới ở header tách xa phía trên), cùng định dạng sắp xếp của trang danh sách sản phẩm: IconButton
-            viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở tooltip + aria-label; Tải lại bọc span
-            và hiện spinner 20px lúc đang tải.
-            EN: Reload + Create-rule buttons grouped side by side at the start of the toolbar, right BEFORE
-            the search box (instead of Create alone in the header above), in the same arrangement as the product
-            list page: bordered divider IconButton, 32x32 box (size small, 20px icon) — full labels in tooltip +
-            aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createSalaryRule} slotProps={listTooltipSlotProps}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createSalaryRule}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
-        {/* VI: Ô tìm kiếm đặt SAU cụm nút Tải lại/Tạo mới quy tắc lương như trang danh sách sản phẩm — vẫn flexGrow
-            chiếm phần giãn còn lại của thanh (tới maxWidth 480) trước công tắc hiển thị đã lưu trữ.
-            EN: The search box sits AFTER the Reload/Create button group as on the product list page — it still
-            flex-grows through the row's remaining space (up to maxWidth 480) ahead of the archived-display switch. */}
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước công tắc hiển thị đã lưu trữ.
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the archived-display switch. */}
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchBySalaryRulePh}
-          placeholder='VD: BASIC, Lương thực nhận…'
+          placeholder={t.salaryRuleNameExample}
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
         <FormControlLabel
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' }}}
           control={
             <Switch checked={showArchived} onChange={event => setShowArchived(event.target.checked)} size='small' />
           }
@@ -650,28 +655,28 @@ const QuyTacLuongList = () => {
                     {isColumnVisible('payrollStructure') && (
                       <TableCell>
                         {(relationsByRule[rule.id]?.structureIds ?? [])
-                          .map(id => structureNames[id] ?? `Cấu trúc #${id}`)
+                          .map(id => structureNames[id] ?? t.salaryStructureRefLabel(id))
                           .join(', ') || '—'}
                       </TableCell>
                     )}
                     {isColumnVisible('salaryCategory') && (
                       <TableCell>
                         {(relationsByRule[rule.id]?.categoryIds ?? [])
-                          .map(id => categoryNames[id] ?? `Nhóm #${id}`)
+                          .map(id => categoryNames[id] ?? t.salaryCategoryRefLabel(id))
                           .join(', ') || '—'}
                       </TableCell>
                     )}
                     {isColumnVisible('partner') && (
                       <TableCell>
                         {rule.partner_id != null
-                          ? (partnerNames[rule.partner_id] ?? `Đối tác #${rule.partner_id}`)
+                          ? (partnerNames[rule.partner_id] ?? t.partnerRefLabel(rule.partner_id))
                           : '—'}
                       </TableCell>
                     )}
                     {isColumnVisible('country') && (
                       <TableCell>
                         {rule.country_id != null
-                          ? (countryNames[rule.country_id] ?? `Quốc gia #${rule.country_id}`)
+                          ? (countryNames[rule.country_id] ?? t.countryRefLabel(rule.country_id))
                           : '—'}
                       </TableCell>
                     )}
@@ -679,7 +684,7 @@ const QuyTacLuongList = () => {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {/* VI: Cột Trạng thái dùng wordmark dùng chung ListStatusWordmark (cùng định dạng danh sách Bút toán) hiện NGUYÊN boolean active API trả (true/false), không map nhãn.
                             EN: Status uses the shared ListStatusWordmark (same format as the journal list), showing the RAW active boolean from the API (true/false) with no label mapping. */}
-                        <ListStatusWordmark value={rule.active} ariaLabelPrefix='Trạng thái quy tắc lương' />
+                        <ListStatusWordmark value={rule.active} ariaLabelPrefix={t.salaryRuleStatusLabel} />
                       </TableCell>
                     )}
                     <TableCell align='center' onClick={event => event.stopPropagation()}>
@@ -688,7 +693,7 @@ const QuyTacLuongList = () => {
                           color='error'
                           size='small'
                           sx={rowDeleteButtonSx}
-                          aria-label={`Xóa quy tắc lương ${rule.name ?? rule.id}`}
+                          aria-label={t.deleteSalaryRuleLabel(rule.name ?? rule.id)}
                           onClick={() => setRuleToDelete(rule)}
                         >
                           <i className='tabler-trash' />
@@ -701,7 +706,7 @@ const QuyTacLuongList = () => {
                 {rules.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={9 + 1} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có quy tắc lương nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noSalaryRulesMatchSearch}
                     </TableCell>
                   </TableRow>
                 )}
@@ -731,21 +736,20 @@ const QuyTacLuongList = () => {
         <DialogTitle>{t.deleteSalaryRuleTitle}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa quy tắc lương{' '}
+            {t.deleteSalaryRulePrefix}{' '}
             <strong>
               {ruleToDelete?.code ?? ''} — {ruleToDelete?.name ?? (ruleToDelete ? `#${ruleToDelete.id}` : '')}
             </strong>
             ?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            ERP không xóa cứng quy tắc lương: quy tắc lương sẽ được lưu trữ (active = false) qua POST
-            /api/config/salary-rules/{'{id}'}/archive và không còn xuất hiện trong danh sách mặc định.
+            {t.archiveSalaryRuleNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setRuleToDelete(null)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteSalaryRuleTitle}
+            {deleting ? t.deletingLabel : t.deleteSalaryRuleTitle}
           </Button>
         </DialogActions>
       </Dialog>

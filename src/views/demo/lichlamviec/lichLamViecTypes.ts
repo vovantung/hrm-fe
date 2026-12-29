@@ -187,10 +187,10 @@ export function timeStringToDecimal(value: string): number {
 
 // VI: Định dạng giờ thập phân cho ô chỉ đọc (8 -> "8", 8.5 -> "8,5" theo quy ước vi-VN).
 // EN: Format decimal hours for read-only cells (8 -> "8", 8.5 -> "8,5" per vi-VN convention).
-export function formatDecimalHours(value: number | string | null | undefined): string {
+export function formatDecimalHours(locale: UiLocale, value: number | string | null | undefined): string {
   const num = Number(value)
 
-  return Number.isFinite(num) ? num.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '—'
+  return Number.isFinite(num) ? num.toLocaleString(locale === 'vi' ? 'vi-VN' : locale, { maximumFractionDigits: 2 }) : '—'
 }
 
 // VI: Buổi trong ngày suy từ giờ bắt đầu như BE/Odoo (trước 12h là sáng, từ 12h là chiều) — dùng hiển thị ở cột Buổi.

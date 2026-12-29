@@ -16,6 +16,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -90,7 +91,7 @@ type PaymentSummaryType = {
   reconciledAmount?: number | string | null
 
   // VI: Số còn dư chưa đối soát trên dòng công nợ của chứng từ (residual suy ở BE, bổ sung
-  //     2026-12-27) — phân biệt "Đã đối soát" (dư = 0) với "Đối soát một phần" (dư > 0) như cờ
+  //     2026-12-27) — phân biệt t.reconciled (dư = 0) với t.partiallyReconciled (dư > 0) như cờ
   //     is_reconciled của Odoo; BE cũ chưa restart không trả trường này (undefined) thì FE rơi về
   //     phép so reconciledAmount với amount như cũ.
   // EN: Still-unreconciled remainder on the payment's counterpart lines (BE-derived residual, added
@@ -134,6 +135,7 @@ const rowDeleteButtonSx = {
 //     nothing ⇒ “—”. An older BE without amountResidual falls back to comparing reconciledAmount
 //     against amount.
 const reconciliationLabel = (
+  t: ReturnType<typeof useUiText>,
   payment: PaymentSummaryType
 ): { label: string; color: 'success.main' | 'warning.main' | 'text.secondary' } => {
   if (payment.reconciledAmount == null && payment.unreconciled == null && payment.amountResidual == null) {
@@ -153,25 +155,25 @@ const reconciliationLabel = (
         : Number(payment.amount ?? 0) > reconciled
 
     return stillOutstanding
-      ? { label: 'Đối soát một phần', color: 'warning.main' }
-      : { label: 'Đã đối soát', color: 'success.main' }
+      ? { label: t.partiallyReconciled, color: 'warning.main' }
+      : { label: t.reconciled, color: 'success.main' }
   }
 
   if (payment.unreconciled) {
-    return { label: 'Đã gỡ đối soát', color: 'warning.main' }
+    return { label: t.reconciliationRemoved, color: 'warning.main' }
   }
 
-  return { label: 'Chưa đối soát', color: 'text.secondary' }
+  return { label: t.notReconciled, color: 'text.secondary' }
 }
 
 // VI: Nhãn loại thanh toán theo payment_type của Odoo (inbound = thu tiền vào, outbound = chi tiền ra).
 // EN: Payment-type labels by Odoo payment_type (inbound = money in, outbound = money out).
-const paymentTypeLabel = (paymentType?: string | null) => {
+const paymentTypeLabel = (t: ReturnType<typeof useUiText>, paymentType?: string | null) => {
   switch ((paymentType ?? '').toLowerCase()) {
     case 'inbound':
-      return 'Thu tiền'
+      return t.cashIn
     case 'outbound':
-      return 'Chi tiền'
+      return t.cashOut
     default:
       return paymentType ?? '—'
   }
@@ -290,7 +292,7 @@ const ChungTuThanhToanList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json()
@@ -298,7 +300,7 @@ const ChungTuThanhToanList = () => {
     // VI: ERP bọc response trong ApiResponse { success, message, data: PageResponse{items,totalCount,...} }
     // EN: ERP wraps responses in ApiResponse { success, message, data: PageResponse{items,totalCount,...} }
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const page = json?.data && !json?.items ? json.data : json
@@ -397,8 +399,8 @@ const ChungTuThanhToanList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setPayments([])
       pagination.setTotalItems(0)
@@ -453,7 +455,7 @@ const ChungTuThanhToanList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       setDeleteTarget(null)
@@ -500,56 +502,59 @@ const ChungTuThanhToanList = () => {
         </Box>
         {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề. */}
         {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* VI: Cụm nút Tải lại + Tạo mới đặt ở hàng tiêu đề, ngay bên TRÁI nút đóng/mở panel lịch sử (ngăn cách bằng dấu ngắt dọc) (như các trang
+              danh sách hệ thống): IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở
+              tooltip + aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
+              EN: Reload + Create buttons grouped side by side on the title row, immediately LEFT of the history-panel toggle (separated by a vertical divider) (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
+              icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createPaymentDocument}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createPaymentDocument}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        {/* VI: Cụm nút Tải lại + Tạo mới đặt cạnh nhau ở đầu thanh công cụ, ngay TRƯỚC ô tìm kiếm (như các trang
-            danh sách hệ thống): IconButton viền divider, hộp 32x32 (size small, icon 20px) — nhãn đầy đủ ở
-            tooltip + aria-label; Tải lại bọc span và hiện spinner 20px lúc đang tải.
-            EN: Reload + Create buttons grouped side by side at the start of the toolbar, right BEFORE the
-            search box (like the system list pages): bordered divider IconButton, 32x32 box (size small, 20px
-            icon) — full labels in tooltip + aria-label; Reload is span-wrapped with a 20px spinner while loading. */}
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createPaymentDocument}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createPaymentDocument}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
-        {/* VI: Ô tìm kiếm đặt SAU cụm nút Tải lại/Tạo mới như các trang danh sách hệ thống — vẫn flexGrow chiếm
-            phần giãn còn lại của thanh (tới maxWidth 480) trước các bộ lọc. BE khớp q trên số chứng từ, ghi chú
+        {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước các bộ lọc. BE khớp q trên số chứng từ, ghi chú
             hoặc tên đối tác.
-            EN: The search box sits AFTER the Reload/Create button group as on the system list pages — it still
-            flex-grows through the row's remaining space (up to maxWidth 480) ahead of the filters. The BE matches
+            EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the filters. The BE matches
             q against the payment number, memo or partner name. */}
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByDocPartnerNotePh}
           placeholder='VD: PBNK1/2026/00001…, Vo Van Tung…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <FormControl size='small' sx={{ minWidth: 180 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.paymentType}</InputLabel>
           <Select label={t.paymentType} value={paymentTypeFilter} onChange={event => setPaymentTypeFilter(event.target.value)}>
             <MenuItem value=''>{t.all}</MenuItem>
@@ -557,7 +562,7 @@ const ChungTuThanhToanList = () => {
             <MenuItem value='inbound'>{t.cashIn}</MenuItem>
           </Select>
         </FormControl>
-        <FormControl size='small' sx={{ minWidth: 170 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.status}</InputLabel>
           <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
             <MenuItem value=''>{t.all}</MenuItem>
@@ -569,8 +574,8 @@ const ChungTuThanhToanList = () => {
         <TextField
           size='small'
           type='date'
-          label='Từ ngày thanh toán'
-          sx={{ minWidth: 170 }}
+          label={t.fromPaymentDate}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateFrom}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateFrom(event.target.value)}
@@ -578,8 +583,8 @@ const ChungTuThanhToanList = () => {
         <TextField
           size='small'
           type='date'
-          label='Đến ngày thanh toán'
-          sx={{ minWidth: 170 }}
+          label={t.toPaymentDate}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           value={dateTo}
           InputLabelProps={{ shrink: true }}
           onChange={event => setDateTo(event.target.value)}
@@ -697,7 +702,7 @@ const ChungTuThanhToanList = () => {
                     )}
                     {isColumnVisible('partner') && <TableCell>{payment.partnerName ?? '—'}</TableCell>}
                     {isColumnVisible('paymentType') && (
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{paymentTypeLabel(payment.paymentType)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{paymentTypeLabel(t, payment.paymentType)}</TableCell>
                     )}
                     {isColumnVisible('journal') && <TableCell>{payment.journalName ?? '—'}</TableCell>}
                     {isColumnVisible('amount') && (
@@ -709,7 +714,7 @@ const ChungTuThanhToanList = () => {
                         EN: The Status column is the single-block wordmark (current state only) instead of a button-like chip. */}
                     {isColumnVisible('state') && (
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <ListStatusWordmark value={payment.state} ariaLabelPrefix='Trạng thái chứng từ thanh toán' />
+                        <ListStatusWordmark value={payment.state} ariaLabelPrefix={t.paymentStatusAria} />
                       </TableCell>
                     )}
                     {/* VI: Cột Đối soát (2026-12-21; thêm “Đối soát một phần” 2026-12-27 theo nghĩa
@@ -726,9 +731,9 @@ const ChungTuThanhToanList = () => {
                       <TableCell sx={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
                         <Typography
                           variant='body2'
-                          sx={{ color: reconciliationLabel(payment).color, fontWeight: 500, fontSize: '0.85rem' }}
+                          sx={{ color: reconciliationLabel(t, payment).color, fontWeight: 500, fontSize: '0.85rem' }}
                         >
-                          {reconciliationLabel(payment).label}
+                          {reconciliationLabel(t, payment).label}
                         </Typography>
                       </TableCell>
                     )}
@@ -743,7 +748,7 @@ const ChungTuThanhToanList = () => {
                           <IconButton
                             size='small'
                             sx={rowDeleteButtonSx}
-                            aria-label={`Xoá chứng từ thanh toán ${payment.name ?? payment.id}`}
+                            aria-label={t.deletePaymentEntryNamed(payment.name ?? payment.id)}
                             onClick={event => {
                               event.stopPropagation()
                               setDeleteTarget(payment)
@@ -760,7 +765,7 @@ const ChungTuThanhToanList = () => {
                 {payments.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={11} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có chứng từ thanh toán nào khớp điều kiện lọc.'}
+                      {error ? t.erpDataLoadFailed : t.noMatchingPaymentEntries}
                     </TableCell>
                   </TableRow>
                 )}
@@ -791,14 +796,13 @@ const ChungTuThanhToanList = () => {
       <Dialog open={deleteTarget != null} onClose={() => !deleting && setDeleteTarget(null)}>
         <DialogTitle>{t.deletePaymentDocument}</DialogTitle>
         <DialogContent>
-          <Typography>{t.confirmDeletePayment}<strong>{deleteTarget?.name ?? ''}</strong>? Bút toán
-            thanh toán gắn kèm và liên kết hoá đơn liên quan sẽ bị xoá theo, không khôi phục được.
+          <Typography>{t.confirmDeletePayment}<strong>{deleteTarget?.name ?? ''}</strong>? {t.deletePaymentDocSideEffects}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDeleteTarget(null)} disabled={deleting}>{t.no}</Button>
           <Button variant='contained' color='error' disabled={deleting} onClick={() => void handleDelete()}>
-            {deleting ? 'Đang xoá…' : 'Xoá chứng từ'}
+            {deleting ? t.deletingLabel2 : t.deleteEntry2}
           </Button>
         </DialogActions>
       </Dialog>

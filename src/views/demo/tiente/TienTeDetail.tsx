@@ -108,7 +108,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const currency = json?.data as CurrencyRecordType
@@ -126,8 +126,8 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -144,21 +144,21 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
 
     if (!code.trim()) {
       setSuccess('')
-      setError('Mã tiền tệ là bắt buộc.')
+      setError(t.currencyCodeRequired)
 
       return
     }
 
     if (code.trim().length > 3) {
       setSuccess('')
-      setError('Mã tiền tệ tối đa 3 ký tự (mã ISO 4217).')
+      setError(t.currencyCodeMaxLength)
 
       return
     }
 
     if (!symbol.trim()) {
       setSuccess('')
-      setError('Ký hiệu tiền tệ là bắt buộc.')
+      setError(t.currencySymbolRequired)
 
       return
     }
@@ -166,7 +166,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
     const roundingValue = rounding.trim() === '' ? null : Number(rounding)
 
     if (roundingValue !== null && (Number.isNaN(roundingValue) || roundingValue <= 0)) {
-      setError('Làm tròn không hợp lệ (phải là số lớn hơn 0).')
+      setError(t.roundingInvalid)
       setSaving(false)
 
       return
@@ -175,7 +175,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
     const isoNumericValue = isoNumeric.trim() === '' ? null : Number(isoNumeric)
 
     if (isoNumericValue !== null && (Number.isNaN(isoNumericValue) || !Number.isInteger(isoNumericValue))) {
-      setError('Mã ISO số không hợp lệ (phải là số nguyên).')
+      setError(t.numericIsoCodeInvalid)
       setSaving(false)
 
       return
@@ -214,7 +214,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -228,7 +228,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu tiền tệ.')
+        setSuccess(t.currencySaved)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveCurrencyFailed)
@@ -241,7 +241,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createCurrency : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createCurrency : t.saveChangesLabel
 
   if (loading) {
     return (
@@ -303,12 +303,12 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createCurrency : `Chi tiết tiền tệ${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createCurrency : `${t.currencyDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -341,8 +341,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Tiền tệ mới sẽ được tạo qua POST {erpUrl}/api/config/currencies. Mã (ISO, tối đa 3 ký tự) và ký hiệu
-          là bắt buộc; số thập phân tự tính từ Làm tròn.
+          {t.newCurrencyNote(erpUrl)}
         </Typography>
       )}
 
@@ -360,21 +359,21 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
       {/* VI: Vùng cuộn nội bộ như sườn trang chi tiết tài khoản (header cố định, form cuộn trong khung cố định). */}
       {/* EN: Internal scroll area like the account-detail skeleton (fixed header, form scrolls in the fixed frame). */}
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4, maxWidth: 760 }}>
+        <Box sx={{ mt: 4 }}>
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
-                label='Mã tiền tệ (ISO)'
+                label={t.currencyCodeIsoLabel}
                 value={code}
                 onChange={event => setCode(event.target.value)}
                 disabled={saving}
                 required
-                helperText='Tối đa 3 ký tự, vd VND, USD'
+                helperText={t.currencyCodeMaxHint}
               />
             </Grid>
-            <Grid item xs={12} sm={8}>
+            <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
               <TextField
                 fullWidth
                 size='small'
@@ -384,7 +383,7 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
                 disabled={saving}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -395,19 +394,19 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
-                label='Làm tròn (rounding)'
+                label={t.roundingLabel}
                 value={rounding}
                 onChange={event => setRounding(event.target.value)}
                 disabled={saving}
                 inputProps={{ inputMode: 'decimal' }}
-                helperText='Để trống = 0.01'
+                helperText={t.roundingEmptyDefaultHint}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               {/* VI: Số thập phân là trường BE tính từ rounding — chỉ hiển thị, không gửi lên khi lưu. */}
               {/* EN: Decimal places are computed by the BE from rounding — display-only, never sent on save. */}
               <TextField
@@ -416,41 +415,41 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
                 label={t.decimalPlaces}
                 value={record?.decimal_places ?? ''}
                 disabled
-                helperText='Tự tính từ Làm tròn'
+                helperText={t.autoCalculatedFromRounding}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
-                label='Đơn vị tiền (text)'
+                label={t.currencyUnitTextLabel}
                 value={unitLabel}
                 onChange={event => setUnitLabel(event.target.value)}
                 disabled={saving}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
-                label='Đơn vị tiền lẻ (xu)'
+                label={t.minorCurrencyUnitLabel}
                 value={subunitLabel}
                 onChange={event => setSubunitLabel(event.target.value)}
                 disabled={saving}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
-                label='Mã ISO số'
+                label={t.numericIsoCodeLabel}
                 value={isoNumeric}
                 onChange={event => setIsoNumeric(event.target.value)}
                 disabled={saving}
                 inputProps={{ inputMode: 'numeric' }}
               />
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.symbolPosition}</InputLabel>
                 <Select
@@ -459,8 +458,8 @@ const TienTeDetail = ({ currencyId }: { currencyId?: string }) => {
                   onChange={event => setPosition(event.target.value)}
                   disabled={saving}
                 >
-                  <MenuItem value='before'>Trước số tiền</MenuItem>
-                  <MenuItem value='after'>Sau số tiền</MenuItem>
+                  <MenuItem value='before'>{t.beforeAmountLabel}</MenuItem>
+                  <MenuItem value='after'>{t.afterAmountLabel}</MenuItem>
                 </Select>
               </FormControl>
             </Grid>

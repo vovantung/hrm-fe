@@ -42,7 +42,7 @@ import { useSelector } from 'react-redux'
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Component Imports
 import OdooTabs from '@/components/erp/OdooTabs'
@@ -382,7 +382,7 @@ type RelatedPayslipRecordType = {
 //     (`open_reconcile_view`; reconciled against it 2026-12-21: entry 2488 lists 3 lines [6223, 6226, 6228]
 //     including the counterpart line on the payment entry, while ERP's earlier debit/credit-pair version had
 //     only 2 rows, one per partial). Debit/credit are the line's gross total (the amount needing
-//     reconciliation / the payment document's total); `reconciledAmount` — shown as the "Đã đối soát" column
+//     reconciliation / the payment document's total); `reconciledAmount` — shown as the t.reconciled column
 //     since 2026-12-27 per user feedback (superseding the 2026-12-21 decision not to show the BE's two
 //     fields) — is the portion this page's partial set settled on the line: for a payment line in the viewed
 //     invoice's table it is what that payment settled against this invoice alone (5,400,000 for
@@ -487,14 +487,14 @@ const emptyLine = (): EditableLineType => ({
 //     phương án dự phòng khi state không khớp bước nào của wordmark (như chi tiết phiếu lương).
 // EN: Journal-entry state chip label/color (draft/posted/cancel like Odoo account.move.state) — only a fallback
 //     when the state matches no wordmark step (like the payslip detail).
-const journalEntryStateMeta = (state?: string | null) => {
+const journalEntryStateMeta = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch (state) {
     case 'posted':
-      return { label: 'Đã ghi sổ', color: 'success' as const }
+      return { label: t.postedParen, color: 'success' as const }
     case 'cancel':
-      return { label: 'Đã hủy', color: 'error' as const }
+      return { label: t.cancelledParen, color: 'error' as const }
     default:
-      return { label: 'Nháp', color: 'default' as const }
+      return { label: t.draftParen, color: 'default' as const }
   }
 }
 
@@ -502,14 +502,14 @@ const journalEntryStateMeta = (state?: string | null) => {
 //     vì BE trả lẫn enum name/value tuỳ đường đọc).
 // EN: Payment document-state label for the related-payments table (case-normalised like the list page
 //     because BE surfaces mix enum names/values per read path).
-const paymentDocumentStateLabel = (state?: string | null) => {
+const paymentDocumentStateLabel = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch (state?.toLowerCase()) {
     case 'posted':
-      return 'Đã ghi sổ'
+      return t.postedParen
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     default:
       return state ?? '—'
   }
@@ -519,18 +519,18 @@ const paymentDocumentStateLabel = (state?: string | null) => {
 //     BE trả tên enum nên chuẩn hoá hoa/thường).
 // EN: Sale-order state labels for the related-orders table (Odoo 20 sale.order vocabulary like the Quotation
 //     page; the BE returns enum names, hence case normalisation).
-const relatedSaleOrderStateLabel = (state?: string | null) => {
+const relatedSaleOrderStateLabel = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch (state?.toLowerCase()) {
     case 'draft':
-      return 'Báo giá'
+      return t.quotation
     case 'sent':
-      return 'Báo giá đã gửi'
+      return t.quotationSent
     case 'sale':
-      return 'Đơn bán hàng'
+      return t.salesOrder
     case 'done':
-      return 'Hoàn thành'
+      return t.completed
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return state ?? '—'
   }
@@ -540,20 +540,20 @@ const relatedSaleOrderStateLabel = (state?: string | null) => {
 //     Yêu cầu báo giá, BE trả tên enum nên chuẩn hoá hoa/thường).
 // EN: Purchase-order state labels for the related-purchase-orders table (Odoo 20 purchase.order vocabulary
 //     like the RFQ page; the BE returns enum names, hence case normalisation).
-const relatedPurchaseOrderStateLabel = (state?: string | null) => {
+const relatedPurchaseOrderStateLabel = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch (state?.toLowerCase()) {
     case 'draft':
       return 'RFQ'
     case 'sent':
-      return 'RFQ đã gửi'
+      return t.sentRfqLabel
     case 'to approve':
-      return 'Cần phê duyệt'
+      return t.toApprove
     case 'purchase':
-      return 'Đơn mua hàng'
+      return t.purchaseOrderDoc
     case 'done':
-      return 'Hoàn thành'
+      return t.completed
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     default:
       return state ?? '—'
   }
@@ -661,18 +661,18 @@ const JournalEntryStatusBar = ({ state }: { state?: string | null }) => {
 
 // VI: Nhãn + màu wordmark trạng thái thanh toán của hoá đơn INV/BILL theo payment_state của Odoo (chuẩn hoá hoa/thường).
 // EN: INV/BILL payment-status wordmark label + palette by Odoo payment_state (case-normalised).
-const paymentStatusWordmarkMeta = (paymentState?: string | null) => {
+const paymentStatusWordmarkMeta = (t: ReturnType<typeof useUiText>, paymentState?: string | null) => {
   switch (paymentState?.toLowerCase()) {
     case 'paid':
-      return { label: 'Đã thanh toán', tone: 'success' as const }
+      return { label: t.paid, tone: 'success' as const }
     case 'partial':
-      return { label: 'Thanh toán một phần', tone: 'warning' as const }
+      return { label: t.partiallyPaidLabel, tone: 'warning' as const }
     case 'in_payment':
-      return { label: 'Đang thanh toán', tone: 'warning' as const }
+      return { label: t.payingLabel, tone: 'warning' as const }
     case 'reversed':
-      return { label: 'Đã đảo chiều', tone: 'grey' as const }
+      return { label: t.reversedLabel, tone: 'grey' as const }
     case 'not_paid':
-      return { label: 'Chưa thanh toán', tone: 'grey' as const }
+      return { label: t.unpaid, tone: 'grey' as const }
     default:
       return null
   }
@@ -682,19 +682,19 @@ const paymentStatusWordmarkMeta = (paymentState?: string | null) => {
 //     như dải băng trên trang này; giá trị lạ giữ nguyên văn).
 // EN: Payment-state labels for related-refund / original-invoice rows (the same payment_state vocabulary as this
 //     page's ribbon; unknown values pass through unchanged).
-const relatedRefundPaymentStateLabel = (paymentState?: string | null) =>
-  paymentStatusWordmarkMeta(paymentState)?.label ?? paymentState ?? '—'
+const relatedRefundPaymentStateLabel = (t: ReturnType<typeof useUiText>, paymentState?: string | null) =>
+  paymentStatusWordmarkMeta(t, paymentState)?.label ?? paymentState ?? '—'
 
 // VI: Nhãn trạng thái chứng từ (draft/posted/cancel) cho các dòng chứng từ hoàn liên quan.
 // EN: Document-state labels (draft/posted/cancel) for related-refund rows.
-const relatedRefundStateLabel = (state?: string | null) => {
+const relatedRefundStateLabel = (t: ReturnType<typeof useUiText>, state?: string | null) => {
   switch (state?.toLowerCase()) {
     case 'posted':
-      return 'Đã ghi sổ'
+      return t.postedParen
     case 'cancel':
-      return 'Đã hủy'
+      return t.cancelledParen
     case 'draft':
-      return 'Nháp'
+      return t.draftParen
     default:
       return state ?? '—'
   }
@@ -715,8 +715,9 @@ const relatedRefundStateLabel = (state?: string | null) => {
 //     diagonal segment, never obscured. Colours: unpaid dark grey, partial/in-payment solid orange
 //     (warning), paid solid green (success), reversed dark grey.
 const PaymentStatusCornerRibbon = ({ paymentState }: { paymentState?: string | null }) => {
+  const t = useUiText()
   const theme = useTheme()
-  const meta = paymentStatusWordmarkMeta(paymentState)
+  const meta = paymentStatusWordmarkMeta(t, paymentState)
 
   if (!meta) return null
 
@@ -743,7 +744,7 @@ const PaymentStatusCornerRibbon = ({ paymentState }: { paymentState?: string | n
     >
       <Box
         role='status'
-        aria-label={`Trạng thái thanh toán: ${meta.label}`}
+        aria-label={t.paymentStatusLabel(meta.label)}
         sx={{
           position: 'absolute',
           bottom: 40,
@@ -785,15 +786,16 @@ const formatMoney = (value: number) =>
 
 // VI: Trang chi tiết bút toán (chỉnh sửa) và tạo bút toán mới — cùng một form theo sườn trang chi tiết sản phẩm
 //     (header cố định nút quay lại 32px + nút Ghi sổ icon 36px — bấm vào tự kiểm tra cân bằng, lưu và ghi sổ luôn,
-//     không còn nút Lưu riêng — các tab dùng trọn bộ định dạng chuẩn, lưới cột 1→2→3).
+//     không còn nút Lưu riêng — các tab dùng trọn bộ định dạng chuẩn, lưới cột 1→2→3→4→5).
 //     Không có entryId = tạo mới (BE tạo ở trạng thái Nháp); có entryId = xem/sửa (/entries/[id]) — bút toán đã
 //     ghi sổ/huỷ chỉ xem được và đưa về nháp mới sửa tiếp được (đúng hành vi Odoo).
 // EN: Journal-entry detail (edit) and journal-entry creation — one shared form on the product-detail skeleton
-//     (fixed header with 32px back + 36px Save buttons, tabs in the full standard bundle, 1→2→3 column grid).
+//     (fixed header with 32px back + 36px Save buttons, tabs in the full standard bundle, 1→2→3→4→5 grid).
 //     No entryId = create mode (the BE creates it as Draft); with entryId = view/edit (/entries/[id]) — posted/
 //     cancelled entries are read-only and must be reset to draft before editing again (as in Odoo).
 const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
   const theme = useTheme()
@@ -1243,7 +1245,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     (RINV/RBILL) là khoản còn phải hoàn cho đối tác.
   // EN: The open-residual label by invoice side: a receivable for INV, a payable for BILL, and an amount still
   //     to refund to the partner for refund documents (RINV/RBILL).
-  const residualLabel = isRefund ? 'Còn phải hoàn' : isVendorBill ? 'Còn phải trả' : 'Còn phải thu'
+  const residualLabel = isRefund ? t.refundOutstandingLabel : isVendorBill ? t.stillToPayLabel : t.stillToReceiveLabel
 
   // VI: Tiền tố ngôn ngữ từ pathname hiện tại để dựng path tuyệt đối khi nhảy nhóm menu (cách thay-đoạn-slug cũ
   //     chỉ đúng khi trang đích cùng nhóm path; trang này nay còn mở từ /accounting/customer-invoices|vendor-bills).
@@ -1351,7 +1353,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const result = json?.data as { appliedAmount?: number | string | null } | undefined
@@ -1374,7 +1376,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
 
       setInvoiceReconcileNotice({
         tone: 'success',
-        text: `Đã đối soát ${appliedText} từ ${paymentLabel} với hoá đơn này.`
+        text: t.invoiceReconciledWithPayment(appliedText, paymentLabel)
       })
     } catch (error) {
       setInvoiceReconcileNotice({
@@ -1511,7 +1513,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       applyRecord(json?.data as JournalEntryRecordType)
@@ -1580,7 +1582,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     if (!record || !isInvoice || record.state !== 'draft') return false
 
     if (invoiceEditLines.length === 0) {
-      setSaveError('Hoá đơn phải có ít nhất một dòng hàng hoá.')
+      setSaveError(t.invoiceNeedsProductLine)
 
       return false
     }
@@ -1590,13 +1592,13 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const priceUnit = Number(line.priceUnit)
 
       if (!line.productId && line.lineId == null) {
-        setSaveError('Mỗi dòng hàng hoá thêm mới phải chọn sản phẩm.')
+        setSaveError(t.newProductLineNeedsProduct)
 
         return false
       }
 
       if (!Number.isFinite(quantity) || quantity <= 0) {
-        setSaveError('Số lượng trên mỗi dòng hàng hoá phải lớn hơn 0.')
+        setSaveError(t.productLineQuantityPositive)
 
         return false
       }
@@ -1606,7 +1608,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       // EN: An empty unit price is allowed when the line carries a product — the BE resolves the list
       //     sale price (INV) or supplier/standard price (BILL) on save, like the Odoo invoice form.
       if (line.priceUnit !== '' && (!Number.isFinite(priceUnit) || priceUnit < 0)) {
-        setSaveError('Đơn giá trên mỗi dòng hàng hoá phải từ 0 trở lên.')
+        setSaveError(t.productLineUnitPriceNonNegative)
 
         return false
       }
@@ -1633,7 +1635,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       const detailRes = await fetch(`${erpUrl}/acc/journal-entries/${record.id}`, {
@@ -1644,7 +1646,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const detailJson = await detailRes.json().catch(() => null)
 
       if (!detailRes.ok || detailJson?.success === false) {
-        throw new Error(detailJson?.message || `ERP API trả về HTTP ${detailRes.status}`)
+        throw new Error(detailJson?.message || t.erpApiHttpErrorDetail(detailRes.status))
       }
 
       applyRecord(detailJson?.data as JournalEntryRecordType)
@@ -1687,7 +1689,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     //     instead of stopping silently: a missing journal once made users think they had saved while no Post
     //     button appeared and no new row showed in the list.
     if (!journalId) {
-      setSaveError('Chưa chọn sổ nhật ký.')
+      setSaveError(t.journalNotSelected)
 
       return null
     }
@@ -1706,27 +1708,27 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     const selectedJournalType = selectedJournal?.type?.toLowerCase() ?? null
 
     if (selectedJournalType && isPaymentOriginEntry && selectedJournalType !== 'bank' && selectedJournalType !== 'cash') {
-      setSaveError('Bút toán thanh toán chỉ dùng sổ ngân hàng hoặc tiền mặt.')
+      setSaveError(t.paymentEntryJournalRestriction)
 
       return null
     }
 
     if (selectedJournalType && !isPaymentOriginEntry && selectedJournalType !== 'general') {
       setSaveError(
-        'Bút toán tay chỉ dùng sổ nhật ký loại Chung (general). Muốn ghi tiền mặt/ngân hàng hãy tạo Chứng từ thanh toán mới.'
+        t.manualEntryJournalRestriction
       )
 
       return null
     }
 
     if (!date) {
-      setSaveError('Chưa chọn ngày bút toán.')
+      setSaveError(t.entryDateNotSelected)
 
       return null
     }
 
     if (lines.length < 2) {
-      setSaveError('Bút toán cần tối thiểu 2 dòng.')
+      setSaveError(t.entryMinTwoLines)
 
       return null
     }
@@ -1737,26 +1739,26 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const credit = parseAmount(line.credit)
 
       if (!line.accountId) {
-        setSaveError(`Dòng ${i + 1} chưa chọn tài khoản.`)
+        setSaveError(t.lineAccountNotSelected(i + 1))
 
         return null
       }
 
       if (debit < 0 || credit < 0) {
-        setSaveError(`Dòng ${i + 1}: số tiền không được âm.`)
+        setSaveError(t.lineAmountNegative(i + 1))
 
         return null
       }
 
       if ((debit > 0) === (credit > 0)) {
-        setSaveError(`Dòng ${i + 1} cần đúng một phía Nợ hoặc Có lớn hơn 0.`)
+        setSaveError(t.lineDebitCreditExclusive(i + 1))
 
         return null
       }
     }
 
     if (Math.round(totalDebit * 100) !== Math.round(totalCredit * 100)) {
-      setSaveError(`Tổng Nợ (${formatMoney(totalDebit)}) chưa bằng Tổng Có (${formatMoney(totalCredit)}).`)
+      setSaveError(t.debitCreditImbalance(formatMoney(totalDebit), formatMoney(totalCredit)))
 
       return null
     }
@@ -1790,7 +1792,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       return json?.data as JournalEntryRecordType
@@ -1867,7 +1869,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         const json = await res.json().catch(() => null)
 
         if (!res.ok || json?.success === false) {
-          throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+          throw new Error(json?.message || t.erpApiHttpError(res.status))
         }
 
         applyRecord(json?.data as JournalEntryRecordType)
@@ -1912,7 +1914,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       applyRecord(json?.data as JournalEntryRecordType)
@@ -1943,7 +1945,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setResetDialogOpen(false)
@@ -1981,7 +1983,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setCancelDialogOpen(false)
@@ -2012,7 +2014,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       router.push(pathname.replace(/\/[^/]+$/, ''))
@@ -2032,9 +2034,9 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const postLabel = acting ? 'Đang ghi sổ…' : t.post
+  const postLabel = acting ? t.postingLabel : t.post
 
-  const saveLabel = acting ? 'Đang lưu…' : 'Lưu bút toán'
+  const saveLabel = acting ? t.savingLabel : t.saveEntry
 
   // VI: Tên hiển thị của bản ghi ở tiêu đề/dialog: nháp chưa ghi sổ có name='/' từ BE (số chứng từ chưa cấp) nên
   //     hiện #id thay cho '/'; ô Số chứng từ ở tab Thông tin chung vẫn hiện '/' như cũ.
@@ -2139,7 +2141,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     )
   }
 
-  const stateMeta = journalEntryStateMeta(record?.state)
+  const stateMeta = journalEntryStateMeta(t, record?.state)
 
   // VI: Font/cỡ cho các bảng chỉ đọc (khối hoá đơn ở tab Thông tin chung + tab Chi tiết hoá đơn): ô bảng theo
   //     chuẩn font duy nhất của trang (system-sans, 0.85rem — cùng cỡ với wordmark, dải băng, ô nhập/nhãn và
@@ -2187,7 +2189,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     reads relatedPurchaseOrders (purchase orders) — column labels and the open action follow the side, with
   //     the same table structure as Related Payments.
   const relatedOrdersForInvoice = isVendorBill ? (record?.relatedPurchaseOrders ?? []) : (record?.relatedOrders ?? [])
-  const relatedOrdersHeading = isVendorBill ? 'Đơn mua liên quan' : 'Đơn liên quan'
+  const relatedOrdersHeading = isVendorBill ? t.relatedPurchaseOrderLabel : t.relatedOrderLabel
 
   // VI: Đơn bị lệch lượng so với hoá đơn này (dòng đơn trong bảng Đơn liên quan chữ cam — thay khối cảnh
   //     báo chữ + nút điều hướng đã bỏ khỏi trang hoá đơn 2026-12-24 lượt mới theo góp ý người dùng):
@@ -2218,7 +2220,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       )
   )
 
-  const relatedOrderNumberLabel = isVendorBill ? 'Số đơn mua' : 'Số đơn bán'
+  const relatedOrderNumberLabel = isVendorBill ? t.purchaseOrderNumberLabel : t.salesOrderNumberLabel
   const relatedOrderPartnerLabel = isVendorBill ? t.vendor : t.customer
   const relatedOrderStateLabelFn = isVendorBill ? relatedPurchaseOrderStateLabel : relatedSaleOrderStateLabel
   const openRelatedOrder = (orderId: number) => (isVendorBill ? openPurchaseOrder(orderId) : openSaleOrder(orderId))
@@ -2275,10 +2277,10 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
 
   const refundJournalHeading =
     refundLineAccountCodes.length > 0
-      ? `Bút toán hoàn trả hàng hoá (${refundLineAccountCodes.join(' / ')})`
-      : 'Chứng từ hoàn liên quan'
+      ? t.goodsReturnEntryLabel(refundLineAccountCodes.join(' / '))
+      : t.relatedRefundDocumentLabel
 
-  const returnPickingHeading = isVendorBill ? 'Phiếu giao kho trả hàng liên quan' : 'Phiếu nhập kho trả hàng liên quan'
+  const returnPickingHeading = isVendorBill ? t.relatedReturnDeliveryLabel : t.relatedReturnReceiptLabel
 
   // VI: Bảng chứng từ hoàn dùng chung cho hai ngữ cảnh: danh sách chứng từ hoàn liên quan trên hoá đơn gốc và
   //     một dòng hoá đơn gốc trên chính chứng từ hoàn (reversedEntry) — cùng mẫu bảng Thanh toán liên quan của
@@ -2303,7 +2305,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           <ResizableTableCell
             columnKey='refundName'
             hideResizeHandle={relatedRefundsPickerBoundaryKey === 'refundName'}
-            resizeAriaLabel='Kéo để thay đổi độ rộng cột Số chứng từ'
+            resizeAriaLabel={t.resizeDocumentNumberColumn}
             onResizePointerDown={(event, key) =>
               relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
             }
@@ -2312,7 +2314,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <ResizableTableCell
               columnKey='date'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'date'}
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+              resizeAriaLabel={t.resizeDateColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2322,7 +2324,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <ResizableTableCell
               columnKey='journalName'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'journalName'}
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+              resizeAriaLabel={t.resizeJournalColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2332,7 +2334,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <ResizableTableCell
               columnKey='refundLines'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'refundLines'}
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Dòng bút toán'
+              resizeAriaLabel={t.resizeEntryLinesColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2343,7 +2345,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='amountTotal'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'amountTotal'}
               align='right'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Tổng tiền'
+              resizeAriaLabel={t.resizeTotalAmountColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2354,7 +2356,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='amountResidual'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'amountResidual'}
               align='right'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Còn nợ'
+              resizeAriaLabel={t.resizeOutstandingColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2365,7 +2367,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='paymentState'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'paymentState'}
               align='center'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Thanh toán'
+              resizeAriaLabel={t.resizePaymentColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2376,7 +2378,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='state'
               hideResizeHandle={relatedRefundsPickerBoundaryKey === 'state'}
               align='center'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+              resizeAriaLabel={t.resizeStatusColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundsColumnWidths.startColumnResize(event, key, visibleRelatedRefundsKeys)
               }
@@ -2432,8 +2434,8 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     ? refund.lines
                         .map(line =>
                           Number(line.debit ?? 0) > 0
-                            ? `${line.accountCode ?? '—'} Nợ ${formatMoney(Number(line.debit))}`
-                            : `${line.accountCode ?? '—'} Có ${formatMoney(Number(line.credit ?? 0))}`
+                            ? t.debitLineSummary(line.accountCode ?? '—', formatMoney(Number(line.debit)))
+                            : t.creditLineSummary(line.accountCode ?? '—', formatMoney(Number(line.credit ?? 0)))
                         )
                         .join(' · ')
                     : '—'}
@@ -2450,10 +2452,10 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 </TableCell>
               )}
               {relatedRefundsCols.isColumnVisible('paymentState') && (
-                <TableCell align='center'>{relatedRefundPaymentStateLabel(refund.paymentState)}</TableCell>
+                <TableCell align='center'>{relatedRefundPaymentStateLabel(t, refund.paymentState)}</TableCell>
               )}
               {relatedRefundsCols.isColumnVisible('state') && (
-                <TableCell align='center'>{relatedRefundStateLabel(refund.state)}</TableCell>
+                <TableCell align='center'>{relatedRefundStateLabel(t, refund.state)}</TableCell>
               )}
               {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
               <TableCell />
@@ -2489,7 +2491,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           <ResizableTableCell
             columnKey='paymentName'
             hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'paymentName'}
-            resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+            resizeAriaLabel={t.resizePaymentDocumentColumn}
             onResizePointerDown={(event, key) =>
               relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
             }
@@ -2498,7 +2500,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <ResizableTableCell
               columnKey='date'
               hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'date'}
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+              resizeAriaLabel={t.resizeDateColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
               }
@@ -2508,7 +2510,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <ResizableTableCell
               columnKey='journalName'
               hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'journalName'}
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+              resizeAriaLabel={t.resizeJournalColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
               }
@@ -2518,7 +2520,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <ResizableTableCell
               columnKey='refundName'
               hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'refundName'}
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ hoàn'
+              resizeAriaLabel={t.resizeRefundDocumentColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
               }
@@ -2529,7 +2531,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='amount'
               hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'amount'}
               align='right'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+              resizeAriaLabel={t.resizeAmountColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
               }
@@ -2540,7 +2542,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='reconciledAmount'
               hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'reconciledAmount'}
               align='right'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với chứng từ hoàn'
+              resizeAriaLabel={t.resizeReconciledWithRefundColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
               }
@@ -2551,7 +2553,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               columnKey='state'
               hideResizeHandle={relatedRefundPaymentsPickerBoundaryKey === 'state'}
               align='center'
-              resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+              resizeAriaLabel={t.resizeStatusColumn}
               onResizePointerDown={(event, key) =>
                 relatedRefundPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedRefundPaymentsKeys)
               }
@@ -2578,7 +2580,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           <TableRow
             key={`${payment.paymentId ?? payment.name}:${payment.refundId ?? payment.refundName ?? ''}`}
             hover={payment.paymentId != null}
-            title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+            title={payment.paymentId != null ? t.openPaymentDocumentDetail : undefined}
             onClick={payment.paymentId != null ? () => openPayment(payment.paymentId as number) : undefined}
             sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
           >
@@ -2607,7 +2609,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               </TableCell>
             )}
             {relatedRefundPaymentsCols.isColumnVisible('state') && (
-              <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+              <TableCell align='center'>{paymentDocumentStateLabel(t, payment.state)}</TableCell>
             )}
             {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
             <TableCell />
@@ -2617,12 +2619,12 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     </Table>
   )
 
-  // VI: Tab Thông tin chung: các field header của bút toán theo lưới cột chuẩn 1→2→3 cột như trang sản phẩm.
-  // EN: General tab: the entry header fields on the standard 1→2→3 column grid like the product page.
+  // VI: Tab Thông tin chung: các field header của bút toán theo lưới cột chuẩn 1→2→3→4→5 như trang sản phẩm.
+  // EN: General tab: the entry header fields on the standard 1→2→3→4→5 grid like the product page.
   const generalTabContent = (
     <>
     <Grid container spacing={3}>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         {/* VI: Số chứng từ do BE cấp khi ghi sổ (bản nháp là "/") — chỉ đọc.
             EN: The entry number is assigned by the BE on posting (drafts show "/") — read-only. */}
         <TextField
@@ -2633,7 +2635,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           disabled
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.journal}</InputLabel>
           <Select
@@ -2645,14 +2647,14 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           >
             {journalOptions.map(journal => (
               <MenuItem key={journal.id} value={String(journal.id)}>
-                {journal.name ?? `Sổ #${journal.id}`}
+                {journal.name ?? t.journalNumberLabel(journal.id)}
                 {journal.code ? ` (${journal.code})` : ''}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -2664,18 +2666,18 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           onChange={event => setDate(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
           label={t.reference}
-          placeholder='VD: HD-001, QĐ vay…'
+          placeholder={t.exampleDocumentRefPlaceholder}
           value={ref}
           disabled={isReadonly || acting}
           onChange={event => setRef(event.target.value)}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.partner}</InputLabel>
           <Select
@@ -2699,17 +2701,17 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       {/* VI: Khối riêng cho hoá đơn (INV bán / BILL mua đối xứng nhau): số còn nợ (phải thu với INV, phải trả
           với BILL) + đã thanh toán (chỉ đọc) và bảng thanh toán liên quan — mirror các smart button/status của
           form hoá đơn Odoo. Số liệu BE tính ở DTO chi tiết (paymentState/amountResidual/relatedPayments); hoá
-          đơn nháp chưa có đối soát nào hiển thị "Chưa thanh toán" với còn nợ = tổng. Bảng đơn liên quan nằm
+          đơn nháp chưa có đối soát nào hiển thị t.unpaid với còn nợ = tổng. Bảng đơn liên quan nằm
           ngay dưới bảng thanh toán trong cùng khối này, nhãn/link đổi theo phía hoá đơn.
           EN: Invoice-only block (INV sales / BILL purchases mirrored): the open residual (receivable for INV,
           payable for BILL) + settled amount (read-only) and the related-payments table — mirrors the Odoo
           invoice form's status/smart buttons. The BE computes the figures in the detail DTO; a draft invoice
-          with no reconciliation shows "Chưa thanh toán" with the full residual. The related-orders table sits
+          with no reconciliation shows t.unpaid with the full residual. The related-orders table sits
           right below the payments table in this same block, with labels/links following the invoice side. */}
       {isInvoice && (
         <Box sx={{ mt: 3 }}>
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -2718,7 +2720,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 disabled
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -2758,7 +2760,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='paymentName'
                     hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'paymentName'}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+                    resizeAriaLabel={t.resizePaymentDocumentColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                     }
@@ -2767,7 +2769,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='date'
                       hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'date'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                      resizeAriaLabel={t.resizeDateColumn}
                       onResizePointerDown={(event, key) =>
                         relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                       }
@@ -2777,7 +2779,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='journalName'
                       hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'journalName'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                      resizeAriaLabel={t.resizeJournalColumn}
                       onResizePointerDown={(event, key) =>
                         relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                       }
@@ -2788,7 +2790,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='amount'
                       hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'amount'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+                      resizeAriaLabel={t.resizeAmountColumn}
                       onResizePointerDown={(event, key) =>
                         relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                       }
@@ -2799,7 +2801,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='reconciledAmount'
                       hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'reconciledAmount'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với hoá đơn này'
+                      resizeAriaLabel={t.resizeReconciledWithInvoiceColumn}
                       onResizePointerDown={(event, key) =>
                         relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                       }
@@ -2810,7 +2812,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='state'
                       hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'state'}
                       align='center'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      resizeAriaLabel={t.resizeStatusColumn}
                       onResizePointerDown={(event, key) =>
                         relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                       }
@@ -2836,7 +2838,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <TableRow
                     key={payment.paymentId ?? payment.name}
                     hover={payment.paymentId != null}
-                    title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+                    title={payment.paymentId != null ? t.openPaymentDocumentDetail : undefined}
                     onClick={payment.paymentId != null ? () => openPayment(payment.paymentId as number) : undefined}
                     sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
                   >
@@ -2860,7 +2862,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       </TableCell>
                     )}
                     {relatedPaymentsCols.isColumnVisible('state') && (
-                      <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+                      <TableCell align='center'>{paymentDocumentStateLabel(t, payment.state)}</TableCell>
                     )}
                     {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                     <TableCell />
@@ -2905,7 +2907,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='orderName'
                     hideResizeHandle={relatedOrdersPickerBoundaryKey === 'orderName'}
-                    resizeAriaLabel={`Kéo để thay đổi độ rộng cột ${relatedOrderNumberLabel}`}
+                    resizeAriaLabel={t.resizeRelatedOrderNumberColumn(relatedOrderNumberLabel)}
                     onResizePointerDown={(event, key) =>
                       relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
                     }
@@ -2916,7 +2918,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='dateOrder'
                       hideResizeHandle={relatedOrdersPickerBoundaryKey === 'dateOrder'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày đặt hàng'
+                      resizeAriaLabel={t.resizeOrderDateColumn}
                       onResizePointerDown={(event, key) =>
                         relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
                       }
@@ -2926,7 +2928,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='partnerName'
                       hideResizeHandle={relatedOrdersPickerBoundaryKey === 'partnerName'}
-                      resizeAriaLabel={`Kéo để thay đổi độ rộng cột ${relatedOrderPartnerLabel}`}
+                      resizeAriaLabel={t.resizeRelatedOrderPartnerColumn(relatedOrderPartnerLabel)}
                       onResizePointerDown={(event, key) =>
                         relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
                       }
@@ -2939,7 +2941,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='amountTotal'
                       hideResizeHandle={relatedOrdersPickerBoundaryKey === 'amountTotal'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Tổng tiền'
+                      resizeAriaLabel={t.resizeTotalAmountColumn}
                       onResizePointerDown={(event, key) =>
                         relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
                       }
@@ -2950,7 +2952,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='state'
                       hideResizeHandle={relatedOrdersPickerBoundaryKey === 'state'}
                       align='center'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      resizeAriaLabel={t.resizeStatusColumn}
                       onResizePointerDown={(event, key) =>
                         relatedOrdersColumnWidths.startColumnResize(event, key, visibleRelatedOrdersKeys)
                       }
@@ -2990,8 +2992,8 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       title={
                         hasLink
                           ? isVendorBill
-                            ? 'Mở chi tiết yêu cầu báo giá'
-                            : 'Mở chi tiết đơn bán'
+                            ? t.openRfqDetail
+                            : t.openSalesOrderDetail
                           : undefined
                       }
                       onClick={hasLink ? () => openRelatedOrder(order.orderId as number) : undefined}
@@ -3024,7 +3026,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                         </TableCell>
                       )}
                       {relatedOrdersCols.isColumnVisible('state') && (
-                        <TableCell align='center'>{relatedOrderStateLabelFn(order.state)}</TableCell>
+                        <TableCell align='center'>{relatedOrderStateLabelFn(t, order.state)}</TableCell>
                       )}
                       {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                       <TableCell />
@@ -3035,7 +3037,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             </Table>
           ) : (
             <Typography variant='body2' sx={{ color: 'text.secondary', ...journalTextSx }}>
-              {record?.invoiceOrigin || 'Chưa có đơn liên quan.'}
+              {record?.invoiceOrigin || t.noRelatedOrder}
             </Typography>
           )}
 
@@ -3097,7 +3099,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   }}>
                     {refundJournalHeading}
                   </Typography>
-                  {renderRelatedRefundsTable(relatedRefundsForInvoice, 'Mở chi tiết chứng từ hoàn này')}
+                  {renderRelatedRefundsTable(relatedRefundsForInvoice, t.openRefundDocumentDetail)}
                 </>
               )}
               {relatedReturnPickingsForInvoice.length > 0 && (
@@ -3128,7 +3130,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                         <ResizableTableCell
                           columnKey='pickingName'
                           hideResizeHandle={relatedReturnPickingsPickerBoundaryKey === 'pickingName'}
-                          resizeAriaLabel='Kéo để thay đổi độ rộng cột Số phiếu'
+                          resizeAriaLabel={t.resizeSlipNumberColumn}
                           onResizePointerDown={(event, key) =>
                             relatedReturnPickingsColumnWidths.startColumnResize(event, key, visibleRelatedReturnPickingsKeys)
                           }
@@ -3137,7 +3139,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                           <ResizableTableCell
                             columnKey='originPickingName'
                             hideResizeHandle={relatedReturnPickingsPickerBoundaryKey === 'originPickingName'}
-                            resizeAriaLabel='Kéo để thay đổi độ rộng cột Phiếu gốc'
+                            resizeAriaLabel={t.resizeSourceSlipColumn}
                             onResizePointerDown={(event, key) =>
                               relatedReturnPickingsColumnWidths.startColumnResize(event, key, visibleRelatedReturnPickingsKeys)
                             }
@@ -3147,7 +3149,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                           <ResizableTableCell
                             columnKey='dateDone'
                             hideResizeHandle={relatedReturnPickingsPickerBoundaryKey === 'dateDone'}
-                            resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày hoàn thành'
+                            resizeAriaLabel={t.resizeCompletionDateColumn}
                             onResizePointerDown={(event, key) =>
                               relatedReturnPickingsColumnWidths.startColumnResize(event, key, visibleRelatedReturnPickingsKeys)
                             }
@@ -3158,7 +3160,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                             columnKey='state'
                             hideResizeHandle={relatedReturnPickingsPickerBoundaryKey === 'state'}
                             align='center'
-                            resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                            resizeAriaLabel={t.resizeStatusColumn}
                             onResizePointerDown={(event, key) =>
                               relatedReturnPickingsColumnWidths.startColumnResize(event, key, visibleRelatedReturnPickingsKeys)
                             }
@@ -3185,7 +3187,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                           <TableRow
                             key={picking.id ?? picking.name}
                             hover={hasLink}
-                            title={hasLink ? 'Mở chi tiết phiếu trả kho này' : undefined}
+                            title={hasLink ? t.openReturnSlipDetail : undefined}
                             onClick={hasLink ? () => openReturnPicking(picking) : undefined}
                             sx={{ cursor: hasLink ? 'pointer' : 'default' }}
                           >
@@ -3204,7 +3206,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                               </TableCell>
                             )}
                             {relatedReturnPickingsCols.isColumnVisible('state') && (
-                              <TableCell align='center'>{pickingStateLabel(picking.state)}</TableCell>
+                              <TableCell align='center'>{pickingStateLabel(locale, picking.state)}</TableCell>
                             )}
                             {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                             <TableCell />
@@ -3234,7 +3236,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             fontFamily:
               JOURNAL_TEXT_FONT_FAMILY
           }}>{t.originalInvoiceHeading}</Typography>
-          {renderRelatedRefundsTable([record.reversedEntry], 'Mở chi tiết hoá đơn gốc này')}
+          {renderRelatedRefundsTable([record.reversedEntry], t.openOriginalInvoiceDetail)}
         </Box>
       )}
 
@@ -3270,7 +3272,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='payslipName'
                   hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'payslipName'}
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Phiếu lương'
+                  resizeAriaLabel={t.resizePayslipColumn}
                   onResizePointerDown={(event, key) =>
                     relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
                   }
@@ -3279,7 +3281,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='employeeName'
                     hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'employeeName'}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Nhân viên'
+                    resizeAriaLabel={t.resizeEmployeeColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
                     }
@@ -3290,7 +3292,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     columnKey='period'
                     hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'period'}
                     sx={{ whiteSpace: 'nowrap' }}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Kỳ lương'
+                    resizeAriaLabel={t.resizePayrollPeriodColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
                     }
@@ -3301,7 +3303,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     columnKey='netWage'
                     hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'netWage'}
                     align='right'
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Thực nhận'
+                    resizeAriaLabel={t.resizeNetPayColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
                     }
@@ -3312,7 +3314,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     columnKey='state'
                     hideResizeHandle={relatedPayslipsPickerBoundaryKey === 'state'}
                     align='center'
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                    resizeAriaLabel={t.resizeStatusColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPayslipsColumnWidths.startColumnResize(event, key, visibleRelatedPayslipsKeys)
                     }
@@ -3337,7 +3339,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <TableRow
                   key={payslip.payslipId ?? payslip.name}
                   hover={payslip.payslipId != null}
-                  title={payslip.payslipId != null ? 'Mở chi tiết phiếu lương này' : undefined}
+                  title={payslip.payslipId != null ? t.openPayslipDetail : undefined}
                   onClick={payslip.payslipId != null ? () => openPayslip(payslip.payslipId as number) : undefined}
                   sx={{ cursor: payslip.payslipId != null ? 'pointer' : 'default' }}
                 >
@@ -3392,7 +3394,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='paymentName'
                     hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'paymentName'}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+                    resizeAriaLabel={t.resizePaymentDocumentColumn}
                     onResizePointerDown={(event, key) =>
                       payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
                     }
@@ -3401,7 +3403,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='date'
                       hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'date'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                      resizeAriaLabel={t.resizeDateColumn}
                       onResizePointerDown={(event, key) =>
                         payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
                       }
@@ -3411,7 +3413,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='journalName'
                       hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'journalName'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                      resizeAriaLabel={t.resizeJournalColumn}
                       onResizePointerDown={(event, key) =>
                         payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
                       }
@@ -3422,7 +3424,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='amount'
                       hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'amount'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+                      resizeAriaLabel={t.resizeAmountColumn}
                       onResizePointerDown={(event, key) =>
                         payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
                       }
@@ -3433,7 +3435,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='reconciledAmount'
                       hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'reconciledAmount'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với bút toán này'
+                      resizeAriaLabel={t.resizeReconciledWithEntryColumn}
                       onResizePointerDown={(event, key) =>
                         payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
                       }
@@ -3444,7 +3446,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='state'
                       hideResizeHandle={payrollPaymentsPickerBoundaryKey === 'state'}
                       align='center'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                      resizeAriaLabel={t.resizeStatusColumn}
                       onResizePointerDown={(event, key) =>
                         payrollPaymentsColumnWidths.startColumnResize(event, key, visiblePayrollPaymentsKeys)
                       }
@@ -3470,7 +3472,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <TableRow
                     key={payment.paymentId ?? payment.name}
                     hover={payment.paymentId != null}
-                    title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+                    title={payment.paymentId != null ? t.openPaymentDocumentDetail : undefined}
                     onClick={payment.paymentId != null ? () => openPayment(payment.paymentId as number) : undefined}
                     sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
                   >
@@ -3496,7 +3498,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       </TableCell>
                     )}
                     {payrollPaymentsCols.isColumnVisible('state') && (
-                      <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+                      <TableCell align='center'>{paymentDocumentStateLabel(t, payment.state)}</TableCell>
                     )}
                     {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                     <TableCell />
@@ -3554,7 +3556,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='paymentName'
                   hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'paymentName'}
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Chứng từ thanh toán'
+                  resizeAriaLabel={t.resizePaymentDocumentColumn}
                   onResizePointerDown={(event, key) =>
                     relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                   }
@@ -3563,7 +3565,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='date'
                     hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'date'}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày'
+                    resizeAriaLabel={t.resizeDateColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                     }
@@ -3573,7 +3575,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='journalName'
                     hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'journalName'}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Sổ nhật ký'
+                    resizeAriaLabel={t.resizeJournalColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                     }
@@ -3584,7 +3586,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     columnKey='amount'
                     hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'amount'}
                     align='right'
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Số tiền'
+                    resizeAriaLabel={t.resizeAmountColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                     }
@@ -3595,7 +3597,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     columnKey='reconciledAmount'
                     hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'reconciledAmount'}
                     align='right'
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát với bút toán này'
+                    resizeAriaLabel={t.resizeReconciledWithEntryColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                     }
@@ -3606,7 +3608,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     columnKey='state'
                     hideResizeHandle={relatedPaymentsPickerBoundaryKey === 'state'}
                     align='center'
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Trạng thái'
+                    resizeAriaLabel={t.resizeStatusColumn}
                     onResizePointerDown={(event, key) =>
                       relatedPaymentsColumnWidths.startColumnResize(event, key, visibleRelatedPaymentsKeys)
                     }
@@ -3632,7 +3634,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <TableRow
                   key={payment.paymentId ?? payment.name}
                   hover={payment.paymentId != null}
-                  title={payment.paymentId != null ? 'Mở chi tiết chứng từ thanh toán này' : undefined}
+                  title={payment.paymentId != null ? t.openPaymentDocumentDetail : undefined}
                   onClick={payment.paymentId != null ? () => openPayment(payment.paymentId as number) : undefined}
                   sx={{ cursor: payment.paymentId != null ? 'pointer' : 'default' }}
                 >
@@ -3658,7 +3660,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     </TableCell>
                   )}
                   {relatedPaymentsCols.isColumnVisible('state') && (
-                    <TableCell align='center'>{paymentDocumentStateLabel(payment.state)}</TableCell>
+                    <TableCell align='center'>{paymentDocumentStateLabel(t, payment.state)}</TableCell>
                   )}
                   {/* VI: Ô trống khớp cột nút chọn cột trên hàng tiêu đề. EN: Empty cell matching the header row's column-picker cell. */}
                   <TableCell />
@@ -3723,7 +3725,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   <ResizableTableCell
                     columnKey='moveName'
                     hideResizeHandle={reconciledItemsPickerBoundaryKey === 'moveName'}
-                    resizeAriaLabel='Kéo để thay đổi độ rộng cột Số chứng từ'
+                    resizeAriaLabel={t.resizeDocumentNumberColumn}
                     onResizePointerDown={(event, key) =>
                       reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                     }
@@ -3732,7 +3734,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='account'
                       hideResizeHandle={reconciledItemsPickerBoundaryKey === 'account'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Tài khoản'
+                      resizeAriaLabel={t.resizeAccountColumn}
                       onResizePointerDown={(event, key) =>
                         reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                       }
@@ -3742,7 +3744,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='lineName'
                       hideResizeHandle={reconciledItemsPickerBoundaryKey === 'lineName'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Diễn giải'
+                      resizeAriaLabel={t.resizeDescriptionColumn}
                       onResizePointerDown={(event, key) =>
                         reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                       }
@@ -3752,7 +3754,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <ResizableTableCell
                       columnKey='partnerName'
                       hideResizeHandle={reconciledItemsPickerBoundaryKey === 'partnerName'}
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đối tác'
+                      resizeAriaLabel={t.dragResizePartnerColumn}
                       onResizePointerDown={(event, key) =>
                         reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                       }
@@ -3763,7 +3765,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='debit'
                       hideResizeHandle={reconciledItemsPickerBoundaryKey === 'debit'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Nợ'
+                      resizeAriaLabel={t.dragResizeDebitColumn}
                       onResizePointerDown={(event, key) =>
                         reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                       }
@@ -3774,7 +3776,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='credit'
                       hideResizeHandle={reconciledItemsPickerBoundaryKey === 'credit'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Có'
+                      resizeAriaLabel={t.dragResizeCreditColumn}
                       onResizePointerDown={(event, key) =>
                         reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                       }
@@ -3785,7 +3787,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       columnKey='reconciledAmount'
                       hideResizeHandle={reconciledItemsPickerBoundaryKey === 'reconciledAmount'}
                       align='right'
-                      resizeAriaLabel='Kéo để thay đổi độ rộng cột Đã đối soát'
+                      resizeAriaLabel={t.dragResizeReconciledColumn}
                       onResizePointerDown={(event, key) =>
                         reconciledItemsColumnWidths.startColumnResize(event, key, visibleReconciledItemsKeys)
                       }
@@ -3825,7 +3827,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     <TableRow
                       key={`${item.lineId ?? 'line'}-${index}`}
                       hover={item.moveId != null}
-                      title={item.moveId != null ? 'Mở bút toán chứa dòng này' : undefined}
+                      title={item.moveId != null ? t.openJournalEntryContainingLine : undefined}
                       onClick={
                         item.moveId != null
                           ? () => router.push(`${localePrefix}/accounting/entries/${item.moveId}`)
@@ -3971,9 +3973,9 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   )
 
   // VI: Nhãn dòng thuế trong khối tổng cộng suy từ các dòng thuế thật của hoá đơn: một tỷ lệ duy nhất ⇒
-  //     "Thuế GTGT 10%:", nhiều tỷ lệ ⇒ "Thuế GTGT:" chung.
+  //     "Thuế GTGT 10%:", nhiều tỷ lệ ⇒ t.vatTaxLabel chung.
   // EN: The tax label in the totals block derives from the invoice's real tax lines: a single rate ⇒
-  //     "Thuế GTGT 10%:", multiple rates ⇒ a plain "Thuế GTGT:".
+  //     "Thuế GTGT 10%:", multiple rates ⇒ a plain t.vatTaxLabel.
   const invoiceTaxRates = Array.from(
     new Set(
       invoiceLines
@@ -3983,13 +3985,13 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
     )
   ).sort()
 
-  const invoiceTaxTotalLabel = invoiceTaxRates.length === 1 ? `Thuế GTGT ${invoiceTaxRates[0]}:` : 'Thuế GTGT:'
+  const invoiceTaxTotalLabel = invoiceTaxRates.length === 1 ? t.vatTaxWithRate(invoiceTaxRates[0]) : t.vatTaxLabel
 
   // VI: Nhãn dòng còn nợ trong khối tổng cộng theo phía hoá đơn (INV: còn nợ/phải thu; BILL: còn phải trả;
   //     chứng từ hoàn RINV/RBILL: còn phải hoàn).
   // EN: The residual row label in the totals block by invoice side (INV: still owed/receivable; BILL: payable;
   //     refunds RINV/RBILL: still to refund).
-  const invoiceResidualLabel = isRefund ? 'Còn phải hoàn' : isVendorBill ? 'Còn phải trả' : t.outstanding
+  const invoiceResidualLabel = isRefund ? t.refundOutstandingLabel : isVendorBill ? t.stillToPayLabel : t.outstanding
 
   const fmtInvoiceMoney = (value?: number | string | null) =>
     value == null || value === '' ? '—' : formatMoney(Number(value))
@@ -4020,7 +4022,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <TableRow>
               <ResizableTableCell
                 columnKey='productName'
-                resizeAriaLabel='Kéo để thay đổi độ rộng cột Sản phẩm / Diễn giải'
+                resizeAriaLabel={t.dragResizeProductDescriptionColumn}
                 hideResizeHandle={invoiceLinesPickerBoundaryKey === 'productName'}
                 onResizePointerDown={(event, key) =>
                   invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
@@ -4030,7 +4032,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='quantity'
                   align='right'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Số lượng'
+                  resizeAriaLabel={t.dragResizeQuantityColumn}
                   hideResizeHandle={invoiceLinesPickerBoundaryKey === 'quantity'}
                   onResizePointerDown={(event, key) =>
                     invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
@@ -4040,7 +4042,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               {invoiceProductLinesCols.isColumnVisible('uomName') && (
                 <ResizableTableCell
                   columnKey='uomName'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Đơn vị'
+                  resizeAriaLabel={t.dragResizeUnitColumn}
                   hideResizeHandle={invoiceLinesPickerBoundaryKey === 'uomName'}
                   onResizePointerDown={(event, key) =>
                     invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
@@ -4051,7 +4053,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='priceUnit'
                   align='right'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Đơn giá'
+                  resizeAriaLabel={t.dragResizeUnitPriceColumn}
                   hideResizeHandle={invoiceLinesPickerBoundaryKey === 'priceUnit'}
                   onResizePointerDown={(event, key) =>
                     invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
@@ -4061,7 +4063,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               {invoiceProductLinesCols.isColumnVisible('taxNames') && (
                 <ResizableTableCell
                   columnKey='taxNames'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Thuế'
+                  resizeAriaLabel={t.dragResizeTaxColumn}
                   hideResizeHandle={invoiceLinesPickerBoundaryKey === 'taxNames'}
                   onResizePointerDown={(event, key) =>
                     invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
@@ -4072,7 +4074,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='priceSubtotal'
                   align='right'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Thành tiền (chưa thuế)'
+                  resizeAriaLabel={t.dragResizeSubtotalExclTaxColumn}
                   hideResizeHandle={invoiceLinesPickerBoundaryKey === 'priceSubtotal'}
                   onResizePointerDown={(event, key) =>
                     invoiceLinesColumnWidths.startColumnResize(event, key, visibleInvoiceLinesKeys)
@@ -4186,7 +4188,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       {/* VI: Khối dư chưa phân bổ thu gọn ngay dưới khối tổng cộng, cùng chiều ngang 320px và cùng
           canh phải như khối tổng cộng, tách khỏi khối tổng cộng bằng một dấu ngắt (Divider) và
           khoảng cách lớn hơn một chút (đổi tên/trình bày 2026-12-27 theo yêu cầu người dùng; tiêu
-          đề theo chiều như Odoo: INV "Dư có chưa phân bổ", BILL "Dư nợ chưa phân bổ"): mỗi hàng gồm
+          đề theo chiều như Odoo: INV "Dư có chưa phân bổ", BILL t.unallocatedDebitBalance): mỗi hàng gồm
           số hiệu thanh toán liên kết tới chứng từ thanh toán tương ứng (dài thì cắt bằng dấu … ở
           cuối, rê chuột lên số hiệu hiện đầy đủ qua tooltip; bấm số hiệu mở chi tiết thanh toán
           F-21), ngày của thanh toán, giá trị tiền sẽ đối soát của thanh toán đó (= min(nợ hoá đơn,
@@ -4225,7 +4227,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               fontFamily: JOURNAL_TEXT_FONT_FAMILY
             }}
           >
-            {record.moveType === 'in_invoice' ? 'Dư nợ chưa phân bổ' : t.unallocatedCreditTitle}
+            {record.moveType === 'in_invoice' ? t.unallocatedDebitBalance : t.unallocatedCreditTitle}
           </Typography>
           {invoiceReconcilePayments.map(candidate => {
             const paymentLabel =
@@ -4364,7 +4366,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       displayEmpty
                       disabled={acting}
                       MenuProps={journalSelectMenuProps}
-                      inputProps={{ 'aria-label': 'Sản phẩm trên dòng hoá đơn' }}
+                      inputProps={{ 'aria-label': t.invoiceLineProduct }}
                       sx={journalTextSx}
                       onChange={event => {
                         const productId = String(event.target.value)
@@ -4442,7 +4444,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     fullWidth
                     value={line.name}
                     disabled={acting}
-                    inputProps={{ 'aria-label': 'Diễn giải dòng hoá đơn' }}
+                    inputProps={{ 'aria-label': t.invoiceLineDescription }}
                     sx={{ '& .MuiInputBase-input': journalTextSx }}
                     onChange={event => updateInvoiceEditLine(line.key, { name: event.target.value })}
                   />
@@ -4453,7 +4455,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     type='number'
                     value={line.quantity}
                     disabled={acting}
-                    inputProps={{ 'aria-label': 'Số lượng dòng hoá đơn', min: 0, step: 'any' }}
+                    inputProps={{ 'aria-label': t.invoiceLineQuantity, min: 0, step: 'any' }}
                     sx={{ '& .MuiInputBase-input': { ...journalTextSx, textAlign: 'right' } }}
                     onChange={event => updateInvoiceEditLine(line.key, { quantity: event.target.value })}
                   />
@@ -4464,8 +4466,8 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                     type='number'
                     value={line.priceUnit}
                     disabled={acting}
-                    placeholder={isVendorBill ? 'Giá NCC/giá chuẩn khi lưu' : undefined}
-                    inputProps={{ 'aria-label': 'Đơn giá dòng hoá đơn', min: 0, step: 'any' }}
+                    placeholder={isVendorBill ? t.vendorPriceStandardPriceOnSave : undefined}
+                    inputProps={{ 'aria-label': t.invoiceLineUnitPrice, min: 0, step: 'any' }}
                     sx={{ '& .MuiInputBase-input': { ...journalTextSx, textAlign: 'right' } }}
                     onChange={event => updateInvoiceEditLine(line.key, { priceUnit: event.target.value })}
                   />
@@ -4487,7 +4489,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                       // empty invoice) can still pick taxes.
                       disabled={acting || line.lineId != null}
                       MenuProps={journalSelectMenuProps}
-                      inputProps={{ 'aria-label': 'Thuế áp dụng trên dòng hoá đơn' }}
+                      inputProps={{ 'aria-label': t.invoiceLineTax }}
                       sx={journalTextSx}
                       renderValue={selected =>
                         selected
@@ -4553,7 +4555,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           go through the origin order (reset to quotation, add the line, re-confirm) or a fresh invoice from
           an order. An invoice with no persisted lines yet (manual creation) can still add lines. */}
       <Tooltip
-        title={invoiceEditLines.some(line => line.lineId != null) ? 'Hoá đơn đã có dòng hàng hoá không thêm được dòng mới — thêm sản phẩm đó trên đơn gốc (đưa về báo giá → thêm dòng → Xác nhận lại) hoặc lập hoá đơn mới từ đơn' : 'Thêm dòng hàng hoá mới'}
+        title={invoiceEditLines.some(line => line.lineId != null) ? t.invoiceHasLinesCannotAddNewLine : t.addNewProductLine}
         slotProps={journalTooltipSlotProps}
       >
         <span>
@@ -4568,10 +4570,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         </span>
       </Tooltip>
       <Typography variant='body2' sx={{ color: 'text.secondary', mt: 1, ...journalTextSx }}>
-        Bấm Lưu dòng (đĩa mềm) hoặc Ghi sổ để hệ thống tính lại thuế, tổng tiền, dòng công nợ và định giá kho
-        (COGS/152) theo các dòng trên. Thuế của dòng đã có bị khoá (không sửa/bỏ thuế) và hoá đơn đã có dòng
-        không thêm được dòng hàng mới — muốn có hàng mới, thêm sản phẩm đó trên đơn gốc (đưa về báo giá → thêm dòng → Xác nhận lại)
-        hoặc lập hoá đơn mới từ đơn. Số lượng tồn kho vật lý chỉ thay đổi qua phiếu nhập/xuất kho.
+        {t.journalLinesSaveNote}
       </Typography>
 
       {/* VI: Khối tổng cộng dự kiến khi đang sửa (BE chốt số chính thức khi lưu/ghi sổ).
@@ -4579,10 +4578,10 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
         <Box sx={{ minWidth: 320 }}>
           {[
-            { label: 'Số tiền trước thuế (dự kiến):', value: fmtInvoiceMoney(invoicePreviewTotals.untaxed) },
-            { label: 'Thuế (dự kiến):', value: fmtInvoiceMoney(invoicePreviewTotals.tax) },
+            { label: t.preTaxAmountEstimated, value: fmtInvoiceMoney(invoicePreviewTotals.untaxed) },
+            { label: t.taxEstimated, value: fmtInvoiceMoney(invoicePreviewTotals.tax) },
             {
-              label: 'Tổng cộng (dự kiến)',
+              label: t.totalEstimated,
               value: fmtInvoiceMoney(invoicePreviewTotals.untaxed + invoicePreviewTotals.tax),
               bold: true
             }
@@ -4687,14 +4686,14 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             <TableRow>
               <ResizableTableCell
                 columnKey='account'
-                resizeAriaLabel='Kéo để thay đổi độ rộng cột Tài khoản'
+                resizeAriaLabel={t.resizeAccountColumn}
                 hideResizeHandle={linesPickerBoundaryKey === 'account'}
                 onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
               >{t.account}</ResizableTableCell>
               {visibleLineColumns.name && (
                 <ResizableTableCell
                   columnKey='name'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Diễn giải'
+                  resizeAriaLabel={t.resizeDescriptionColumn}
                   hideResizeHandle={linesPickerBoundaryKey === 'name'}
                   onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >{t.narration}</ResizableTableCell>
@@ -4702,7 +4701,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               {visibleLineColumns.partner && (
                 <ResizableTableCell
                   columnKey='partner'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Đối tác'
+                  resizeAriaLabel={t.dragResizePartnerColumn}
                   hideResizeHandle={linesPickerBoundaryKey === 'partner'}
                   onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >{t.partner}</ResizableTableCell>
@@ -4710,7 +4709,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               {visibleLineColumns.dateMaturity && (
                 <ResizableTableCell
                   columnKey='dateMaturity'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Ngày đến hạn'
+                  resizeAriaLabel={t.dragResizeDueDateColumn}
                   hideResizeHandle={linesPickerBoundaryKey === 'dateMaturity'}
                   onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >{t.dueDate}</ResizableTableCell>
@@ -4719,7 +4718,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='debit'
                   align='right'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Nợ'
+                  resizeAriaLabel={t.dragResizeDebitColumn}
                   hideResizeHandle={linesPickerBoundaryKey === 'debit'}
                   onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >{t.debit}</ResizableTableCell>
@@ -4728,7 +4727,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='credit'
                   align='right'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Có'
+                  resizeAriaLabel={t.dragResizeCreditColumn}
                   hideResizeHandle={linesPickerBoundaryKey === 'credit'}
                   onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >{t.credit}</ResizableTableCell>
@@ -4737,7 +4736,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 <ResizableTableCell
                   columnKey='actions'
                   align='center'
-                  resizeAriaLabel='Kéo để thay đổi độ rộng cột Thao tác'
+                  resizeAriaLabel={t.dragResizeActionsColumn}
                   hideResizeHandle={linesPickerBoundaryKey === 'actions'}
                   onResizePointerDown={(event, key) => linesColumnWidths.startColumnResize(event, key, visibleLinesKeys)}
                 >{t.actions}</ResizableTableCell>
@@ -4864,7 +4863,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                         <IconButton
                           color='error'
                           size='small'
-                          aria-label={`Xóa dòng ${lineIndex + 1}`}
+                          aria-label={t.deleteLine2(lineIndex + 1)}
                           disabled={acting}
                           onClick={() => setLines(prev => prev.filter((_, i) => i !== lineIndex))}
                         >
@@ -4932,8 +4931,8 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           }}
         >
           {balanced
-            ? `Cân bằng: Tổng Nợ = Tổng Có = ${formatMoney(totalDebit)}.`
-            : `Chênh lệch: ${formatMoney(totalDebit - totalCredit)} (Tổng Nợ − Tổng Có). Mỗi dòng cần một tài khoản và đúng một phía Nợ hoặc Có.`}
+            ? t.balancedTotalDebitEqualsCredit(formatMoney(totalDebit))
+            : t.differenceTotalDebitMinusCredit(formatMoney(totalDebit - totalCredit))}
         </Typography>
       )}
 
@@ -5008,10 +5007,10 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
               <i className='tabler-arrow-left' />
             </IconButton>
           </Tooltip>
-          {/* VI: Tiêu đề chế độ sửa chỉ hiện số chứng từ (không tiền tố "Chi tiết bút toán"); fallback khi chưa tải được tên.
-              EN: Edit-mode heading shows only the entry number (no "Chi tiết bút toán" prefix); falls back when the name has not loaded. */}
+          {/* VI: Tiêu đề chế độ sửa chỉ hiện số chứng từ (không tiền tố t.journalEntryDetail); fallback khi chưa tải được tên.
+              EN: Edit-mode heading shows only the entry number (no t.journalEntryDetail prefix); falls back when the name has not loaded. */}
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createJournalEntry : recordDisplayName || 'Chi tiết bút toán'}
+            {isCreate ? t.createJournalEntry : recordDisplayName || t.journalEntryDetail}
           </Typography>
           </Box>
           {/* VI: Cụm phải của hàng tiêu đề dạng cột canh phải (alignItems flex-end): wordmark trạng thái ở trên,
@@ -5254,15 +5253,14 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         invoiceReconcilePayments.length > 0 && (
         <Alert severity='info' sx={{ mt: 2, mb: '20px', ...journalTextSx }}>
           {record.moveType === 'in_invoice'
-            ? 'Bạn có dư nợ chưa phân bổ được kê dưới đây cho nhà cung cấp này.'
-            : 'Bạn có dư có chưa phân bổ được kê dưới đây cho khách hàng này.'}
+            ? t.unallocatedDebitForVendor
+            : t.unallocatedCreditForCustomer}
         </Alert>
       )}
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2, ...journalTextSx }}>
-          Nhấn nút Lưu (icon đĩa mềm ở header) để lưu bút toán nháp trước; lưu xong nút Ghi sổ (icon ổ khoá) mới
-          hiện để ghi sổ (số chứng từ được cấp khi ghi sổ).
+          {t.journalCreateSaveFirstNote}
         </Typography>
       )}
 
@@ -5276,9 +5274,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           it. The BE performs the removal on save (see JournalEntryService.update). */}
       {record && isManualEntry && record.state === 'draft' && hasPaymentOrReconciledLine && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2, ...journalTextSx }}>
-          Bút toán thanh toán đã đối soát: đổi tài khoản, số tiền hoặc ngày của dòng đã đối soát rồi lưu sẽ gỡ đối
-          soát với hoá đơn/bill liên quan (hoá đơn về chưa thanh toán hoặc thanh toán một phần); chỉ sửa diễn
-          giải, đối tác hoặc ngày đến hạn thì đối soát giữ nguyên.
+          {t.reconciledPaymentEntryEditNote}
         </Typography>
       )}
 
@@ -5290,11 +5286,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           ordered total show an orange warning with an open-origin-order button to reset it to quotation. */}
       {isInvoiceDraft && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2, ...journalTextSx }}>
-          Hoá đơn/bill/chứng từ hoàn nháp: sửa dòng hàng hoá ở tab Chi tiết hoá đơn rồi bấm Lưu dòng (đĩa mềm) hoặc Ghi sổ
-          để hệ thống tính lại thuế/tổng/công nợ. Nếu lượng vượt số đặt của gia đình đơn, hãy mở đơn gốc từ
-          dòng cảnh báo để đưa về báo giá, sửa lượng rồi xác nhận lại (sinh phiếu giao/nhập bổ sung phần
-          tăng). Đưa về nháp từ trạng thái đã ghi sổ sẽ gỡ đối soát với các chứng từ thanh toán liên quan
-          (chứng từ thanh toán giữ nguyên).
+          {t.draftInvoiceLinesEditNote}
         </Typography>
       )}
 
@@ -5377,12 +5369,11 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         <DialogTitle>{t.resetEntryToDraft}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn đưa bút toán{' '}
-            <strong>{recordDisplayName}</strong> về trạng thái Nháp?
+            {t.resetJournalEntryPrefix}{' '}
+            <strong>{recordDisplayName}</strong>{' '}{t.resetJournalEntrySuffix}
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            Sau khi đưa về nháp sẽ sửa được bút toán; muốn xóa phải hủy bút toán trước rồi mới xóa được. Số chứng
-            từ đã cấp được giữ nguyên và dùng lại khi ghi sổ lần sau nếu BE cho phép.
+            {t.journalResetToDraftNote}
           </Typography>
           {isInvoice && record?.state === 'posted' && (
 
@@ -5393,16 +5384,14 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
             //     drafting; the payment documents stay for reuse (the Reconcile button or a new payment)
             //     once the invoice re-posts.
             <Typography variant='body2' sx={{ mt: 2, color: 'warning.main' }}>
-              Riêng hoá đơn/bill/chứng từ hoàn đã ghi sổ: đối soát với các chứng từ thanh toán liên quan sẽ bị gỡ khi đưa về
-              nháp (chứng từ thanh toán giữ nguyên, hiện đã gỡ đối soát ở trang Chứng từ thanh toán). Sau khi ghi
-              sổ lại, dùng nút Đối soát để đối soát với thanh toán cũ nếu phù hợp, hoặc tạo chứng từ thanh toán mới.
+              {t.postedInvoiceResetToDraftNote}
             </Typography>
           )}
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setResetDialogOpen(false)} disabled={acting}>{t.cancel}</Button>
           <Button variant='contained' onClick={handleResetToDraft} disabled={acting}>
-            {acting ? 'Đang đưa về nháp…' : t.resetToDraft}
+            {acting ? t.returningToDraft : t.resetToDraft}
           </Button>
         </DialogActions>
       </Dialog>
@@ -5411,18 +5400,17 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         <DialogTitle>{t.cancelEntry}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn hủy bút toán{' '}
+            {t.cancelJournalEntryPrefix}{' '}
             <strong>{recordDisplayName}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            Sau khi hủy, bút toán chuyển sang Đã hủy và nút Xóa sẽ xuất hiện để xóa hẳn; vẫn có thể đưa về nháp
-            bằng nút Đưa về nháp nếu muốn sửa tiếp.
+            {t.journalCancelNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setCancelDialogOpen(false)} disabled={acting}>{t.noCancel}</Button>
           <Button variant='contained' onClick={handleCancelEntry} disabled={acting}>
-            {acting ? 'Đang hủy…' : t.cancelEntry}
+            {acting ? t.cancelingLabel : t.cancelEntry}
           </Button>
         </DialogActions>
       </Dialog>
@@ -5431,17 +5419,17 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         <DialogTitle>{t.deleteEntryTitle}</DialogTitle>
         <DialogContent>
           <Typography>
-            Bạn có chắc muốn xóa bút toán đã hủy{' '}
+            {t.deleteJournalEntryPrefix}{' '}
             <strong>{recordDisplayName}</strong>?
           </Typography>
           <Typography variant='body2' sx={{ mt: 2, color: 'text.secondary' }}>
-            Thao tác này xóa cứng bút toán đã hủy qua DELETE /acc/journal-entries/{'{id}'} và không thể hoàn tác.
+            {t.journalDeleteNote}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button variant='outlined' onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>{t.cancel}</Button>
           <Button variant='contained' color='error' onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Đang xóa…' : t.deleteEntryTitle}
+            {deleting ? t.deletingLabel : t.deleteEntryTitle}
           </Button>
         </DialogActions>
       </Dialog>

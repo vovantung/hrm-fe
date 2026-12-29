@@ -183,7 +183,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const tax = json?.data as TaxRecordType
@@ -221,8 +221,8 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -239,7 +239,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
 
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên thuế là bắt buộc.')
+      setError(t.taxNameRequired)
 
       return
     }
@@ -247,7 +247,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
     const amountValue = amount.trim() === '' ? null : Number(amount)
 
     if (amountValue !== null && Number.isNaN(amountValue)) {
-      setError('Giá trị thuế không hợp lệ (phải là số).')
+      setError(t.taxValueInvalid)
       setSaving(false)
 
       return
@@ -256,7 +256,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
     const sequenceValue = sequence.trim() === '' ? null : Number(sequence)
 
     if (sequenceValue !== null && (Number.isNaN(sequenceValue) || !Number.isInteger(sequenceValue) || sequenceValue < 0)) {
-      setError('Số thứ tự không hợp lệ (phải là số nguyên từ 0 trở lên).')
+      setError(t.invalidSequenceNumberMessage)
       setSaving(false)
 
       return
@@ -296,7 +296,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -310,7 +310,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu thuế.')
+        setSuccess(t.taxSaved)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveTaxFailed)
@@ -323,7 +323,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createTax : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createTax : t.saveChangesLabel
 
   // VI: Loại/nhóm của bản ghi cũ có thể nằm ngoài danh sách tải được (giá trị lạ/id đã lưu trữ) — bổ sung chính
   //     giá trị đó vào select tương ứng để form không làm mất dữ liệu khi lưu.
@@ -336,7 +336,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
 
   const groupSelectOptions =
     taxGroupId && !groupOptions.some(group => String(group.id) === taxGroupId)
-      ? [{ id: Number(taxGroupId), name: `Nhóm thuế #${taxGroupId}` }, ...groupOptions]
+      ? [{ id: Number(taxGroupId), name: t.taxGroupLabel(taxGroupId) }, ...groupOptions]
       : groupOptions
 
   if (loading) {
@@ -399,12 +399,12 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createTax : `Chi tiết thuế${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createTax : `${t.taxDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -437,14 +437,13 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Thuế mới sẽ được tạo qua POST {erpUrl}/api/config/taxes. Chỉ tên thuế là bắt buộc.
+          {t.newTaxNote(erpUrl)}
         </Typography>
       )}
 
       {record?.amount_type === 'group' && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Đây là thuế nhóm (group): danh sách thuế con hiện tại được giữ nguyên ở DB, form này không sửa được
-          các thuế con.
+          {t.groupTaxNote}
         </Typography>
       )}
 
@@ -462,9 +461,9 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
       {/* VI: Vùng cuộn nội bộ như sườn các trang chi tiết trước (header cố định, form cuộn trong khung cố định). */}
       {/* EN: Internal scroll area like the previous detail skeletons (fixed header, form scrolls in the fixed frame). */}
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
-        <Box sx={{ mt: 4, maxWidth: 760 }}>
+        <Box sx={{ mt: 4 }}>
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={8}>
+            <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
               <TextField
                 fullWidth
                 size='small'
@@ -475,7 +474,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 required
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
@@ -486,7 +485,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 inputProps={{ inputMode: 'numeric' }}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.taxType}</InputLabel>
                 <Select
@@ -503,19 +502,19 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField
                 fullWidth
                 size='small'
-                label='Giá trị thuế'
+                label={t.taxValueLabel}
                 value={amount}
                 onChange={event => setAmount(event.target.value)}
                 disabled={saving}
                 inputProps={{ inputMode: 'decimal' }}
-                helperText='Theo % với loại phần trăm; để trống = 0'
+                helperText={t.taxPercentHint}
               />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.appliesTo}</InputLabel>
                 <Select
@@ -532,7 +531,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.taxGroup}</InputLabel>
                 <Select
@@ -546,13 +545,13 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                   </MenuItem>
                   {groupSelectOptions.map(group => (
                     <MenuItem key={group.id} value={String(group.id)}>
-                      {group.name ?? `Nhóm thuế #${group.id}`}
+                      {group.name ?? t.taxGroupByIdLabel(group.id)}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.country}</InputLabel>
                 <Select
@@ -566,13 +565,13 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                   </MenuItem>
                   {countryOptions.map(country => (
                     <MenuItem key={country.id} value={String(country.id)}>
-                      {country.name ?? `Quốc gia #${country.id}`}
+                      {country.name ?? t.countryIdLabel(country.id)}
                     </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.taxAccount}</InputLabel>
                 <Select
@@ -582,7 +581,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                   disabled={saving}
                 >
                   <MenuItem value=''>
-                    <em>(Không đặt — giữ nguyên dòng phân bổ hiện có khi sửa)</em>
+                    <em>{t.notSetKeepAllocationHint}</em>
                   </MenuItem>
                   {accountOptions.map(account => (
                     <MenuItem key={account.id} value={String(account.id)}>
@@ -593,7 +592,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.cashBasisTransitAccount}</InputLabel>
                 <Select
@@ -614,7 +613,7 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>
                 <InputLabel>{t.taxPointLabel}</InputLabel>
                 <Select
@@ -631,12 +630,12 @@ const ThueDetail = ({ taxId }: { taxId?: string }) => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControlLabel
                 control={
                   <Switch checked={priceInclude} onChange={event => setPriceInclude(event.target.checked)} disabled={saving} />
                 }
-                label='Giá đã bao gồm thuế'
+                label={t.priceIncludesTaxLabel}
               />
             </Grid>
             <Grid item xs={12}>

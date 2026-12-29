@@ -86,7 +86,7 @@ const PhieuLuongCreate = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setEmployees((json?.data?.items ?? []) as EmployeeOptionType[])
@@ -117,19 +117,19 @@ const PhieuLuongCreate = () => {
 
   async function handleCreate() {
     if (!employeeId) {
-      setError('Vui lòng chọn nhân viên.')
+      setError(t.selectEmployeeMessage)
 
       return
     }
 
     if (!dateFrom || !dateTo) {
-      setError('Vui lòng nhập đầy đủ kỳ lương (từ ngày – đến ngày).')
+      setError(t.payPeriodRequiredMessage)
 
       return
     }
 
     if (dateFrom > dateTo) {
-      setError('Ngày bắt đầu kỳ lương phải trước hoặc bằng ngày kết thúc.')
+      setError(t.payPeriodStartBeforeEndMessage)
 
       return
     }
@@ -142,7 +142,7 @@ const PhieuLuongCreate = () => {
       const amount = Number(row.amount)
 
       if (row.amount.trim() === '' || Number.isNaN(amount)) {
-        setError('Các dòng nhập liệu phải có số tiền hợp lệ.')
+        setError(t.inputLinesValidAmountMessage)
 
         return
       }
@@ -156,7 +156,7 @@ const PhieuLuongCreate = () => {
       const inputTypeId = Number(row.inputTypeId)
 
       if (row.inputTypeId.trim() === '' || !Number.isInteger(inputTypeId) || inputTypeId < 1) {
-        setError('Mỗi dòng nhập liệu phải có Input Type ID dạng số nguyên dương.')
+        setError(t.inputLinePositiveIntegerIdMessage)
 
         return
       }
@@ -187,7 +187,7 @@ const PhieuLuongCreate = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       // VI: API HR trả thẳng DTO { payslipId, ... } (hoặc bọc ApiResponse) — lấy id phiếu vừa tạo để mở chi tiết.
@@ -275,7 +275,7 @@ const PhieuLuongCreate = () => {
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           <Button variant='contained' onClick={handleCreate} disabled={saving || !employeeId}>
-            {saving ? 'Đang tạo…' : t.createPayslip}
+            {saving ? t.creatingLabel : t.createPayslip}
           </Button>
           {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt cuối cụm nút header, sau nút Tạo — góc phải
               trên cùng như trang danh sách và chi tiết phiếu lương (hàng tiêu đề căn trên) nên nút đứng đúng một
@@ -288,9 +288,7 @@ const PhieuLuongCreate = () => {
       </Box>
 
       <Alert severity='info' sx={{ mt: 3 }}>
-        Phiếu lương sau khi tạo sẽ tự tính dòng lương theo cấu trúc lương gắn trực tiếp trên nhân viên (không qua loại
-        cấu trúc). Backend yêu cầu mỗi dòng nhập liệu phải có Input Type ID — nếu cấu trúc lương không cấu hình cho
-        phép các loại nhập liệu này, ERP sẽ trả lỗi rõ ràng.
+        {t.payslipCreateAutoComputeNote}
       </Alert>
 
       {error && (
@@ -302,20 +300,22 @@ const PhieuLuongCreate = () => {
       {/* VI: Vùng cuộn nội bộ như sườn trang báo cáo (header cố định ở trên, phần form cuộn bên trong khung cố định; minWidth: 0 + overflowX auto để nội dung rộng cuộn ngang trong khung thay vì tràn/cắt ở mép phải).
           EN: Internal scroll area like the report-page skeleton (fixed header above, form scrolls inside the fixed frame; minWidth: 0 + overflowX auto let wide content scroll horizontally within the frame instead of overflowing/getting clipped at the right edge). */}
       <Box sx={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'auto' }}>
+        {/* VI: Hàng kỳ lương và các dòng nhập liệu dùng đúng lưới cột chuẩn trang chi tiết như mọi trang chi tiết khác — nhân viên là ô rộng (md=8/lg=6/xl=4.8), từ/đến ngày và 4 ô nhập liệu mỗi dòng (mã/tên/số tiền/loại nhập liệu) là ô thường, ô nút xóa cũng là một ô thường.
+            EN: The pay-period row and the input lines use the standard detail-page column grid like every other detail page — employee is the wide cell (md=8/lg=6/xl=4.8), from/to dates and the four input-line fields (code/name/amount/input type) are normal cells, and the delete-button cell is a normal cell too. */}
         <Grid container spacing={4} sx={{ mt: 2 }}>
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
           <FormControl fullWidth size='small' required>
             <InputLabel>{t.employee}</InputLabel>
             <Select label={t.employee} value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
               {employees.map(employee => (
                 <MenuItem key={employee.id} value={String(employee.id)}>
-                  {employee.name ?? `Nhân viên #${employee.id}`}
+                  {employee.name ?? t.employeeById(employee.id)}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
         </Grid>
-        <Grid item xs={12} md={3}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
@@ -327,7 +327,7 @@ const PhieuLuongCreate = () => {
             onChange={event => setDateFrom(event.target.value)}
           />
         </Grid>
-        <Grid item xs={12} md={3}>
+        <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <TextField
             fullWidth
             size='small'
@@ -353,31 +353,31 @@ const PhieuLuongCreate = () => {
 
         {inputRows.length === 0 ? (
           <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-            Không có dòng nhập liệu nào — phiếu sẽ chỉ gồm ngày công và dòng lương theo cấu trúc lương.
+            {t.noInputLinesNote}
           </Typography>
         ) : (
           <Grid container spacing={3} sx={{ mt: 1 }}>
             {inputRows.map((row, index) => (
               <Fragment key={index}>
-                <Grid item xs={12} md={3}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
-                    label='Mã nhập liệu (Code)'
+                    label={t.inputCodeLabel}
                     value={row.code}
                     onChange={event => updateRow(index, 'code', event.target.value)}
                   />
                 </Grid>
-                <Grid item xs={12} md={3}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
-                    label='Tên nhập liệu'
+                    label={t.inputNameLabel}
                     value={row.name}
                     onChange={event => updateRow(index, 'name', event.target.value)}
                   />
                 </Grid>
-                <Grid item xs={12} md={2}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
@@ -388,7 +388,7 @@ const PhieuLuongCreate = () => {
                     onChange={event => updateRow(index, 'amount', event.target.value)}
                   />
                 </Grid>
-                <Grid item xs={12} md={3}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                   <TextField
                     fullWidth
                     size='small'
@@ -400,7 +400,7 @@ const PhieuLuongCreate = () => {
                     onChange={event => updateRow(index, 'inputTypeId', event.target.value)}
                   />
                 </Grid>
-                <Grid item xs={12} md={1} sx={{ display: 'flex', alignItems: 'center' }}>
+                <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4} sx={{ display: 'flex', alignItems: 'center' }}>
                   <Tooltip title={t.deleteLine}>
                     <IconButton color='error' size='small' onClick={() => removeRow(index)} aria-label={t.deleteInputLine}>
                       <i className='tabler-trash' />

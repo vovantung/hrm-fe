@@ -11,6 +11,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import IconButton from '@mui/material/IconButton'
 import InputLabel from '@mui/material/InputLabel'
@@ -35,7 +36,7 @@ import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
 import { UserHistoryToggleButton } from '@components/layout/shared/UserHistoryPanel'
 import { buildServerPageCacheKey, getServerTotalPages } from '@/utils/serverPagination'
 import type { ServerPageCacheEntryType } from '@/utils/serverPagination'
-import { useUiText } from '@/hooks/useUiText'
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Hook Imports
 import { useServerPagination } from '@/hooks/useServerPagination'
@@ -87,12 +88,12 @@ const rowActionButtonSx = {
   lineHeight: 1
 }
 
-const STATE_FILTER_OPTIONS = [
-  { value: '', label: 'Mọi trạng thái' },
-  { value: 'confirm', label: 'Chờ duyệt' },
-  { value: 'validate1', label: 'Duyệt lần hai' },
-  { value: 'validate', label: 'Đã duyệt' },
-  { value: 'refuse', label: 'Đã từ chối' }
+const getStateFilterOptions = (t: ReturnType<typeof useUiText>) => [
+  { value: '', label: t.allStatuses },
+  { value: 'confirm', label: t.pendingApproval },
+  { value: 'validate1', label: t.approvedStep2 },
+  { value: 'validate', label: t.approved },
+  { value: 'refuse', label: t.refused }
 ]
 
 // VI: Danh sách phân bổ ngày nghỉ (`hr.leave.allocation`) theo sườn phân trang server dùng chung,
@@ -103,6 +104,7 @@ const STATE_FILTER_OPTIONS = [
 //     (913) verified live on txu1 (kanban/list/form with per-row Approve/Validate and Refuse buttons).
 const PhanBoList = () => {
   const t = useUiText()
+  const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
 
@@ -166,13 +168,13 @@ const PhanBoList = () => {
     })
 
     if (!res.ok) {
-      throw new Error(`ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+      throw new Error(t.erpApiHttpErrorAtUrl(res.status, erpUrl))
     }
 
     const json = await res.json().catch(() => null)
 
     if (json?.success === false) {
-      throw new Error(json?.message || 'ERP API báo lỗi')
+      throw new Error(json?.message || t.erpApiError)
     }
 
     const items = (json?.items ?? json?.data?.items ?? []) as TimeOffAllocationRecordType[]
@@ -257,8 +259,8 @@ const PhanBoList = () => {
 
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa (endpoint search phân bổ cần JVM đã khởi động lại bản mới).`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningAllocationSearchError(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setRecords([])
       pagination.setTotalItems(0)
@@ -306,15 +308,15 @@ const PhanBoList = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       serverPageCache.invalidate()
       await loadData(pagination.page, searchText, { forceRefresh: true })
       setNotice(
         action === 'approve'
-          ? `Đã duyệt phân bổ của ${record.employeeName ?? `#${record.employeeId}`}.`
-          : `Đã từ chối phân bổ của ${record.employeeName ?? `#${record.employeeId}`}.`
+          ? t.approvedAllocationOfEmployee(record.employeeName ?? `#${record.employeeId}`)
+          : t.rejectedAllocationOfEmployee(record.employeeName ?? `#${record.employeeId}`)
       )
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.operationFailed)
@@ -345,54 +347,60 @@ const PhanBoList = () => {
         <Box>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.leaveAllocationDoc}</Typography>
         </Box>
-        <UserHistoryToggleButton />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createAllocation} slotProps={listTooltipSlotProps}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createAllocation}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+
+          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
+        </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Tooltip title={t.reload} slotProps={listTooltipSlotProps}>
-            <span>
-              <IconButton
-                size='small'
-                onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-                disabled={loading}
-                aria-label={t.reload}
-                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-              >
-                {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title={t.createAllocation} slotProps={listTooltipSlotProps}>
-            <IconButton
-              size='small'
-              onClick={() => router.push(`${pathname}/create`)}
-              aria-label={t.createAllocation}
-              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
-            >
-              <i className='tabler-plus' />
-            </IconButton>
-          </Tooltip>
-        </Box>
         <TextField
           size='small'
-          sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
           label={t.searchByLeaveTypePh}
           placeholder='VD: Annual Leave, 2026…'
           value={searchText}
           onChange={event => setSearchText(event.target.value)}
         />
-        <FormControl size='small' sx={{ minWidth: 180 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.status}</InputLabel>
           <Select label={t.status} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-            {STATE_FILTER_OPTIONS.map(option => (
+            {getStateFilterOptions(t).map(option => (
               <MenuItem key={option.value || 'all-states'} value={option.value}>
                 {option.label}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
-        <FormControl size='small' sx={{ minWidth: 220 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}>
           <InputLabel>{t.allocationType}</InputLabel>
           <Select
             label={t.allocationType}
@@ -485,24 +493,24 @@ const PhanBoList = () => {
                   const canRefuse =
                     record.canRefuse ?? (stateKey === 'confirm' || stateKey === 'validate1' || stateKey === 'validate')
 
-                  const approveLabel = canApprove ? 'Phê duyệt' : 'Xác thực'
+                  const approveLabel = canApprove ? t.approvalLabel : t.validationLabel
 
                   return (
                     <TableRow key={record.id} hover onClick={() => openDetail(record.id)} sx={{ cursor: 'pointer' }}>
                       <TableCell align='center' sx={{ width: 52 }}>{pagination.rowNumber(recordIndex)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500 }}>{record.employeeName ?? `Nhân viên #${record.employeeId}`}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{record.employeeName ?? t.employeeByRecordId(record.employeeId)}</TableCell>
                       <TableCell>{record.departmentName ?? '—'}</TableCell>
                       <TableCell>
-                        {record.workEntryTypeName ?? `Loại #${record.workEntryTypeId}`}
+                        {record.workEntryTypeName ?? t.recordWorkEntryTypeLabel(record.workEntryTypeId)}
                         {record.workEntryTypeCode ? ` (${record.workEntryTypeCode})` : ''}
                       </TableCell>
                       <TableCell>{record.nameValidity ?? record.name ?? '—'}</TableCell>
-                      <TableCell>{record.dateFrom ? formatDateDmY(record.dateFrom.slice(0, 10)) : '—'}</TableCell>
-                      <TableCell>{record.dateTo ? formatDateDmY(record.dateTo.slice(0, 10)) : 'Không giới hạn'}</TableCell>
-                      <TableCell>{formatAllocationQty(record)}</TableCell>
-                      <TableCell>{formatAllocationRemaining(record)}</TableCell>
+                      <TableCell>{record.dateFrom ? formatDateDmY(locale, record.dateFrom.slice(0, 10)) : '—'}</TableCell>
+                      <TableCell>{record.dateTo ? formatDateDmY(locale, record.dateTo.slice(0, 10)) : t.unlimitedLabel}</TableCell>
+                      <TableCell>{formatAllocationQty(locale, record)}</TableCell>
+                      <TableCell>{formatAllocationRemaining(locale, record)}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <ListStatusWordmark value={record.state} ariaLabelPrefix='Trạng thái phân bổ' />
+                        <ListStatusWordmark value={record.state} ariaLabelPrefix={t.allocationStatusLabel} />
                       </TableCell>
                       <TableCell align='center' onClick={event => event.stopPropagation()}>
                         {canApprove || canValidate || canRefuse ? (
@@ -515,7 +523,7 @@ const PhanBoList = () => {
                                     size='small'
                                     sx={rowActionButtonSx}
                                     disabled={actingId === record.id}
-                                    aria-label={`${approveLabel} phân bổ ${record.id}`}
+                                    aria-label={t.approveAllocationRecordLabel(approveLabel, record.id)}
                                     onClick={() => void runQuickAction(record, 'approve')}
                                   >
                                     {actingId === record.id ? (
@@ -535,7 +543,7 @@ const PhanBoList = () => {
                                     size='small'
                                     sx={rowActionButtonSx}
                                     disabled={actingId === record.id}
-                                    aria-label={`Từ chối phân bổ ${record.id}`}
+                                    aria-label={t.rejectAllocationRecordLabel(record.id)}
                                     onClick={() => void runQuickAction(record, 'refuse')}
                                 >
                                   <i className='tabler-x' />
@@ -554,7 +562,7 @@ const PhanBoList = () => {
                 {records.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={11} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-                      {error ? t.erpDataLoadFailed : 'Không có phân bổ nào khớp điều kiện tìm kiếm.'}
+                      {error ? t.erpDataLoadFailed : t.noAllocationsMatchMessage}
                     </TableCell>
                   </TableRow>
                 )}

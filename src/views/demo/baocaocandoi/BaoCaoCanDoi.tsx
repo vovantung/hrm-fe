@@ -101,11 +101,11 @@ type ReportOptionType = {
 // VI: XML ID (ir_model_data, model account.report) của từng loại bảng cân đối — khóa ổn định do
 //     module Odoo sở hữu, là đường resolve chuẩn của BE (GET /acc/report/resolve?xmlid=...).
 //     Không resolve theo handler `account.balance.sheet.report.handler` hay tên hiển thị
-//     "Bảng cân đối kế toán": cả hai đều bị trùng (handler dùng chung 2 báo cáo, tên có ở cả bản
+//     t.balanceSheetLabel: cả hai đều bị trùng (handler dùng chung 2 báo cáo, tên có ở cả bản
 //     gốc lẫn bản VN) nên BE trả HTTP 400 ambiguous — đã đo live 2026-12-18.
 // EN: XML ID (ir_model_data, account.report model) per balance-sheet kind — the stable module-owned
 //     key and the BE's standard resolution path (GET /acc/report/resolve?xmlid=...). Never resolve
-//     by the `account.balance.sheet.report.handler` handler or the "Bảng cân đối kế toán" display
+//     by the `account.balance.sheet.report.handler` handler or the t.balanceSheetLabel display
 //     name: both are duplicated (shared handler / name on root and VN reports), so the BE returns
 //     HTTP 400 ambiguous — measured live 2026-12-18.
 const BALANCE_SHEET_XMLID_BY_KIND: Record<string, string> = {
@@ -240,7 +240,7 @@ const BaoCaoCanDoi = () => {
   //     nên không có id cũ nào bị dùng lại sau khi DB được nạp lại.
   // EN: No reportId is kept in state — every detail call re-resolves by xmlid right before it,
   //     so no stale id is ever reused after a DB re-import.
-  const [reportName, setReportName] = useState<string>('Bảng cân đối kế toán')
+  const [reportName, setReportName] = useState<string>(t.balanceSheetLabel)
   const [roots, setRoots] = useState<BalanceLineType[]>([])
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState<boolean>(true)
@@ -259,9 +259,9 @@ const BaoCaoCanDoi = () => {
   const [viewMode, setViewMode] = useState<string>('a4')
 
   // VI: Loại bảng cân đối: Việt Nam (mẫu statutory Việt Nam) hoặc Nước ngoài (báo cáo gốc generic quốc tế).
-  //     Cả hai cùng tên "Bảng cân đối kế toán" trong DB nên resolve bằng XML ID riêng từng loại (xem resolveReportId).
+  //     Cả hai cùng tên t.balanceSheetLabel trong DB nên resolve bằng XML ID riêng từng loại (xem resolveReportId).
   // EN: Balance sheet kind: Vietnam (Vietnamese statutory template) or International (generic root report).
-  //     Both share the name "Bảng cân đối kế toán" in the DB, so each resolves by its own XML ID (see resolveReportId).
+  //     Both share the name t.balanceSheetLabel in the DB, so each resolves by its own XML ID (see resolveReportId).
   const [reportType, setReportType] = useState<string>('vietnam')
   const [reportOptions, setReportOptions] = useState<ReportOptionType[]>([])
 
@@ -293,7 +293,7 @@ const BaoCaoCanDoi = () => {
     if (!res.ok || json?.success === false || Number.isNaN(resolvedId)) {
       throw new Error(
         json?.message ||
-          `Không resolve được reportId của Bảng cân đối kế toán theo xmlid '${xmlid}' (HTTP ${res.status} tại ${erpUrl}/acc/report/resolve)`
+          t.balanceSheetReportIdResolveError(xmlid, res.status, erpUrl)
       )
     }
 
@@ -332,7 +332,7 @@ const BaoCaoCanDoi = () => {
     if (options.length === 0) {
       throw firstError instanceof Error
         ? firstError
-        : new Error('Không resolve được báo cáo bảng cân đối nào từ ERP')
+        : new Error(t.balanceSheetReportResolveError)
     }
 
     // VI: Việt Nam đứng trước trong danh sách chọn (mặc định).
@@ -379,7 +379,7 @@ const BaoCaoCanDoi = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}/acc/report`)
+        throw new Error(json?.message || t.erpApiHttpErrorReport(res.status, erpUrl))
       }
 
       // VI: Endpoint report trả mảng cây trần (không bọc ApiResponse) — chấp nhận cả dạng bọc data nếu có.
@@ -411,7 +411,7 @@ const BaoCaoCanDoi = () => {
           const compJson = await compRes.json().catch(() => null)
 
           if (!compRes.ok || compJson?.success === false) {
-            throw new Error(compJson?.message || `ERP API trả về HTTP ${compRes.status}`)
+            throw new Error(compJson?.message || t.erpApiHttpErrorComparison(compRes.status))
           }
 
           const compTree = (Array.isArray(compJson) ? compJson : (compJson?.data ?? [])) as BalanceLineType[]
@@ -431,8 +431,8 @@ const BaoCaoCanDoi = () => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setRoots([])
     } finally {
@@ -519,7 +519,7 @@ const BaoCaoCanDoi = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       setDrillData((json?.data && !json?.lines ? json.data : json) as DrillDownType)
@@ -593,22 +593,24 @@ const BaoCaoCanDoi = () => {
     >
       {/* VI: Hàng tiêu đề dạng grid 3 vùng theo breakpoint: màn hình đủ rộng thì nhan đề trái — nút điều chỉnh giữa —
           cụm nút phải trên một hàng; màn hình hẹp thì nút điều chỉnh xuống hàng riêng canh giữa bên dưới
-          (thay vì wrap lung tung từng nút). Hai cột hai bên ở mốc lg bằng nhau (minmax(0, 1fr)) nên cụm điều khiển
-          luôn nằm đúng tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng
-          tâm tờ Print căn giữa bên dưới; tiêu đề tự xuống dòng trong cột của nó khi bề ngang hẹp thay vì tràn sang.
+          (thay vì wrap lung tung từng nút). Cột giữa giãn đúng 3 cột của lưới layout (3 điều khiển, mỗi điều khiển
+          đúng một cột: vùng giữa chiếm 3fr trong tổng 4fr ở lg / 5fr ở xl, hai cột bên chia phần còn lại) nên cụm
+          điều khiển luôn nằm đúng tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức
+          cũng đúng tâm tờ Print căn giữa bên dưới; tiêu đề tự xuống dòng trong cột của nó khi bề ngang hẹp.
           Khoảng cách xuống nội dung = padding của Card (32px) cho cân đối với lề trái/phải/trên.
           EN: Title row as a 3-zone responsive grid: on wide screens title left — controls center — button cluster
           right on one row; on narrow screens the controls drop as one centered block below (instead of ad-hoc
-          wrapping). The two side columns are equal at lg (minmax(0, 1fr)), so the controls always sit at the exact
-          center of the full content width — never shifted by the report-title length — i.e. also centered over the
-          centered Print sheet below; the title wraps inside its own column on narrow widths instead of overflowing.
+          wrapping). The middle column spans exactly 3 layout-grid columns (3 controls, each exactly one column: the
+          middle zone takes 3fr of 4fr at lg / 5fr at xl, the side columns share the rest), so the controls always sit
+          at the exact center of the full content width — never shifted by the report-title length — i.e. also centered
+          over the centered Print sheet below; the title wraps inside its own column on narrow widths.
           Spacing down to the content equals the Card padding (32px), balanced with the left/right/top margins. */}
       <Box
         sx={{
           display: 'grid',
           gridTemplateAreas: { xs: '"title print" "controls controls"', lg: '"title controls print"' },
-          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
-          alignItems: 'center',
+          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 0.5fr) minmax(0, 3fr) minmax(0, 0.5fr)', xl: 'minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr)' },
+          alignItems: 'flex-start',
           columnGap: 3,
           rowGap: 2,
           mb: 4
@@ -640,9 +642,9 @@ const BaoCaoCanDoi = () => {
               loadReport(event.target.value, comparison)
             }
           }}
-          sx={{ minWidth: 190 }}
+          sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(33.333% - 5.333px)', xl: 'calc(33.333% - 5.333px)' } }}
         />
-        <FormControl size='small' sx={{ minWidth: 190 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(33.333% - 5.333px)', xl: 'calc(33.333% - 5.333px)' } }}>
           <InputLabel>{t.comparePreviousPeriod}</InputLabel>
           <Select
             label={t.comparePreviousPeriod}
@@ -656,7 +658,7 @@ const BaoCaoCanDoi = () => {
             <MenuItem value='previousYear'>{t.samePeriodLastYear}</MenuItem>
           </Select>
         </FormControl>
-        <FormControl size='small' sx={{ minWidth: 190 }}>
+        <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(33.333% - 5.333px)', xl: 'calc(33.333% - 5.333px)' } }}>
           <InputLabel>{t.reportType}</InputLabel>
           <Select
             label={t.reportType}
@@ -693,7 +695,7 @@ const BaoCaoCanDoi = () => {
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: 1
+            gap: 2
           }}
         >
           {/* VI: Nút lọc dòng khác không dạng icon 32px viền divider (như nút chọn cột hiển thị), đặt ngay cạnh nút
@@ -850,7 +852,7 @@ const BaoCaoCanDoi = () => {
                 <TableCell align='right' sx={{ width: 240, fontWeight: 700 }}>{t.closingBalance}</TableCell>
                 {comparison === 'previousYear' && (
                   <TableCell align='right' sx={{ width: 240, fontWeight: 700 }}>
-                    Kỳ trước ({formatDate(compDate)})
+                    {t.previousPeriodParen(formatDate(compDate))}
                   </TableCell>
                 )}
               </TableRow>
@@ -922,7 +924,7 @@ const BaoCaoCanDoi = () => {
                               fontSize: '1rem',
                               lineHeight: 1
                             }}
-                            aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
+                            aria-label={isExpanded ? t.collapseLabel : t.expandLabel}
                             onClick={event => {
                               event.stopPropagation()
                               toggleRow(row)
@@ -1068,7 +1070,7 @@ const BaoCaoCanDoi = () => {
                   <TableCell align='right' sx={{ width: 200, fontWeight: 700 }}>{t.closingBalance}</TableCell>
                   {comparison === 'previousYear' && (
                     <TableCell align='right' sx={{ width: 200, fontWeight: 700 }}>
-                      Kỳ trước ({formatDate(compDate)})
+                      {t.previousPeriodParen(formatDate(compDate))}
                     </TableCell>
                   )}
                 </TableRow>
@@ -1128,8 +1130,8 @@ const BaoCaoCanDoi = () => {
 
       <Dialog open={drillOpen} onClose={() => setDrillOpen(false)} fullWidth maxWidth='lg'>
         <DialogTitle>
-          Chi tiết tài khoản {drillPrefix}
-          {drillData?.totalBalance != null ? ` — Số dư: ${formatMoney(drillData.totalBalance)}` : ''}
+          {t.accountDetailsTitle} {drillPrefix}
+          {drillData?.totalBalance != null ? t.balanceDrillDownLabel(formatMoney(drillData.totalBalance)) : ''}
         </DialogTitle>
         <DialogContent>
           {drillLoading ? (

@@ -159,7 +159,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const category = json?.data as CategoryRecordType
@@ -184,8 +184,8 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -202,7 +202,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
 
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên danh mục là bắt buộc.')
+      setError(t.categoryNameRequired)
 
       return
     }
@@ -251,7 +251,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -265,7 +265,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu danh mục.')
+        setSuccess(t.categorySaved)
       }
     } catch (exception) {
       setError(exception instanceof Error ? exception.message: t.saveCategoryFailed)
@@ -278,7 +278,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createCategory : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createCategory : t.saveChangesLabel
 
   // VI: Danh mục cha không được là chính nó; đồng thời bổ sung bản ghi hiện tại vào select nếu danh mục cha
   //     hiện tại không nằm trong danh mục đã tải (vd đã vượt limit) để form không làm mất giá trị khi lưu.
@@ -354,7 +354,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createCategory : `Chi tiết danh mục${record?.complete_name ? ` ${record.complete_name}` : ''}`}
+            {isCreate ? t.createCategory : `${t.categoryDetailsTitle}${record?.complete_name ? ` ${record.complete_name}` : ''}`}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
@@ -384,7 +384,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Danh mục mới sẽ được tạo qua POST {erpUrl}/api/config/product-categories. Chỉ tên danh mục là bắt buộc.
+          {t.newProductCategoryNote(erpUrl)}
         </Typography>
       )}
 
@@ -405,13 +405,15 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
         <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0, mt: 4 }}>
           {/* VI: Form danh mục chuyển sang notebook tab như trang chi tiết sản phẩm: tab Thông tin chung chứa
               Tên danh mục + Danh mục cha, tab Kế toán chứa các ô tài khoản/kho; cả hai tab dùng thang lưới cột
-              <600px một cột (xs=12), 600–899px hai cột (sm=6), từ 900px ba cột (md=4) cho ô thường, Tên là ô
-              rộng (sm=6/md=8) ghép cặp Danh mục cha (md=4) — và bỏ giới hạn maxWidth 760 cũ để form trải đều
+              5 cấp <600px một cột (xs=12), 600–899px hai cột (sm=6), 900–1199px ba cột (md=4), 1200–1535px
+              bốn cột (lg=3), từ 1536px năm cột (xl=2.4) cho ô thường, Tên là ô rộng (sm=6/md=8/lg=6/xl=4.8,
+              nhịp 2 cột từ md) ghép cặp Danh mục cha (ô thường) — và bỏ giới hạn maxWidth 760 cũ để form trải đều
               bề ngang như các trang chi tiết khác. Nút Lưu ở header lưu mọi tab cùng lúc (một state chung).
               EN: The category form becomes a tab notebook like the product detail page: General tab holds the
               category name + parent, Accounting tab holds the account/stock fields; both tabs use the column
-              ladder 1 column below 600px (xs=12), 2 columns at 600–899px (sm=6), 3 columns from 900px (md=4)
-              for standard cells, Name is the wide cell (sm=6/md=8) paired with Parent (md=4) — and the old
+              5-step ladder 1 column below 600px (xs=12), 2 at 600–899px (sm=6), 3 at 900–1199px (md=4),
+              4 at 1200–1535px (lg=3), 5 from 1536px (xl=2.4) for standard cells, Name is the wide cell
+              (sm=6/md=8/lg=6/xl=4.8, a 2-column span from md up) paired with Parent (standard) — and the old
               maxWidth 760 cap is dropped so the form spans the frame like the other detail pages. The header
               Save persists every tab at once (one shared state). */}
           <OdooTabs
@@ -427,7 +429,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                 icon: 'tabler-info-circle',
                 content: (
                   <Grid container spacing={3}>
-                  <Grid item xs={12} sm={6} md={8}>
+                  <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
                     <TextField
                       fullWidth
                       size='small'
@@ -438,7 +440,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                       required
                     />
                   </Grid>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.parentCategory}</InputLabel>
                       <Select
@@ -452,7 +454,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                         </MenuItem>
                         {parentOptions.map(category => (
                           <MenuItem key={category.id} value={String(category.id)}>
-                            {category.complete_name ?? category.name ?? `Danh mục #${category.id}`}
+                            {category.complete_name ?? category.name ?? t.categoryIdLabel(category.id)}
                           </MenuItem>
                         ))}
                       </Select>
@@ -467,7 +469,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                 icon: 'tabler-calculator',
                 content: (
                   <Grid container spacing={3}>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.revenueAccount}</InputLabel>
                       <Select
@@ -488,7 +490,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                       </Select>
                     </FormControl>
                   </Grid>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.expenseAccount}</InputLabel>
                       <Select
@@ -509,7 +511,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                       </Select>
                     </FormControl>
                   </Grid>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.inventoryValuationAccount}</InputLabel>
                       <Select
@@ -530,7 +532,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                       </Select>
                     </FormControl>
                   </Grid>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.warehouseJournal}</InputLabel>
                       <Select
@@ -551,7 +553,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                       </Select>
                     </FormControl>
                   </Grid>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.costMethod}</InputLabel>
                       <Select
@@ -567,7 +569,7 @@ const DanhMucDetail = ({ categoryId }: { categoryId?: string }) => {
                       </Select>
                     </FormControl>
                   </Grid>
-                  <Grid item xs={12} sm={6} md={4}>
+                  <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
                     <FormControl fullWidth size='small'>
                       <InputLabel>{t.valuation}</InputLabel>
                       <Select

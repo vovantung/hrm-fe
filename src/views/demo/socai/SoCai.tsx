@@ -117,7 +117,7 @@ const SoCai = () => {
     // VI: ERP bắt buộc Từ ngày <= Đến ngày; chặn ngay phía client để không gọi API lỗi.
     // EN: The ERP requires From <= To; guard client-side instead of calling a failing API.
     if (from && to && from > to) {
-      setError('Từ ngày phải trước hoặc bằng Đến ngày.')
+      setError(t.fromDateBeforeToDateMessage)
 
       return
     }
@@ -136,7 +136,7 @@ const SoCai = () => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}/acc/general-ledger`)
+        throw new Error(json?.message || t.erpGeneralLedgerHttpErrorMessage(res.status, erpUrl))
       }
 
       // VI: Endpoint general-ledger trả mảng tài khoản trần (không bọc ApiResponse) — chấp nhận cả dạng bọc data nếu có.
@@ -150,8 +150,8 @@ const SoCai = () => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
       setAccounts([])
     } finally {
@@ -238,7 +238,7 @@ const SoCai = () => {
     </colgroup>
   )
 
-  // VI: Hàng tên cột hai tầng như Bảng cân đối thử: cột "Sổ cái chung" gom Ngày · Nhật ký · Chứng từ · Diễn giải,
+  // VI: Hàng tên cột hai tầng như Bảng cân đối thử: cột t.generalLedgerLabel gom Ngày · Nhật ký · Chứng từ · Diễn giải,
   //     cột Đối tác, rồi hai nhóm Phát sinh trong kỳ (Nợ/Có) và Số dư (Số dư Nợ/Số dư Có) — mọi tên cột tiền canh trái theo các dòng giá trị.
   // EN: Two-row header like the Trial Balance: the "General ledger" column merges Date · Journal · Reference ·
   //     Description, then Partner, then the Period group (Debit/Credit) and Balance group (Debit/Credit balance) —
@@ -246,7 +246,7 @@ const SoCai = () => {
   const headerRow = (
     <>
       <TableRow>
-        <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>Sổ cái chung</TableCell>
+        <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>{t.generalLedgerLabel}</TableCell>
         <TableCell rowSpan={2} sx={{ fontWeight: 700, verticalAlign: 'bottom' }}>{t.partner}</TableCell>
         <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.movementInPeriod}</TableCell>
         <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.balance}</TableCell>
@@ -313,7 +313,7 @@ const SoCai = () => {
                       fontSize: '1rem',
                       lineHeight: 1
                     }}
-                    aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
+                    aria-label={isExpanded ? t.collapseLabel : t.expandLabel}
                     onClick={event => {
                       event.stopPropagation()
                       toggleAccount(key)
@@ -375,13 +375,13 @@ const SoCai = () => {
               lines.map((line, lineIndex) => {
                 const isOpeningLine = Boolean(line.openingLine)
 
-                // VI: Cột "Sổ cái chung" gom Ngày · Nhật ký · Chứng từ · Diễn giải của bút toán vào một ô.
+                // VI: Cột t.generalLedgerLabel gom Ngày · Nhật ký · Chứng từ · Diễn giải của bút toán vào một ô.
                 // EN: The "General ledger" column merges Date · Journal · Reference · Description of each line into one cell.
                 const ledgerDescription = [
                   formatDate(line.date),
                   line.journalCode ?? '',
                   line.moveName ?? '',
-                  isOpeningLine ? 'Số dư đầu kỳ' : (line.label ?? line.ref ?? '')
+                  isOpeningLine ? t.openingBalanceLabel : (line.label ?? line.ref ?? '')
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -422,7 +422,7 @@ const SoCai = () => {
       {accounts.length === 0 && (
         <TableRow>
           <TableCell colSpan={6} align='center' sx={{ py: 6, color: 'text.secondary' }}>
-            {error ? t.erpDataLoadFailed : 'Không có bút toán nào trong kỳ đã chọn.'}
+            {error ? t.erpDataLoadFailed : t.noJournalEntriesInPeriod}
           </TableCell>
         </TableRow>
       )}
@@ -435,7 +435,7 @@ const SoCai = () => {
   //     accounts in the period. There is no per-account total row — only this grand-total row at the table end.
   const footerRow = (
     <TableRow>
-      <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>Tổng sổ cái chung</TableCell>
+      <TableCell colSpan={2} align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{t.generalLedgerTotalLabel}</TableCell>
       <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{formatMoney(sumDebit)}</TableCell>
       <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{formatMoney(sumCredit)}</TableCell>
       <TableCell align='left' sx={{ fontWeight: 700, textAlign: 'left' }}>{formatMoney(sumEndingDebit)}</TableCell>
@@ -460,18 +460,20 @@ const SoCai = () => {
         minWidth: 0
       }}
     >
-      {/* VI: Hai cột hai bên của hàng tiêu đề ở mốc lg bằng nhau (minmax(0, 1fr)) nên cụm điều khiển luôn nằm đúng
-          tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng tâm tờ Print
-          căn giữa bên dưới.
-          EN: The two side columns of the title row are equal at lg (minmax(0, 1fr)), so the controls always sit at
-          the exact center of the full content width — never shifted by the report-title length — i.e. also centered
-          over the centered Print sheet below. */}
+      {/* VI: Cột giữa của hàng tiêu đề giãn đúng 2 cột của lưới layout (2 điều khiển, mỗi điều khiển đúng một cột:
+          vùng giữa chiếm 2fr trong tổng 4fr ở lg / 5fr ở xl, hai cột bên chia phần còn lại) nên cụm điều khiển luôn
+          nằm đúng tâm toàn bộ bề ngang nội dung — không bị kéo lệch theo độ dài tên báo cáo — tức cũng đúng tâm tờ
+          Print căn giữa bên dưới.
+          EN: The middle column of the title row spans exactly 2 layout-grid columns (2 controls, each exactly one
+          column: the middle zone takes 2fr of 4fr at lg / 5fr at xl, the side columns share the rest), so the
+          controls always sit at the exact center of the full content width — never shifted by the report-title
+          length — i.e. also centered over the centered Print sheet below. */}
       <Box
         sx={{
           display: 'grid',
           gridTemplateAreas: { xs: '"title print" "controls controls"', lg: '"title controls print"' },
-          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
-          alignItems: 'center',
+          gridTemplateColumns: { xs: '1fr auto', lg: 'minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)', xl: 'minmax(0, 1.5fr) minmax(0, 2fr) minmax(0, 1.5fr)' },
+          alignItems: 'flex-start',
           columnGap: 3,
           rowGap: 2,
           mb: 4
@@ -484,7 +486,7 @@ const SoCai = () => {
               size='small'
               variant='outlined'
               color={balanced ? 'success' : 'error'}
-              label={balanced ? 'Cân bằng' : 'Chưa cân bằng'}
+              label={balanced ? t.balancedLabel : t.unbalancedLabel}
             />
           )}
         </Box>
@@ -513,7 +515,7 @@ const SoCai = () => {
                 loadLedger(value, dateTo)
               }
             }}
-            sx={{ minWidth: 170 }}
+            sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(50% - 4px)', xl: 'calc(50% - 4px)' } }}
           />
           <TextField
             size='small'
@@ -530,7 +532,7 @@ const SoCai = () => {
                 loadLedger(dateFrom, value)
               }
             }}
-            sx={{ minWidth: 170 }}
+            sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(50% - 4px)', xl: 'calc(50% - 4px)' } }}
           />
         </Box>
         {/* VI: Cụm nút chuyển dạng hiển thị + in báo cáo đứng ngay sau nhau ở vùng 'print' canh phải của hàng tiêu
@@ -546,7 +548,7 @@ const SoCai = () => {
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: 1
+            gap: 2
           }}
         >
           {/* VI: Hai nút dạng hiển thị thay nhau hiển thị: chỉ hiện nút của dạng còn lại — đang ở Dạng bảng thì hiện

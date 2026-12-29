@@ -256,7 +256,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status} tại ${erpUrl}`)
+        throw new Error(json?.message || t.erpApiHttpErrorAtUrl(res.status, erpUrl))
       }
 
       const structure = json?.data as PayrollStructureRecordType
@@ -365,8 +365,8 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     } catch (exception) {
       setError(
         exception instanceof Error
-          ? `${exception.message}. Kiểm tra ERP Java đã chạy tại ${erpUrl} chưa.`
-          : 'Không gọi được ERP API'
+          ? t.erpJavaNotRunningCheck(exception.message, erpUrl)
+          : t.erpApiUnreachable
       )
     } finally {
       setLoading(false)
@@ -546,21 +546,21 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
   async function handleSave() {
     if (!name.trim()) {
       setSuccess('')
-      setError('Tên cấu trúc lương là bắt buộc.')
+      setError(t.payrollStructureNameRequired)
 
       return
     }
 
     if (!typeId) {
       setSuccess('')
-      setError('Loại cấu trúc lương là bắt buộc.')
+      setError(t.payrollStructureTypeRequired)
 
       return
     }
 
     if (!journalId) {
       setSuccess('')
-      setError('Sổ nhật ký lương là bắt buộc.')
+      setError(t.payrollJournalRequired)
 
       return
     }
@@ -568,7 +568,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     for (const [index, draft] of ruleDrafts.entries()) {
       if (!draft.form.name.trim() || !draft.form.code.trim()) {
         setSuccess('')
-        setError(`Dòng quy tắc ${index + 1}: tên và mã quy tắc là bắt buộc.`)
+        setError(t.ruleLineNameCodeRequired(index + 1))
 
         return
       }
@@ -630,7 +630,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
       const json = await res.json().catch(() => null)
 
       if (!res.ok || json?.success === false) {
-        throw new Error(json?.message || `ERP API trả về HTTP ${res.status}`)
+        throw new Error(json?.message || t.erpApiHttpError(res.status))
       }
 
       if (isCreate) {
@@ -642,7 +642,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           router.push(pathname.replace(/\/[^/]+$/, ''))
         }
       } else {
-        setSuccess('Đã lưu cấu trúc lương.')
+        setSuccess(t.payrollStructureSaved)
         setRecord({ ...(record as PayrollStructureRecordType), name: name.trim(), code: code.trim() || null })
         setTouchedRuleIds(new Set())
         void loadData()
@@ -658,7 +658,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     router.push(pathname.replace(/\/[^/]+$/, ''))
   }
 
-  const saveLabel = saving ? 'Đang lưu…' : isCreate ? t.createPayrollStructure : 'Lưu thay đổi'
+  const saveLabel = saving ? t.savingLabel : isCreate ? t.createPayrollStructure : t.saveChangesLabel
   const attachLocked = !relationsLoaded && !isCreate
   const availableForPicker = allRules.filter(rule => !ruleDrafts.some(draft => draft.existingId === rule.id))
 
@@ -688,7 +688,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     emptyLabel: string,
     disabled = false
   ) => (
-    <Grid item xs={12} sm={6} md={4}>
+    <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
       <FormControl fullWidth size='small'>
         <InputLabel>{label}</InputLabel>
         <Select label={label} value={value} onChange={event => onChange(event.target.value)} disabled={saving || disabled}>
@@ -696,11 +696,11 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
             <em>{emptyLabel}</em>
           </MenuItem>
           {value && !options.some(option => String(option.id) === value) && (
-            <MenuItem value={value}>{`Mục #${value}`}</MenuItem>
+            <MenuItem value={value}>{t.itemByValue(value)}</MenuItem>
           )}
           {options.map(option => (
             <MenuItem key={option.id} value={String(option.id)}>
-              {option.name ?? `Mục #${option.id}`}
+              {option.name ?? t.itemByOptionId(option.id)}
             </MenuItem>
           ))}
         </Select>
@@ -710,19 +710,19 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
 
   const generalTabContent = (
     <Grid container spacing={4}>
-      <Grid item xs={12} sm={6} md={8}>
+      <Grid item xs={12} sm={6} md={8} lg={6} xl={4.8}>
         <TextField
           fullWidth
           size='small'
           label={t.structureNameLabel}
-          placeholder='VD: Lương thông thường'
+          placeholder={t.exampleRegularSalary}
           value={name}
           onChange={event => setName(event.target.value)}
           disabled={saving}
           required
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -732,11 +732,11 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           disabled={saving}
         />
       </Grid>
-      {renderOptionSelect('Loại cấu trúc', typeId, setTypeId, structureTypes, '(Chưa chọn)', false)}
-      {renderOptionSelect('Sổ nhật ký lương', journalId, setJournalId, journals, '(Chưa chọn)')}
-      {renderOptionSelect('Quốc gia', countryId, setCountryId, countries, '(Tất cả quốc gia)')}
-      {renderOptionSelect('Mẫu phiếu lương (report)', reportId, setReportId, reports, '(Không chọn)')}
-      <Grid item xs={12} sm={6} md={4}>
+      {renderOptionSelect(t.structureType, typeId, setTypeId, structureTypes, t.notYetSelected, false)}
+      {renderOptionSelect(t.payrollJournal, journalId, setJournalId, journals, t.notYetSelected)}
+      {renderOptionSelect(t.country, countryId, setCountryId, countries, t.allCountriesOption)}
+      {renderOptionSelect(t.payslipTemplateReport, reportId, setReportId, reports, t.notChosen)}
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -746,7 +746,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           disabled={saving}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
           fullWidth
           size='small'
@@ -758,10 +758,10 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           inputProps={{ step: 1 }}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
-        <TextField fullWidth size='small' label='Kỳ trả lương' value='Hàng tháng (monthly)' disabled />
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
+        <TextField fullWidth size='small' label={t.payPeriod} value={t.monthlyPeriod} disabled />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControl fullWidth size='small'>
           <InputLabel>{t.applicableEmployeeTypes}</InputLabel>
           <Select
@@ -778,13 +778,13 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           >
             {employeeTypes.map(option => (
               <MenuItem key={option.id} value={option.id}>
-                {option.name ?? `Mục #${option.id}`}
+                {option.name ?? t.itemByOptionId(option.id)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch
@@ -794,10 +794,10 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
               size='small'
             />
           }
-          label='Sử dụng chi tiết ngày công'
+          label={t.useWorkdayDetails}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch
@@ -807,10 +807,10 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
               size='small'
             />
           }
-          label='Tính toán YTD'
+          label={t.ytdCalculation}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch
@@ -820,10 +820,10 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
               size='small'
             />
           }
-          label='Ẩn lương cơ bản trên PDF'
+          label={t.hideBasicSalaryOnPdf}
         />
       </Grid>
-      <Grid item xs={12} sm={6} md={4}>
+      <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <FormControlLabel
           control={
             <Switch checked={active} onChange={event => setActive(event.target.checked)} disabled={saving} size='small' />
@@ -837,8 +837,8 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           size='small'
           multiline
           rows={3}
-          label='Định nghĩa thuộc tính lương (version properties)'
-          helperText='Chỉ đọc — giữ nguyên khi lưu (định nghĩa các khoản phụ cấp theo hợp đồng dùng trên phiếu lương)'
+          label={t.payrollVersionProperties}
+          helperText={t.readOnlyPreservedOnSave}
           value={record?.version_properties_definition ?? '—'}
           disabled
         />
@@ -850,12 +850,12 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
     <Box>
       {isCreate ? (
         <Alert severity='info' sx={{ mb: 3 }}>
-          Lưu cấu trúc lương trước rồi mới gắn và sửa quy tắc lương được (đúng hành vi form Odoo).
+          {t.payrollStructureSaveFirstNote}
         </Alert>
       ) : (
         <>
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 3, flexWrap: 'wrap' }}>
-            <FormControl size='small' sx={{ minWidth: 320, flexGrow: 1, maxWidth: 480 }}>
+            <FormControl size='small' sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: 'calc(25% - 6px)', xl: 'calc(20% - 6.4px)' } }}>
               <InputLabel>{t.existingSalaryRule}</InputLabel>
               <Select
                 label={t.existingSalaryRule}
@@ -869,7 +869,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                 {availableForPicker.map(rule => (
                   <MenuItem key={rule.id} value={String(rule.id)}>
                     {rule.code ? `${rule.code} — ` : ''}
-                    {rule.name ?? `Quy tắc #${rule.id}`}
+                    {rule.name ?? t.ruleById(rule.id)}
                   </MenuItem>
                 ))}
               </Select>
@@ -891,8 +891,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
           </Box>
           {attachLocked && (
             <Alert severity='warning' sx={{ mb: 3 }}>
-              Chưa tải được danh sách quy tắc hiện tại của cấu trúc từ ERP — nút gắn/gỡ đang khoá và khi lưu sẽ giữ
-              nguyên tập quy tắc đã gắn. Hãy tải lại trang trước khi thay đổi quy tắc.
+              {t.payrollStructureRulesLoadFailedNote}
             </Alert>
           )}
         </>
@@ -1001,7 +1000,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                 )}
                 <TableCell align='center' onClick={event => event.stopPropagation()}>
                   <Tooltip
-                    title={draft.existingId != null ? 'Gỡ khỏi cấu trúc này' : 'Xoá dòng quy tắc mới'}
+                    title={draft.existingId != null ? t.removeFromThisStructure : t.deleteNewRuleLine}
                     slotProps={listTooltipSlotProps}
                   >
                     <IconButton
@@ -1010,7 +1009,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                       sx={rowDeleteButtonSx}
                       onClick={() => removeDraft(draft.key)}
                       disabled={saving || isCreate || attachLocked}
-                      aria-label='Gỡ quy tắc khỏi cấu trúc'
+                      aria-label={t.removeRuleFromStructure}
                     >
                       <i className='tabler-trash' />
                     </IconButton>
@@ -1041,8 +1040,8 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
                   sx={{ py: 6, color: 'text.secondary' }}
                 >
                   {isCreate
-                    ? 'Lưu cấu trúc trước rồi mới gắn quy tắc lương được.'
-                    : 'Cấu trúc này chưa gắn quy tắc lương nào.'}
+                    ? t.saveStructureBeforeAttachingRules
+                    : t.noRulesAttachedToStructure}
                 </TableCell>
               </TableRow>
             )}
@@ -1050,9 +1049,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
         </Table>
       </TableContainer>
       <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-        Bảng chỉ hiển thị dạng chữ — bấm vào một dòng để sửa quy tắc trong hộp thoại (thiết kế như trang chi tiết Quy tắc
-        lương); thay đổi áp dụng vào bảng và chỉ ghi xuống ERP khi bấm Lưu cấu trúc lương. Gỡ khỏi cấu trúc không xoá bản
-        ghi quy tắc.
+        {t.payrollStructureRulesTableNote}
       </Typography>
     </Box>
   )
@@ -1119,12 +1116,12 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
             </IconButton>
           </Tooltip>
           <Typography variant='h5' sx={{ fontWeight: 600 }}>
-            {isCreate ? t.createPayrollStructure : `Chi tiết cấu trúc lương${record?.name ? ` ${record.name}` : ''}`}
+            {isCreate ? t.createPayrollStructure : `${t.payrollStructureDetailsTitle}${record?.name ? ` ${record.name}` : ''}`}
           </Typography>
           {record && (
             <Chip
               size='small'
-              label={record.active === false ? 'Đã lưu trữ' : 'Đang dùng'}
+              label={record.active === false ? t.archivedLabel : t.inUseLabel}
               color={record.active !== false ? 'success' : 'default'}
               variant='outlined'
             />
@@ -1149,8 +1146,7 @@ const CauTrucLuongDetail = ({ structureId }: { structureId?: string }) => {
 
       {isCreate && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2 }}>
-          Cấu trúc lương mới sẽ được tạo qua POST {erpUrl}/api/config/payroll-structures. Tên, loại cấu trúc và sổ
-          nhật ký lương là bắt buộc.
+          {t.newPayrollStructureNote(erpUrl)}
         </Typography>
       )}
 

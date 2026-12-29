@@ -27,6 +27,10 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -718,37 +722,43 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
         </FormControl>
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-        <TextField
-          fullWidth
-          size='small'
-          type='date'
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <DatePicker
           label={t.workStartDateLabel}
-          value={dateStart}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setDateStart(event.target.value)}
+          format='yyyy-MM-dd'
+          value={dateStart ? parseISO(dateStart) : null}
+          onChange={value => {
+            setDateStart(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+          }}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
         />
+        </LocalizationProvider>
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-        <TextField
-          fullWidth
-          size='small'
-          type='date'
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <DatePicker
           label={t.contractStartDateLabel}
-          value={contractDateStart}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setContractDateStart(event.target.value)}
+          format='yyyy-MM-dd'
+          value={contractDateStart ? parseISO(contractDateStart) : null}
+          onChange={value => {
+            setContractDateStart(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+          }}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
         />
+        </LocalizationProvider>
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-        <TextField
-          fullWidth
-          size='small'
-          type='date'
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <DatePicker
           label={t.contractEndDateOptionalLabel}
-          value={contractDateEnd}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setContractDateEnd(event.target.value)}
+          format='yyyy-MM-dd'
+          value={contractDateEnd ? parseISO(contractDateEnd) : null}
+          onChange={value => {
+            setContractDateEnd(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+          }}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
         />
+        </LocalizationProvider>
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <ReadOnlyField
@@ -984,7 +994,7 @@ const NhanVienDetail = ({ employeeId }: { employeeId?: string }) => {
               onClick={handleSave}
               disabled={saving || !name.trim()}
               aria-label={saveLabel}
-              sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
             >
               {saving ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
             </IconButton>

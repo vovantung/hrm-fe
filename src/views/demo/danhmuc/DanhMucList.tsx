@@ -9,10 +9,10 @@ import { usePathname, useRouter } from 'next/navigation'
 // MUI Imports
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
 import Divider from '@mui/material/Divider'
+import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -21,6 +21,7 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
 // Third-party Imports
@@ -341,19 +342,37 @@ const DanhMucList = () => {
           <Typography variant='h5' sx={{ fontWeight: 600 }}>{t.category}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Button
-            variant='contained'
-            startIcon={<i className='tabler-plus' />}
-            onClick={() => router.push(`${pathname}/create`)}
-          >{t.createCategory}</Button>
-          <Button
-            variant='outlined'
-            onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
-            disabled={loading}
-          >{t.reload}</Button>
-          {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này tại góc phải trên cùng, cùng hàng tiêu đề. */}
-          {/* EN: Toggle for this page's own right history panel at the top-right, on the title row. */}
-          {/* VI: Dấu ngắt dọc giữa cụm nút hành động và nút đóng/mở panel lịch sử. */}
+          {/* VI: C?m n?t T?i l?i + T?o danh m?c ??ng nh?t c?c trang danh s?ch kh?c: IconButton vi?n divider,
+              32x32 (size small, icon 20px), nh?n ??y ?? ? tooltip + aria-label; T?i l?i b?c span v? hi?n spinner
+              20px l?c ?ang t?i. EN: Reload + Create buttons match other list pages: bordered divider IconButton,
+              32x32 (size small, 20px icon), full labels in tooltip + aria-label; Reload is span-wrapped with a
+              20px spinner while loading. */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Tooltip title={t.reload}>
+              <span>
+                <IconButton
+                  size='small'
+                  onClick={() => loadData(pagination.page, searchText, { forceRefresh: true })}
+                  disabled={loading}
+                  aria-label={t.reload}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+                >
+                  {loading ? <CircularProgress size={20} color='inherit' /> : <i className='tabler-refresh' />}
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={t.createCategory}>
+              <IconButton
+                size='small'
+                onClick={() => router.push(`${pathname}/create`)}
+                aria-label={t.createCategory}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
+              >
+                <i className='tabler-plus' />
+              </IconButton>
+            </Tooltip>
+          </Box>
+          {/* VI: D?u ng?n d?c gi?a c?m n?t h?nh ??ng v? n?t ??ng/m? panel l?ch s?. */}
           {/* EN: Vertical divider separating the action buttons from the history-panel toggle. */}
           <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
           <UserHistoryToggleButton />

@@ -18,12 +18,15 @@ import TableContainer from '@mui/material/TableContainer'
 import TableFooter from '@mui/material/TableFooter'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parse, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import { alpha } from '@mui/material/styles'
 
 // Component Imports
@@ -476,15 +479,19 @@ const BangNghiPhep = () => {
           {/* VI: Ô tháng rộng 100% trong wrapper flex tự co của cụm nút chuyển tháng (không min/max) — đặt width trực tiếp trên cụm sẽ đẩy các nút sang hàng dưới.
               EN: The month field is 100% wide inside its own auto flex wrapper in the month-stepper cluster (no min/max) — width directly on the cluster would push the buttons onto lower rows. */}
           <Box sx={{ flex: '1 1 auto' }}>
-            <TextField
-              size='small'
-              type='month'
-              label={t.leaveMonthLabel}
-              value={month}
-              InputLabelProps={{ shrink: true }}
-              onChange={event => setMonth(event.target.value)}
-              sx={{ width: '100%' }}
-            />
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                label={t.leaveMonthLabel}
+                views={['year', 'month']}
+                format='yyyy-MM'
+                value={month ? parseISO(`${month}-01`) : null}
+                onChange={value => {
+                  setMonth(value && isValid(value) ? format(value, 'yyyy-MM') : '')
+                }}
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                sx={{ width: '100%' }}
+              />
+            </LocalizationProvider>
           </Box>
           <IconButton
             size='small'

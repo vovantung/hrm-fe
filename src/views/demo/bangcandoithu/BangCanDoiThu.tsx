@@ -22,12 +22,15 @@ import TableContainer from '@mui/material/TableContainer'
 import TableFooter from '@mui/material/TableFooter'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import { alpha } from '@mui/material/styles'
 
 // Util Imports
@@ -807,21 +810,24 @@ const BangCanDoiThu = () => {
             gridArea: 'controls'
           }}
         >
-          <TextField
-            size='small'
-            type='date'
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <DatePicker
             label={t.toDate}
-            value={dateTo}
-            InputLabelProps={{ shrink: true }}
-            onChange={event => {
-              setDateTo(event.target.value)
+            format='yyyy-MM-dd'
+            value={dateTo ? parseISO(dateTo) : null}
+            onChange={value => {
+              const next = value && isValid(value) ? format(value, 'yyyy-MM-dd') : ''
 
-              if (event.target.value) {
-                loadTrialBalance(event.target.value)
+              setDateTo(next)
+
+              if (next) {
+                loadTrialBalance(next)
               }
             }}
+            slotProps={{ textField: { size: 'small', fullWidth: true } }}
             sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 4px)', md: 'calc(33.333% - 5.333px)', lg: '100%', xl: '100%' } }}
           />
+          </LocalizationProvider>
         </Box>
         {/* VI: Cụm nút chuyển dạng hiển thị + in báo cáo đứng ngay sau nhau ở vùng 'print' canh phải của hàng tiêu
             đề, thẳng cạnh phải của vùng nội dung báo cáo bên dưới ở cả hai dạng bảng/Print layout; nếu cụm tràn

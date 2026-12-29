@@ -26,6 +26,10 @@ import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 import { alpha, useTheme } from '@mui/material/styles'
 
@@ -541,7 +545,7 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
     const approveLabel = stateKey === 'confirm' && isBoth ? t.approvedStep1 : t.approveLabel
     const busy = busyKey.startsWith(`${leave.id}-`)
 
-    const actionButtonSx = { border: 1, borderColor: 'divider', width: 36, height: 36 } as const
+    const actionButtonSx = { border: 1, borderColor: 'divider', width: 32, height: 32 } as const
 
     return (
       <Box key={leave.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '3px', p: 2, mb: 1.5 }}>
@@ -767,24 +771,28 @@ const LeaveDayDialog = ({ open, onClose, erpUrl, employee, date, leaves, workEnt
               value={formName}
               onChange={event => setFormName(event.target.value)}
             />
-            <TextField
-              size='small'
-              fullWidth
-              type='date'
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <DatePicker
               label={t.fromDateRequiredLabel}
-              InputLabelProps={{ shrink: true }}
-              value={formFrom}
-              onChange={event => setFormFrom(event.target.value)}
+              format='yyyy-MM-dd'
+              value={formFrom ? parseISO(formFrom) : null}
+              onChange={value => {
+                setFormFrom(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+              }}
+              slotProps={{ textField: { size: 'small', fullWidth: true } }}
             />
-            <TextField
-              size='small'
-              fullWidth
-              type='date'
+            </LocalizationProvider>
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <DatePicker
               label={t.toDateRequiredLabel}
-              InputLabelProps={{ shrink: true }}
-              value={formTo}
-              onChange={event => setFormTo(event.target.value)}
+              format='yyyy-MM-dd'
+              value={formTo ? parseISO(formTo) : null}
+              onChange={value => {
+                setFormTo(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+              }}
+              slotProps={{ textField: { size: 'small', fullWidth: true } }}
             />
+            </LocalizationProvider>
             <TextField
               size='small'
               select

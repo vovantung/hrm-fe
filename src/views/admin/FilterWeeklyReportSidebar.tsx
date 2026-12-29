@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 // import { useRouter } from 'next/navigation'
 
@@ -9,21 +9,17 @@ import { useTheme } from '@mui/material/styles'
 import { startOfWeek, endOfWeek, format, startOfMonth, endOfMonth, addDays, isBefore } from 'date-fns'
 import { useDispatch, useSelector } from 'react-redux'
 
-import type { TextFieldProps } from '@mui/material/TextField'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
-import CustomTextField from '@/@core/components/mui/TextField'
-import AppReactDatepicker from '@/libs/styles/AppReactDatepicker'
+
 
 // import { setNotReportedWeekly, setReportedWeeklyForAdmin, setWeeks } from '@/redux-store/slices/report-weekly'
 import { setReportedWeeklyForAdmin, setWeeks } from '@/redux-store/slices/report-weekly'
 import { setDateFrom, setDateTo } from '@/redux-store/slices/common'
 import './week.css'
 
-type CustomInputProps = TextFieldProps & {
-  label: string
-  end: Date | number
-  start: Date | number
-}
 
 // import { setLoading } from '@/redux-store/slices/common'
 
@@ -300,27 +296,6 @@ const FilterWeeklyReportSidebar = () => {
     dispatch(setDateTo(weekEnd))
   }
 
-  const handleOnChange = (dates: any) => {
-    const [start, end] = dates
-
-    if (end != null) {
-      end.setHours(23, 59, 59, 999)
-    }
-
-    dispatch(setDateFrom(start))
-    dispatch(setDateTo(end))
-  }
-
-  const CustomInput = forwardRef((props: CustomInputProps, ref) => {
-    const { label, start, end, ...rest } = props
-
-    const startDate = format(start, 'dd/MM/yyyy')
-    const endDate = end !== null ? ` - ${format(end, 'dd/MM/yyyy')}` : null
-
-    const value = `${startDate}${endDate !== null ? endDate : ''}`
-
-    return <CustomTextField fullWidth inputRef={ref} {...rest} label={label} value={value} />
-  })
 
   return (
     <div style={{ margin: lgAbove ? '0px' : undefined, marginTop: '0px' }}>
@@ -372,26 +347,25 @@ const FilterWeeklyReportSidebar = () => {
         <strong>Tìm kiếm theo thời gian</strong>
         {/* <br /> */}
 
-        <div style={{ marginTop: '5px', marginBottom: '10px' }}>
-          <AppReactDatepicker
-            selectsRange
-            endDate={dateTo as Date}
-            selected={dateFrom}
-            startDate={dateFrom as Date}
-            id='date-range-picker'
-            onChange={handleOnChange}
-            shouldCloseOnSelect={false}
-            customInput={
-              <CustomInput
-                InputProps={{
-                  sx: { fontSize: '14px' }
-                }}
-                label='Khoảng thời gian'
-                start={dateFrom as Date | number}
-                end={dateTo as Date}
-              />
-            }
-          />
+        <div style={{ marginTop: '5px', marginBottom: '10px', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <DatePicker
+              label='Từ ngày'
+              format='yyyy-MM-dd'
+              value={dateFrom ?? null}
+              onChange={(value: Date | null) => dispatch(setDateFrom(value))}
+              slotProps={{ textField: { fullWidth: true, InputProps: { sx: { fontSize: '14px' } } } }}
+              sx={{ flex: '1 1 160px' }}
+            />
+            <DatePicker
+              label='Đến ngày'
+              format='yyyy-MM-dd'
+              value={dateTo ?? null}
+              onChange={(value: Date | null) => dispatch(setDateTo(value))}
+              slotProps={{ textField: { fullWidth: true, InputProps: { sx: { fontSize: '14px' } } } }}
+              sx={{ flex: '1 1 160px' }}
+            />
+          </LocalizationProvider>
         </div>
         {/* <div style={{ fontSize: '14px' }}>
             <AppReactDatepicker
@@ -428,22 +402,16 @@ const FilterWeeklyReportSidebar = () => {
             />
           </div> */}
         <div style={{ marginTop: '10px', fontSize: '14px' }}>
-          <AppReactDatepicker
-            selected={selectedMonth}
-            id='month-picker'
-            showMonthYearPicker
-            dateFormat='MM/yyyy'
-            onChange={(date: Date | null | undefined) => selectMonthYear(date)}
-            customInput={
-              <CustomTextField
-                label='Các tuần trong tháng'
-                fullWidth
-                InputProps={{
-                  sx: { fontSize: '14px' }
-                }}
-              />
-            }
-          />
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <DatePicker
+              label='Các tuần trong tháng'
+              views={['year', 'month']}
+              format='MM/yyyy'
+              value={selectedMonth ?? null}
+              onChange={(date: Date | null) => selectMonthYear(date)}
+              slotProps={{ textField: { fullWidth: true, InputProps: { sx: { fontSize: '14px' } } } }}
+            />
+          </LocalizationProvider>
         </div>
 
         {weeks.map((week, index) => (

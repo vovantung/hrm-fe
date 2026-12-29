@@ -18,6 +18,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
@@ -811,7 +812,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                   size='small'
                   aria-label={t.openOrderDetailsLabel(record?.purchaseOrderId != null ? t.purchaseOrderLabel : t.salesOrderLabel)}
                   onClick={openOriginOrder}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, mt: 0.5 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, mt: 0.5 }}
                 >
                   <i className='tabler-external-link' />
                 </IconButton>
@@ -843,7 +844,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
                     size='small'
                     aria-label={t.openOriginDocument}
                     onClick={() => openPicking(record.backorderOfId as number, backorderOfType)}
-                    sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, mt: 0.5 }}
+                    sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, mt: 0.5 }}
                   >
                     <i className='tabler-external-link' />
                   </IconButton>
@@ -1037,7 +1038,7 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
           onClick={onClick}
           disabled={disabled}
           aria-label={tooltip}
-          sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+          sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
         >
           {icon}
         </IconButton>
@@ -1111,11 +1112,8 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
               ) : (
                 <Chip size='small' label={record.state ?? '—'} variant='outlined' sx={{ height: 28 }} />
               ))}
-            {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng wordmark với tiêu đề trang. */}
-            {/* EN: Toggle for this page's own right history panel at the top-right, on the wordmark row with the page title. */}
-            <UserHistoryToggleButton />
           </Box>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
             {showValidate && actionButton(t.confirmDocument, <i className='tabler-check' />, () => setDialogAction('validate'))}
             {actionable &&
               (currentKind === 'outgoing' || currentKind === 'internal') &&
@@ -1123,7 +1121,11 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
             {showCancel && actionButton(t.cancelDocumentBtn, <i className='tabler-ban' />, () => setDialogAction('cancel'))}
             {showReturn && actionButton(t.returnGoodsWord, <i className='tabler-arrow-back-up' />, openReturnDialog)}
             {acting && <CircularProgress size={36} />}
-          </Box>
+                      {/* VI: Phân cách nút lịch sử với các nút hành động phía trước. */}
+            {/* EN: Separator between action buttons and the history toggle. */}
+            <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+            <UserHistoryToggleButton />
+</Box>
         </Box>
       </Box>
 

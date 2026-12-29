@@ -29,6 +29,10 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -477,7 +481,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
   const supportDocumentExpected =
     Boolean(selectedWet?.support_document) && (isCreate || stateKey === 'confirm' || stateKey === 'validate1')
 
-  const actionButtonSx = { border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }
+  const actionButtonSx = { border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }
 
   const renderActionButton = (icon: string, label: string, onClick: () => void, busyKey: string) => (
     <Tooltip title={label}>
@@ -586,7 +590,7 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
                     onClick={handleSave}
                     disabled={saving || actionBusy !== null}
                     aria-label={saveLabel}
-                    sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                    sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                   >
                     {saving ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
                   </IconButton>
@@ -700,30 +704,32 @@ const NghiPhepDetail = ({ leaveId }: { leaveId?: string }) => {
               />
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-              <TextField
-                fullWidth
-                size='small'
-                required
-                type='date'
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
                 label={t.fromDate}
-                value={formFrom}
-                onChange={event => setFormFrom(event.target.value)}
+                format='yyyy-MM-dd'
+                value={formFrom ? parseISO(formFrom) : null}
+                onChange={value => {
+                  setFormFrom(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+                }}
                 disabled={formDisabled}
-                InputLabelProps={{ shrink: true }}
+                slotProps={{ textField: { size: 'small', fullWidth: true, required: true } }}
               />
+              </LocalizationProvider>
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-              <TextField
-                fullWidth
-                size='small'
-                required
-                type='date'
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
                 label={t.toDate}
-                value={formTo}
-                onChange={event => setFormTo(event.target.value)}
+                format='yyyy-MM-dd'
+                value={formTo ? parseISO(formTo) : null}
+                onChange={value => {
+                  setFormTo(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+                }}
                 disabled={formDisabled}
-                InputLabelProps={{ shrink: true }}
+                slotProps={{ textField: { size: 'small', fullWidth: true, required: true } }}
               />
+              </LocalizationProvider>
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <FormControl fullWidth size='small'>

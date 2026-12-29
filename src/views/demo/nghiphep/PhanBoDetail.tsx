@@ -29,6 +29,10 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // MUI theme helpers cho wordmark trạng thái phân bổ (cùng mẫu LeaveStateWordmark ở LeaveDayDialog).
 // MUI theme helpers for the allocation state wordmark (same pattern as LeaveStateWordmark).
@@ -558,7 +562,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
           ? 'error'
           : 'default'
 
-  const actionButtonSx = { border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }
+  const actionButtonSx = { border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }
 
   const renderActionButton = (icon: string, label: string, onClick: () => void, busyKey: string) => (
     <Tooltip title={label}>
@@ -664,7 +668,7 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
                     onClick={handleSave}
                     disabled={saving || actionBusy !== null}
                     aria-label={saveLabel}
-                    sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                    sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                   >
                     {saving ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
                   </IconButton>
@@ -783,29 +787,32 @@ const PhanBoDetail = ({ allocationId }: { allocationId?: string }) => {
               </FormControl>
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-              <TextField
-                fullWidth
-                size='small'
-                required
-                type='date'
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
                 label={t.effectiveStartDateLabel}
-                value={formDateFrom}
-                onChange={event => setFormDateFrom(event.target.value)}
+                format='yyyy-MM-dd'
+                value={formDateFrom ? parseISO(formDateFrom) : null}
+                onChange={value => {
+                  setFormDateFrom(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+                }}
                 disabled={formDisabled}
-                InputLabelProps={{ shrink: true }}
+                slotProps={{ textField: { size: 'small', fullWidth: true, required: true } }}
               />
+              </LocalizationProvider>
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-              <TextField
-                fullWidth
-                size='small'
-                type='date'
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
                 label={t.effectiveEndDateUnlimitedLabel}
-                value={formDateTo}
-                onChange={event => setFormDateTo(event.target.value)}
+                format='yyyy-MM-dd'
+                value={formDateTo ? parseISO(formDateTo) : null}
+                onChange={value => {
+                  setFormDateTo(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+                }}
                 disabled={dateToLocked}
-                InputLabelProps={{ shrink: true }}
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
               />
+              </LocalizationProvider>
             </Grid>
             <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
               <TextField

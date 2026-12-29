@@ -1586,20 +1586,7 @@ return
               size='small'
               onClick={goBackToList}
               aria-label={t.backToList}
-              sx={{
-                border: 1,
-                borderColor: 'divider',
-
-                // VI: Nút quay lại nhỏ hơn và cao đúng bằng segment wordmark trạng thái (28px) cho cân đối cùng hàng;
-                //     glyph giữ cỡ icon chuẩn 20px (1.25rem) của nút small như các trang chi tiết khác.
-                // EN: Smaller back button, exactly as tall as the status wordmark segments (28px) for a balanced row;
-                //     the glyph keeps the standard 20px (1.25rem) small-button icon size of the other detail pages.
-                width: 28,
-                height: 28,
-                p: 0,
-                fontSize: '1.25rem',
-                lineHeight: 1
-              }}
+              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
@@ -1623,9 +1610,6 @@ return
             {payslipStateStepIndex(payslip.state) === -1 && payslip.state && (
               <Chip size='small' label={stateMeta.label} color={stateMeta.color} variant='outlined' sx={{ height: 28 }} />
             )}
-            {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng tiêu đề (sau wordmark). */}
-            {/* EN: Toggle for this page's own right history panel at the top-right, on the title row (after the wordmark). */}
-            <UserHistoryToggleButton />
           </Box>
         )}
       </Box>
@@ -1763,8 +1747,10 @@ return
                 Reconcile button was removed on 2026-12-27: re-attaching old money is handled in place
                 by the "Unallocated credit" block at the end of the Related-documents tab (the direct
                 /accounting/reconcile?payslipId= route on F-16 still works). */}
-            {(canValidatePayslip || canPayPayslip || canComputePayslip || canResetPayslipToDraft || canCancelPayslip || canDeletePayslip) && (
-              <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              {(canValidatePayslip || canPayPayslip || canComputePayslip || canResetPayslipToDraft || canCancelPayslip || canDeletePayslip) && (
+                <>
+
                 {canComputePayslip && (
                   <Tooltip title={t.computePayslipParen}>
                     <IconButton
@@ -1774,7 +1760,7 @@ return
                         setLifecycleDialog('compute')
                       }}
                       aria-label={t.computePayslip}
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
+                      sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                     >
                       <i className='tabler-calculator' />
                     </IconButton>
@@ -1789,7 +1775,7 @@ return
                         setLifecycleDialog('validate')
                       }}
                       aria-label={t.validatePayslip}
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
+                      sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                     >
                       <i className='tabler-check' />
                     </IconButton>
@@ -1803,7 +1789,7 @@ return
                         router.push(`${localePrefix}/accounting/customer-payments/create?payslipId=${payslipId}`)
                       }
                       aria-label={t.payPayslip}
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
+                      sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                     >
                       <i className='tabler-cash' />
                     </IconButton>
@@ -1818,7 +1804,7 @@ return
                         setLifecycleDialog('draft')
                       }}
                       aria-label={t.resetPayslipToDraft}
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
+                      sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                     >
                       <i className='tabler-arrow-back-up' />
                     </IconButton>
@@ -1833,7 +1819,7 @@ return
                         setLifecycleDialog('cancel')
                       }}
                       aria-label={t.cancelPayslip}
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
+                      sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                     >
                       <i className='tabler-ban' />
                     </IconButton>
@@ -1848,14 +1834,19 @@ return
                         setLifecycleDialog('delete')
                       }}
                       aria-label={t.deletePayslip}
-                      sx={{ border: 1, borderColor: 'divider', width: 36, height: 36 }}
+                      sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
                     >
                       <i className='tabler-trash' />
                     </IconButton>
                   </Tooltip>
                 )}
-              </Box>
-            )}
+                </>
+              )}
+              {(canValidatePayslip || canPayPayslip || canComputePayslip || canResetPayslipToDraft || canCancelPayslip || canDeletePayslip) && (
+                <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+              )}
+              <UserHistoryToggleButton />
+            </Box>
           </Box>
         )}
       </Box>

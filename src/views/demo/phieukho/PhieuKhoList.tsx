@@ -35,6 +35,10 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -668,24 +672,28 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
             <MenuItem value='cancel'>{t.cancelled}</MenuItem>
           </Select>
         </FormControl>
-        <TextField
-          size='small'
-          type='date'
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <DatePicker
           label={t.expectedDateFromLabel}
+          format='yyyy-MM-dd'
+          value={dateFrom ? parseISO(dateFrom) : null}
+          onChange={value => {
+            setDateFrom(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+          }}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
           sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
-          value={dateFrom}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setDateFrom(event.target.value)}
         />
-        <TextField
-          size='small'
-          type='date'
+        <DatePicker
           label={t.expectedDateToLabel}
+          format='yyyy-MM-dd'
+          value={dateTo ? parseISO(dateTo) : null}
+          onChange={value => {
+            setDateTo(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+          }}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
           sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
-          value={dateTo}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setDateTo(event.target.value)}
         />
+        </LocalizationProvider>
       </Box>
 
       {error && (
@@ -946,14 +954,17 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
                 </Select>
               </FormControl>
             )}
-            <TextField
-              size='small'
-              type='date'
-              label={t.scheduledDate}
-              value={createScheduledDate}
-              onChange={event => setCreateScheduledDate(event.target.value)}
-              InputLabelProps={{ shrink: true }}
-            />
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                label={t.scheduledDate}
+                format='yyyy-MM-dd'
+                value={createScheduledDate ? parseISO(createScheduledDate) : null}
+                onChange={value => {
+                  setCreateScheduledDate(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+                }}
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+              />
+            </LocalizationProvider>
             {createLines.map((line, lineIndex) => (
               <Box key={lineIndex} sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: 'stretch' }}>
                 <FormControl size='small' sx={{ width: { xs: '100%' }, minWidth: { xs: 0, sm: 180 }, flexGrow: 1 }}>

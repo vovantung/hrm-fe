@@ -36,6 +36,10 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -631,15 +635,17 @@ const PhieuLuongList = () => {
                 ))}
               </Select>
             </FormControl>
-            <TextField
-              fullWidth
-              size='small'
-              type='date'
-              label={t.paymentDate}
-              value={paymentDate}
-              InputLabelProps={{ shrink: true }}
-              onChange={event => setPaymentDate(event.target.value)}
-            />
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                label={t.paymentDate}
+                format='yyyy-MM-dd'
+                value={paymentDate ? parseISO(paymentDate) : null}
+                onChange={value => {
+                  setPaymentDate(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+                }}
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+              />
+            </LocalizationProvider>
             <TextField
               fullWidth
               size='small'

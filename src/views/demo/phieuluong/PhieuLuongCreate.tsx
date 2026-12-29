@@ -24,6 +24,10 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -264,9 +268,10 @@ const PhieuLuongCreate = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
           <Tooltip title={t.backToList}>
             <IconButton
+              size='small'
               onClick={goBackToList}
               aria-label={t.backToList}
-              sx={{ border: 1, borderColor: 'divider' }}
+              sx={{ border: 1, borderColor: 'divider', width: 32, height: 32 }}
             >
               <i className='tabler-arrow-left' />
             </IconButton>
@@ -316,28 +321,30 @@ const PhieuLuongCreate = () => {
           </FormControl>
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-          <TextField
-            fullWidth
-            size='small'
-            type='date'
-            required
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <DatePicker
             label={t.fromDate}
-            value={dateFrom}
-            InputLabelProps={{ shrink: true }}
-            onChange={event => setDateFrom(event.target.value)}
+            format='yyyy-MM-dd'
+            value={dateFrom ? parseISO(dateFrom) : null}
+            onChange={value => {
+              setDateFrom(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+            }}
+            slotProps={{ textField: { size: 'small', fullWidth: true, required: true } }}
           />
+          </LocalizationProvider>
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-          <TextField
-            fullWidth
-            size='small'
-            type='date'
-            required
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <DatePicker
             label={t.toDate}
-            value={dateTo}
-            InputLabelProps={{ shrink: true }}
-            onChange={event => setDateTo(event.target.value)}
+            format='yyyy-MM-dd'
+            value={dateTo ? parseISO(dateTo) : null}
+            onChange={value => {
+              setDateTo(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+            }}
+            slotProps={{ textField: { size: 'small', fullWidth: true, required: true } }}
           />
+          </LocalizationProvider>
         </Grid>
       </Grid>
 

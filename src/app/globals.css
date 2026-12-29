@@ -204,7 +204,7 @@ code {
  *     — Mục con đang active bên trong menu Kế toán: primary/0.08 ở menu ngang; riêng menu dọc primary/0.855
  *       (đậm thêm 50% so với mức /0.57 trước đó theo yêu cầu người dùng; rule `.ts-vertical-nav-root ...` ngay
  *       dưới) — đậm hơn nền các mục khác (hover 0.08, root mở bằng tay 0.16, nhóm 0.12); sau khi gradient của
- *       root đang active ở menu dọc giảm khoảng 30% (0.7–1.0 → 0.49–0.70), nền trơn này còn đậm hơn cả đầu
+ *       root đang active ở menu dọc giảm thêm 30% lần nữa (0.34–0.49), nền trơn này còn đậm hơn cả đầu
  *       đậm nhất của gradient root, điểm phân biệt là gradient của root (không bóng đổ — bóng cũ lan xuống lấp
  *       gap 3px tới submenu đầu tiên nên hai hàng trông dính nhau, đã bỏ ở menuItemStyles dọc). Mục lá active ở các menu dọc khác cũng primary/0.855 (alpha trực
  *       tiếp trong menuItemStyles dọc, không còn token theme ở mức này) với chữ/icon trắng sáng nhất #FFFFFF.
@@ -222,8 +222,8 @@ code {
  *     — Active child item inside the Accounting menu: primary/0.08 in the horizontal menu; primary/0.855 in the
  *       vertical menu only (50% darker than the previous /0.57 level per the user's request; the
  *       `.ts-vertical-nav-root ...` rule below) — darker than the other rows' backgrounds (0.08 hover, 0.16
- *       hand-expanded root, 0.12 group); after the vertical active root's gradient was lightened by about 30%
- *       (0.7–1.0 → 0.49–0.70), this solid fill is darker than even the root gradient's darkest stop, and the
+ *       hand-expanded root, 0.12 group); after the vertical active root's gradient was lightened by another 30%
+ *       (0.34–0.49), this solid fill is darker than even the root gradient's darkest stop, and the
  *       root is distinguished by its gradient alone (no drop shadow — the former shadow spilled over the 3px
  *       gap to the first submenu so the rows looked stuck together; removed in the vertical menuItemStyles).
  *       Active leaves
@@ -246,13 +246,13 @@ code {
  * VI: Riêng menu dọc (`.ts-vertical-nav-root` — layout ngang không nằm trong mốc này): mục con Kế toán đang active
  *     lấy primary/0.855 như lá active của các menu dọc khác (đậm thêm 50% so với mức /0.57 trước đó theo yêu cầu
  *     người dùng; đậm hơn các nền khác 0.08/0.12/0.16 và — sau khi gradient của root đang active giảm khoảng
- *     30% (0.7–1.0 → 0.49–0.70) — đậm hơn cả dải gradient đó) + chữ
+ *     30% lần nữa (0.34–0.49) — đậm hơn cả dải gradient đó) + chữ
  *     trắng sáng nhất #FFFFFF tường minh thay vì 0.08 ở rule trên; menu ngang giữ 0.08. Đặt sau rule trên với đặc
  *     hiệu cao hơn.
  * EN: Vertical menu only (`.ts-vertical-nav-root` — the horizontal layout is outside this scope): the active
  *     Accounting child takes primary/0.855 like active leaves in other vertical menus (50% darker than the previous
  *     /0.57 level per the user's request; darker than the 0.08/0.12/0.16 backgrounds and — after the active root's
- *     gradient was lightened by about 30% (0.7–1.0 → 0.49–0.70) — darker than that gradient range) + explicitly
+ *     gradient was lightened by another 30% (0.34–0.49) — darker than that gradient range) + explicitly
  *     brightest-white #FFFFFF text instead of the 0.08 above; the horizontal
  *     menu keeps 0.08. Placed after the rule above with higher specificity.
  */

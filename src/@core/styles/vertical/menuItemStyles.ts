@@ -34,9 +34,9 @@ const menuItemStyles = (verticalNavOptions: VerticalNavState, theme: Theme): Men
       // VI: Hoán đổi màu nền active toàn menu dọc theo yêu cầu người dùng: root submenu đang active (có mục con
       //     trùng URL hiện tại) mang gradient đậm + chữ tương phản như mục lá active trước đây; root chỉ mở
       //     bằng tay (chưa active) giữ nền nhạt lightOpacity như cũ — rule active đặt sau nên thắng khi cả mở lẫn
-      //     active (đặc hiệu bằng nhau). Gradient của root đang active giảm khoảng 30% theo yêu cầu người dùng
-      //     (nhân alpha 0.7: dải cũ 0.7–1.0 → 0.49–0.70, đầu đậm nhất không còn là primary-main đặc mà là
-      //     rgb(primary-mainChannel / 0.7)); chữ tương phản giữ nguyên. Bóng đổ của root active đã bỏ theo yêu cầu
+      //     active (đặc hiệu bằng nhau). Gradient của root đang active giảm thêm 30% theo yêu cầu người dùng
+      //     (nhân alpha 0.7 lần nữa: dải trước 0.49–0.70 → 0.34–0.49, đầu đậm nhất còn
+      //     rgb(primary-mainChannel / 0.49)); chữ tương phản giữ nguyên. Bóng đổ của root active đã bỏ theo yêu cầu
       //     tách submenu đầu tiên khỏi root (đo thật: gap hình học với submenu đầu tiên vẫn 3px như mọi hàng khác,
       //     nhưng bóng primary-sm lan ~8px xuống dưới lấp gap đó nên hai hàng trông dính nhau) — gradient vẫn là
       //     điểm phân biệt của root.
@@ -44,12 +44,12 @@ const menuItemStyles = (verticalNavOptions: VerticalNavState, theme: Theme): Men
       //     root (an ancestor of the current URL) takes the dark gradient + contrast text the active leaf used to
       //     have; a root that is merely expanded by hand (not active) keeps the pale lightOpacity as before —
       //     the active rule comes later so it wins when the root is both open and active (equal specificity). The
-      //     active root's gradient is lightened by about 30% per the user's request (alphas ×0.7: the former
-      //     0.7–1.0 range → 0.49–0.70, so its darkest stop is no longer solid primary-main but
-      //     rgb(primary-mainChannel / 0.7)); contrast text unchanged. The active root's drop shadow is removed so
-      //     the first submenu separates from the root (measured: the geometric gap to the first submenu is still
-      //     3px like every other row, but the primary-sm shadow spills ~8px down over that gap so the rows look
-      //     stuck together) — the gradient alone now distinguishes the root.
+      //     active root's gradient is lightened by another 30% per the user's request (alphas ×0.7 again: the prior
+      //     0.49–0.70 range → 0.34–0.49, so its darkest stop is now rgb(primary-mainChannel / 0.49)); contrast
+      //     text unchanged. The active root's drop shadow is removed so the first submenu separates from the root
+      //     (measured: the geometric gap to the first submenu is still 3px like every other row, but the primary-sm
+      //     shadow spills ~8px down over that gap so the rows look stuck together) — the gradient alone now
+      //     distinguishes the root.
       [`&.${menuClasses.subMenuRoot}.${menuClasses.open} > .${menuClasses.button}`]: {
         backgroundColor: 'var(--mui-palette-primary-lightOpacity)'
       },
@@ -58,11 +58,11 @@ const menuItemStyles = (verticalNavOptions: VerticalNavState, theme: Theme): Men
         background:
           theme.direction === 'ltr'
             ? `linear-gradient(270deg,
-              rgb(var(--mui-palette-primary-mainChannel) / 0.49) 0%,
-              rgb(var(--mui-palette-primary-mainChannel) / 0.7) 100%) !important`
+              rgb(var(--mui-palette-primary-mainChannel) / 0.34) 0%,
+              rgb(var(--mui-palette-primary-mainChannel) / 0.49) 100%) !important`
             : `linear-gradient(270deg,
-               rgb(var(--mui-palette-primary-mainChannel) / 0.7) 100%,
-               rgb(var(--mui-palette-primary-mainChannel) / 0.49) 100%) !important`,
+               rgb(var(--mui-palette-primary-mainChannel) / 0.49) 100%,
+               rgb(var(--mui-palette-primary-mainChannel) / 0.34) 100%) !important`,
         [`& .${menuClasses.icon}`]: {
           color: 'inherit'
         }
@@ -85,7 +85,7 @@ const menuItemStyles = (verticalNavOptions: VerticalNavState, theme: Theme): Men
       // EN: The other half of the swap above: the active leaf item takes the primary/0.855 mid-tone background directly
       //     (50% darker than the previous /0.57 level per the user's request; no theme token exists at this level) +
       //     explicitly brightest white text/icon #FFFFFF (per the user's request; previously primary-contrastText,
-      //     which was already #FFF) — after the active root's gradient was lightened by about 30% (0.49–0.70 range
+      //     which was already #FFF) — after the active root's gradient was lightened again by 30% (0.34–0.70 range
       //     in the rule above), the leaf's solid 0.855 is darker than even the root gradient's darkest stop; the
       //     remaining distinction is the leaf's solid fill vs the root's gradient (the root no longer casts a
       //     shadow, so its gap to the first submenu reads like every other row); clearly darker than the

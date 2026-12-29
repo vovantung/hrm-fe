@@ -33,6 +33,11 @@ import Typography from '@mui/material/Typography'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parse, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { TimePicker } from '@mui/x-date-pickers/TimePicker'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -632,15 +637,16 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                 <TableRow key={line.key} hover>
                   <TableCell>
                     {isVariable(calendarType) ? (
-                      <TextField
-                        size='small'
-                        type='date'
-                        value={line.date}
-                        onChange={event => updateLine(line.key, { date: event.target.value })}
-                        disabled={saving}
-                        InputLabelProps={{ shrink: true }}
-                        sx={{ minWidth: 150 }}
-                      />
+                      <LocalizationProvider dateAdapter={AdapterDateFns}>
+                        <DatePicker
+                          format='yyyy-MM-dd'
+                          value={line.date ? parseISO(line.date) : null}
+                          onChange={value => updateLine(line.key, { date: value && isValid(value) ? format(value, 'yyyy-MM-dd') : '' })}
+                          disabled={saving}
+                          slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                          sx={{ minWidth: 150 }}
+                        />
+                      </LocalizationProvider>
                     ) : (
                       <Select
                         size='small'
@@ -673,15 +679,18 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                       {line.durationBased ? (
                         '—'
                       ) : (
-                        <TextField
-                          size='small'
-                          type='time'
-                          value={line.hourFrom}
-                          onChange={event => updateLine(line.key, { hourFrom: event.target.value })}
-                          disabled={saving}
-                          InputLabelProps={{ shrink: true }}
-                          sx={{ minWidth: 115 }}
-                        />
+                        <LocalizationProvider dateAdapter={AdapterDateFns}>
+                          <TimePicker
+                            format='HH:mm'
+                            value={line.hourFrom ? parse(line.hourFrom, 'HH:mm', new Date()) : null}
+                            onChange={value => {
+                              updateLine(line.key, { hourFrom: value && isValid(value) ? format(value, 'HH:mm') : '' })
+                            }}
+                            disabled={saving}
+                            slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                            sx={{ minWidth: 115 }}
+                          />
+                        </LocalizationProvider>
                       )}
                     </TableCell>
                   )}
@@ -690,15 +699,18 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                       {line.durationBased ? (
                         '—'
                       ) : (
-                        <TextField
-                          size='small'
-                          type='time'
-                          value={line.hourTo}
-                          onChange={event => updateLine(line.key, { hourTo: event.target.value })}
-                          disabled={saving}
-                          InputLabelProps={{ shrink: true }}
-                          sx={{ minWidth: 115 }}
-                        />
+                        <LocalizationProvider dateAdapter={AdapterDateFns}>
+                          <TimePicker
+                            format='HH:mm'
+                            value={line.hourTo ? parse(line.hourTo, 'HH:mm', new Date()) : null}
+                            onChange={value => {
+                              updateLine(line.key, { hourTo: value && isValid(value) ? format(value, 'HH:mm') : '' })
+                            }}
+                            disabled={saving}
+                            slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                            sx={{ minWidth: 115 }}
+                          />
+                        </LocalizationProvider>
                       )}
                     </TableCell>
                   )}
@@ -898,7 +910,7 @@ const LichLamViecDetail = ({ scheduleId }: { scheduleId?: string }) => {
                 onClick={handleSave}
                 disabled={saving || !name.trim()}
                 aria-label={saveLabel}
-                sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
               >
                 {saving ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
               </IconButton>

@@ -938,7 +938,7 @@ const QuyTacLuongDetail = ({ ruleId }: { ruleId?: string }) => {
                 onClick={handleSave}
                 disabled={saving || !name.trim() || !code.trim()}
                 aria-label={saveLabel}
-                sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
               >
                 {saving ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
               </IconButton>

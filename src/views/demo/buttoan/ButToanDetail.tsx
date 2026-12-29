@@ -38,6 +38,10 @@ import { alpha, darken, useTheme, type Theme } from '@mui/material/styles'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -2655,16 +2659,18 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
         </FormControl>
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-        <TextField
-          fullWidth
-          size='small'
-          type='date'
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <DatePicker
           label={t.entryDate}
-          value={date}
+          format='yyyy-MM-dd'
+          value={date ? parseISO(date) : null}
+          onChange={value => {
+            setDate(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+          }}
           disabled={isReadonly || acting}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setDate(event.target.value)}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
         />
+        </LocalizationProvider>
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
         <TextField
@@ -4817,16 +4823,16 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   )}
                   {visibleLineColumns.dateMaturity && (
                     <TableCell>
-                      <TextField
-                        variant='standard'
-                        size='small'
-                        type='date'
-                        sx={{ minWidth: 160, ...lineControlSx }}
-                        value={line.dateMaturity}
-                        disabled={isReadonly || acting}
-                        inputProps={{ 'aria-label': t.dueDate }}
-                        onChange={event => updateLine(lineIndex, { dateMaturity: event.target.value })}
-                      />
+                      <LocalizationProvider dateAdapter={AdapterDateFns}>
+                        <DatePicker
+                          format='yyyy-MM-dd'
+                          value={line.dateMaturity ? parseISO(line.dateMaturity) : null}
+                          onChange={value => updateLine(lineIndex, { dateMaturity: value && isValid(value) ? format(value, 'yyyy-MM-dd') : '' })}
+                          disabled={isReadonly || acting}
+                          slotProps={{ textField: { variant: 'standard', size: 'small', fullWidth: true, inputProps: { 'aria-label': t.dueDate } } }}
+                          sx={{ minWidth: 160, ...lineControlSx }}
+                        />
+                      </LocalizationProvider>
                     </TableCell>
                   )}
                   {visibleLineColumns.debit && (
@@ -5044,8 +5050,6 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                 />
               ) : null)}
             {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng wordmark với tiêu đề trang. */}
-            {/* EN: Toggle for this page's own right history panel at the top-right, on the wordmark row with the page title. */}
-            <UserHistoryToggleButton />
           </Box>
           {/* VI: Hàng nút hành động theo trạng thái (lưu khi tạo mới/hủy nháp/ghi sổ/đưa về nháp/xóa khi đã hủy)
               ngay bên dưới wordmark, canh phải theo mép của cột phải (các nút vẫn nằm ngang hàng với nhau trong
@@ -5070,7 +5074,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={() => setCancelDialogOpen(true)}
                   disabled={acting || deleting}
                   aria-label={t.cancelEntry}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   {acting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-ban' />}
                 </IconButton>
@@ -5093,7 +5097,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={handleSaveDraft}
                   disabled={acting}
                   aria-label={saveLabel}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   {acting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
                 </IconButton>
@@ -5116,7 +5120,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={() => void saveInvoiceLines()}
                   disabled={acting || !invoiceLinesDirty}
                   aria-label={t.saveInvoiceLines}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   {acting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-device-floppy' />}
                 </IconButton>
@@ -5139,7 +5143,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={() => router.push(`${localePrefix}/accounting/customer-payments/create?invoiceId=${record.id}`)}
                   disabled={acting}
                   aria-label={t.payInvoiceBtn}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   <i className='tabler-cash' />
                 </IconButton>
@@ -5171,7 +5175,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={handleSaveAndPost}
                   disabled={acting}
                   aria-label={postLabel}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   {acting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-lock' />}
                 </IconButton>
@@ -5199,7 +5203,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={() => setDeleteDialogOpen(true)}
                   disabled={acting || deleting}
                   aria-label={t.deleteCancelledEntry}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   {deleting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-trash' />}
                 </IconButton>
@@ -5222,13 +5226,17 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
                   onClick={() => setResetDialogOpen(true)}
                   disabled={acting}
                   aria-label={t.resetToDraft}
-                  sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+                  sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
                 >
                   {acting ? <CircularProgress size={24} color='inherit' /> : <i className='tabler-arrow-back-up' />}
                 </IconButton>
               </span>
             </Tooltip>
           )}
+          {/* VI: Ph?n c?ch n?t l?ch s? v?i c?c n?t h?nh ??ng ph?a tr??c. */}
+          {/* EN: Separator between action buttons and the history toggle. */}
+          <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+          <UserHistoryToggleButton />
           </Box>
           </Box>
         </Box>

@@ -18,6 +18,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Divider from '@mui/material/Divider'
 import FormControl from '@mui/material/FormControl'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
@@ -38,6 +39,10 @@ import type { Theme } from '@mui/material/styles'
 
 // Third-party Imports
 import { useSelector } from 'react-redux'
+import { format, isValid, parseISO } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 // Util Imports
 import { commonLayoutClasses } from '@layouts/utils/layoutClasses'
@@ -1308,16 +1313,18 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           </FormControl>
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
-          <TextField
-            fullWidth
-            size='small'
-            type='date'
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <DatePicker
             label={t.orderDate}
-            value={dateOrder}
+            format='yyyy-MM-dd'
+            value={dateOrder ? parseISO(dateOrder) : null}
+            onChange={value => {
+              setDateOrder(value && isValid(value) ? format(value, 'yyyy-MM-dd') : '')
+            }}
             disabled={!editable || busy}
-            InputLabelProps={{ shrink: true }}
-            onChange={event => setDateOrder(event.target.value)}
+            slotProps={{ textField: { size: 'small', fullWidth: true } }}
           />
+          </LocalizationProvider>
         </Grid>
         <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4}>
           <ReadOnlyField label={t.currency} value={record?.currencyName ?? '—'} />
@@ -1406,14 +1413,15 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
                 {productLinesCols.isColumnVisible('datePlanned') && (
                   <TableCell>
                     {editable ? (
-                      <TextField
-                        size='small'
-                        type='date'
-                        value={line.datePlanned}
-                        disabled={busy}
-                        InputLabelProps={{ shrink: true }}
-                        onChange={event => updateLine(line.key, { datePlanned: event.target.value })}
-                      />
+                      <LocalizationProvider dateAdapter={AdapterDateFns}>
+                        <DatePicker
+                          format='yyyy-MM-dd'
+                          value={line.datePlanned ? parseISO(line.datePlanned) : null}
+                          onChange={value => updateLine(line.key, { datePlanned: value && isValid(value) ? format(value, 'yyyy-MM-dd') : '' })}
+                          disabled={busy}
+                          slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                        />
+                      </LocalizationProvider>
                     ) : (
                       formatDate(line.datePlanned)
                     )}
@@ -1921,7 +1929,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
           onClick={onClick}
           disabled={disabled}
           aria-label={tooltip}
-          sx={{ border: 1, borderColor: 'divider', width: 36, height: 36, p: 0 }}
+          sx={{ border: 1, borderColor: 'divider', width: 32, height: 32, p: 0 }}
         >
           {icon}
         </IconButton>
@@ -1995,11 +2003,8 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
               ) : (
                 <Chip size='small' label={record.state ?? '—'} variant='outlined' sx={{ height: 28 }} />
               ))}
-            {/* VI: Nút bật/tắt panel lịch sử bên phải của trang này đặt ở góc phải trên cùng, cùng hàng wordmark với tiêu đề trang. */}
-            {/* EN: Toggle for this page's own right history panel at the top-right, on the wordmark row with the page title. */}
-            <UserHistoryToggleButton />
           </Box>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
             {editable &&
               actionButton(
                 saveLabel,
@@ -2051,7 +2056,11 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
             {showDelete &&
               actionButton(t.deleteRFQTitle, <i className='tabler-trash' />, () => setDialogAction('delete'))}
             {acting && <CircularProgress size={36} />}
-          </Box>
+                      {/* VI: Phân cách nút lịch sử với các nút hành động phía trước. */}
+            {/* EN: Separator between action buttons and the history toggle. */}
+            <Divider orientation='vertical' flexItem sx={{ height: 20, alignSelf: 'center', borderColor: 'divider' }} />
+            <UserHistoryToggleButton />
+</Box>
         </Box>
       </Box>
 

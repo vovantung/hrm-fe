@@ -32,6 +32,11 @@ import {
   type AttendanceRecordType
 } from './attendanceUtils'
 import { useUiText, useUiLocale } from '@/hooks/useUiText'
+import { format, isValid, parse } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { TimePicker } from '@mui/x-date-pickers/TimePicker'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 type EmployeeInfoType = {
   id: number
@@ -394,24 +399,23 @@ const AttendanceShiftEditor = ({
         ...(showDivider ? { borderBottom: 1, borderColor: 'divider', pb: 4 } : {})
       }}
     >
+      <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
-        <TextField
-          size='small'
-          type='time'
+        <TimePicker
           label={t.clockInTime}
-          value={checkInTime}
-          onChange={event => setCheckInTime(event.target.value)}
-          InputLabelProps={{ shrink: true }}
+          format='HH:mm'
+          value={checkInTime ? parse(checkInTime, 'HH:mm', new Date()) : null}
+          onChange={value => setCheckInTime(value && isValid(value) ? format(value, 'HH:mm') : '')}
           disabled={busy}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
         />
-        <TextField
-          size='small'
-          type='time'
+        <TimePicker
           label={t.clockOutTime}
-          value={checkOutTime}
-          onChange={event => setCheckOutTime(event.target.value)}
-          InputLabelProps={{ shrink: true }}
+          format='HH:mm'
+          value={checkOutTime ? parse(checkOutTime, 'HH:mm', new Date()) : null}
+          onChange={value => setCheckOutTime(value && isValid(value) ? format(value, 'HH:mm') : '')}
           disabled={busy}
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
         />
         {/* VI: Nghỉ giữa ca theo giờ như trường Break Duration trên form Odoo — sửa trực tiếp tại thẻ ca,
             dùng cho giờ tạm tính và khi Lưu (xem handleSave). */}
@@ -426,6 +430,7 @@ const AttendanceShiftEditor = ({
           sx={{ gridColumn: { xs: '1 / -1', sm: '1 / -1' } }}
         />
       </Box>
+      </LocalizationProvider>
 
       {/* VI: Dòng "Phân loại BE: …" của ca (giờ thường/tăng ca theo đoạn phân loại hr.time.rule) đã bỏ
           theo yêu cầu người dùng — số liệu phân loại vẫn thể hiện ở thẻ tổng đầu hộp thoại và tooltip ô

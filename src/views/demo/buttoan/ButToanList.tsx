@@ -33,6 +33,14 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 
+// MUI X Date Pickers Imports
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { DatePicker } from '@mui/x-date-pickers'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
+
+// date-fns Imports
+import { format, isValid, parseISO } from 'date-fns'
+
 // Third-party Imports
 import { useSelector } from 'react-redux'
 
@@ -553,6 +561,8 @@ const ButToanList = () => {
         </Box>
       </Box>
 
+      {/* VI: Bộ lọc ngày dùng DatePicker của vuexy, cần LocalizationProvider + AdapterDateFns như README của @mui/x-date-pickers. EN: The date filters use the Vuexy DatePicker, needing LocalizationProvider + AdapterDateFns as per the @mui/x-date-pickers README. */}
+      <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', mt: 4, mb: 3, flexWrap: 'wrap' }}>
         {/* VI: Ô tìm kiếm đứng ĐẦU thanh công cụ (cụm nút hành động đã chuyển lên hàng tiêu đề bên trái nút lịch sử) — rộng 100% trong cột của ô như ô form trang chi tiết (flexBasis chia cột 1→2→3→4→5 theo xs/sm/md/lg/xl đã trừ gap container — mỗi ô chiếm đúng một cột tại vị trí của nó, thanh công cụ ít ô hơn số cột của mốc vẫn để trống các cột cuối hàng như lưới chi tiết), bỏ giới hạn min/max trước các bộ lọc sổ nhật ký/trạng thái/ngày.
             EN: The search box starts the toolbar (the action buttons moved onto the title row to the left of the history toggle) — 100% wide within its detail-form column (flexBasis split 1→2→3→4→5 columns at xs/sm/md/lg/xl with the container gap subtracted — each field occupies exactly one column at its position, and a toolbar with fewer fields than the breakpoint's column count leaves the trailing columns empty like the detail grid), with no min/max limits ahead of the journal/state/date filters. */}
@@ -595,25 +605,37 @@ const ButToanList = () => {
             <MenuItem value='cancel'>{t.cancelledParen}</MenuItem>
           </Select>
         </FormControl>
-        <TextField
-          size='small'
-          type='date'
+        {/* VI: Hai ô từ/đến ngày (fromDate/toDate) dùng DatePicker của vuexy (@mui/x-date-pickers)
+            thay TextField type='date' mặc định; giá trị vẫn là chuỗi 'YYYY-MM-DD' nên dateFrom/dateTo
+            và query param dateFrom/dateTo giữ nguyên. EN: The from/to date fields use the Vuexy
+            DatePicker (@mui/x-date-pickers) instead of the default native date TextField; values stay
+            'YYYY-MM-DD' strings so dateFrom/dateTo and the dateFrom/dateTo query params are unchanged. */}
+        <DatePicker
           label={t.fromDate}
+          value={dateFrom ? parseISO(dateFrom) : null}
+          onChange={newValue => {
+            // VI: Chỉ ghi chuỗi YYYY-MM-DD khi ngày hợp lệ; xóa/giá trị không hợp lệ thì xóa bộ lọc.
+            // EN: Only store a YYYY-MM-DD string for a valid date; clear/invalid input clears the filter.
+            if (newValue && isValid(newValue)) setDateFrom(format(newValue, 'yyyy-MM-dd'))
+            else if (!newValue) setDateFrom('')
+          }}
+          format='yyyy-MM-dd'
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
           sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
-          value={dateFrom}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setDateFrom(event.target.value)}
         />
-        <TextField
-          size='small'
-          type='date'
+        <DatePicker
           label={t.toDate}
+          value={dateTo ? parseISO(dateTo) : null}
+          onChange={newValue => {
+            if (newValue && isValid(newValue)) setDateTo(format(newValue, 'yyyy-MM-dd'))
+            else if (!newValue) setDateTo('')
+          }}
+          format='yyyy-MM-dd'
+          slotProps={{ textField: { size: 'small', fullWidth: true } }}
           sx={{ width: '100%', flexBasis: { xs: '100%', sm: 'calc(50% - 6px)', md: 'calc(33.333% - 8px)', lg: 'calc(25% - 9px)', xl: 'calc(20% - 9.6px)' } }}
-          value={dateTo}
-          InputLabelProps={{ shrink: true }}
-          onChange={event => setDateTo(event.target.value)}
         />
       </Box>
+      </LocalizationProvider>
 
       {error && (
         <Alert severity='error' sx={{ mb: 3, ...journalTextSx }}>

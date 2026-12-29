@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { useParams } from 'next/navigation'
 
@@ -29,7 +29,7 @@ export default function PostLayout({ children }: { children: React.ReactNode }) 
   const theme = useTheme()
   const lgAbove = useMediaQuery(theme.breakpoints.up('lg'))
 
-  const handleScroll = () => {
+  const handleScroll = useCallback(() => {
     if (window.scrollY > lastScrollY && window.scrollY) {
       setIsVisible(false)
     } else {
@@ -37,15 +37,15 @@ export default function PostLayout({ children }: { children: React.ReactNode }) 
     }
 
     setLastScrollY(window.scrollY)
-  }
+  }, [lastScrollY])
 
   useEffect(() => {
     if (!id) return
 
     window.addEventListener('scroll', handleScroll)
 
-    // return () => window.removeEventListener('scroll', handleScroll)
-  }, [lastScrollY, id])
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [id, handleScroll])
 
   // if (!id) return <p>Loading...</p>
 

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 // import { useParams } from 'next/navigation'
 
@@ -18,7 +18,7 @@ const AddPost = () => {
   const theme = useTheme()
   const lgAbove = useMediaQuery(theme.breakpoints.up('lg'))
 
-  const handleScroll = () => {
+  const handleScroll = useCallback(() => {
     if (window.scrollY > lastScrollY && window.scrollY) {
       setIsVisible(false)
     } else {
@@ -26,14 +26,14 @@ const AddPost = () => {
     }
 
     setLastScrollY(window.scrollY)
-  }
+  }, [lastScrollY])
 
   useEffect(() => {
     // if (!id) return
     window.addEventListener('scroll', handleScroll)
 
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [lastScrollY])
+  }, [handleScroll])
 
   return lgAbove ? (
     <div>

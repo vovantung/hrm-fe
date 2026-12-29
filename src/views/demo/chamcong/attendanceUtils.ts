@@ -135,8 +135,10 @@ export function formatDurationHours(locale: UiLocale, value?: number | string | 
   const totalMinutes = Math.round(Math.max(Number(value) || 0, 0) * 60)
   const hours = Math.floor(totalMinutes / 60)
   const minutes = totalMinutes % 60
+
   const hourWord =
     locale === 'vi' ? 'giờ' : locale === 'en' ? (hours === 1 ? 'hour' : 'hours') : locale === 'fr' ? (hours === 1 ? 'heure' : 'heures') : 'ساعات'
+
   const minuteWord =
     locale === 'vi' ? 'phút' : locale === 'en' ? (minutes === 1 ? 'minute' : 'minutes') : locale === 'fr' ? (minutes === 1 ? 'minute' : 'minutes') : 'دقائق'
 

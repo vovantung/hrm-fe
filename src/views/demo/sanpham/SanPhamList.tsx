@@ -91,6 +91,7 @@ function formatMoney(value?: number | null): string {
 //     page count), and page changes always refetch from the BE — the standard paging pattern avoiding data overflow on large lists.
 const SanPhamList = () => {
   const t = useUiText()
+  const searchForKeywordLabel = t.searchForKeywordLabel
   const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
@@ -322,7 +323,7 @@ const SanPhamList = () => {
   //     debounce (empty/duplicate keywords skipped; the util dedupes identical events within 3 seconds).
   useEffect(() => {
     logProductActivity('view', t.openProductListLabel)
-  }, [])
+  }, [t.openProductListLabel])
 
   const lastLoggedSearchRef = useRef<string>('')
 
@@ -331,9 +332,9 @@ const SanPhamList = () => {
 
     if (keyword && keyword !== lastLoggedSearchRef.current) {
       lastLoggedSearchRef.current = keyword
-      logProductActivity('search', t.searchForKeywordLabel(keyword))
+      logProductActivity('search', searchForKeywordLabel(keyword))
     }
-  }, [searchText])
+  }, [searchText, searchForKeywordLabel])
 
   // VI: Chuyển trang: trang đích có trong cache/prefetch thì hiển thị ngay; chưa có thì tải từ BE trong khi trang trước
   //     vẫn hiển thị mờ đi (keepPreviousData) — không cắt mảng đã tải như PaginationTXU cũ, cũng không chớp spinner toàn bảng.

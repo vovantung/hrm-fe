@@ -1,7 +1,7 @@
 'use client'
 
 // MUI Imports
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { useTheme } from '@mui/material/styles'
 
@@ -51,7 +51,7 @@ const Header = (props: Props) => {
   const [isVisible, setIsVisible] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
 
-  const handleScroll = () => {
+  const handleScroll = useCallback(() => {
     if (window.scrollY > lastScrollY && window.scrollY) {
       setIsVisible(false)
     } else {
@@ -59,13 +59,13 @@ const Header = (props: Props) => {
     }
 
     setLastScrollY(window.scrollY)
-  }
+  }, [lastScrollY])
 
   useEffect(() => {
     window.addEventListener('scroll', handleScroll)
 
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [lastScrollY])
+  }, [handleScroll])
 
   return (
     <>

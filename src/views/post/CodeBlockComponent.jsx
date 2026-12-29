@@ -4,7 +4,7 @@ import React from 'react'
 
 import { NodeViewContent, NodeViewWrapper } from '@tiptap/react'
 
-export default ({
+const CodeBlockComponent = ({
   node: {
     attrs: { language: defaultLanguage }
   },
@@ -30,3 +30,5 @@ export default ({
     </pre>
   </NodeViewWrapper>
 )
+
+export default CodeBlockComponent

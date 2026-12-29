@@ -2,15 +2,15 @@ import React, { useEffect, useState } from 'react'
 
 import { Router } from 'next/router.js'
 
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
-import Document from '@tiptap/extension-document'
-import Paragraph from '@tiptap/extension-paragraph'
-import Text from '@tiptap/extension-text'
-import Image from '@tiptap/extension-image'
-import Dropcursor from '@tiptap/extension-dropcursor'
+import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
+import { Document } from '@tiptap/extension-document'
+import { Paragraph } from '@tiptap/extension-paragraph'
+import { Text } from '@tiptap/extension-text'
+import { Image } from '@tiptap/extension-image'
+import { Dropcursor } from '@tiptap/extension-dropcursor'
 import { ReactNodeViewRenderer, EditorContent, useEditor } from '@tiptap/react'
 
-import StarterKit from '@tiptap/starter-kit'
+import { StarterKit } from '@tiptap/starter-kit'
 import css from 'highlight.js/lib/languages/css'
 import js from 'highlight.js/lib/languages/javascript'
 import ts from 'highlight.js/lib/languages/typescript'
@@ -31,17 +31,17 @@ lowlight.register('css', css)
 lowlight.register('js', js)
 lowlight.register('ts', ts)
 
-import Heading from '@tiptap/extension-heading'
-import TextAlign from '@tiptap/extension-text-align'
+import { Heading } from '@tiptap/extension-heading'
+import { TextAlign } from '@tiptap/extension-text-align'
 
 import { Color } from '@tiptap/extension-color'
-import TextStyle from '@tiptap/extension-text-style'
+import { TextStyle } from '@tiptap/extension-text-style'
 
 // import StarterKit from '@tiptap/starter-kit'
 
 // import { content } from './content.js'
 
-import Youtube from '@tiptap/extension-youtube'
+import { Youtube } from '@tiptap/extension-youtube'
 
 import { Icon } from '@iconify/react'
 

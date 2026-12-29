@@ -100,6 +100,7 @@ type OptionType = {
 //     if that endpoint fails (BE not yet restarted on the new code), the fields are omitted to keep them.
 const SanPhamDetail = ({ productId }: { productId?: string }) => {
   const t = useUiText()
+  const viewProductActivity = t.viewProductActivity
   const locale = useUiLocale()
   const globalVariables = useSelector((state: any) => state.globalVariablesReducer)
   const erpUrl = (globalVariables?.url_erp ?? 'http://localhost:8080') as string
@@ -154,14 +155,14 @@ const SanPhamDetail = ({ productId }: { productId?: string }) => {
     if (isCreate) {
       logProductActivity('create', t.openCreateProductFormLabel)
     }
-  }, [isCreate])
+  }, [isCreate, t.openCreateProductFormLabel])
 
   useEffect(() => {
     if (!record?.id || viewedProductIdRef.current === record.id) return
 
     viewedProductIdRef.current = record.id
-    logProductActivity('view', t.viewProductActivity(record.name ?? `#${record.id}`), `#${record.id}`)
-  }, [record?.id, record?.name])
+    logProductActivity('view', viewProductActivity(record.name ?? `#${record.id}`), `#${record.id}`)
+  }, [record?.id, record?.name, viewProductActivity])
 
   // VI: Tải một danh mục cho select (danh mục sản phẩm/đơn vị tính/tài khoản/thuế) — lỗi nguồn phụ không chặn form.
   // EN: Load one catalog for a select (categories/UoMs/accounts/taxes) — an auxiliary failure never blocks the form.

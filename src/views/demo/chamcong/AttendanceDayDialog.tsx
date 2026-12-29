@@ -87,7 +87,6 @@ function aggregateGroupState(records: AttendanceRecordType[]): string {
 
 const AttendanceStateWordmark = ({ state }: { state?: string | null }) => {
   const t = useUiText()
-  const locale = useUiLocale()
 
   const steps = [
     { key: 'draft', label: t.draft },
@@ -228,7 +227,6 @@ const AttendanceShiftEditor = ({
   onLiveHoursChange: (id: number, hours: number | null) => void
 }) => {
   const t = useUiText()
-  const locale = useUiLocale()
   const [checkInTime, setCheckInTime] = useState<string>(record.checkIn ? formatTime(record.checkIn) : '')
   const [checkOutTime, setCheckOutTime] = useState<string>(record.checkOut ? formatTime(record.checkOut) : '')
 

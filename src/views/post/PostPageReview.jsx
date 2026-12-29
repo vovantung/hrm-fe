@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 
 import { useRouter } from 'next/navigation'
 
@@ -39,6 +39,47 @@ const PostPageReview = ({ id }) => {
 
   const route = useRouter()
 
+  const loadItems = useCallback(
+    async id => {
+      if (id == undefined || id == '' || id == null || (initId != '' && initId == id)) {
+        return
+      }
+
+      // setPostState(lastPost || null) // Tạm gán dữ liệu cũ để hiển thị
+      // alert('load')
+
+      try {
+        const r = {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: localStorage.getItem('Authorization')
+          },
+          body: JSON.stringify({
+            unsignedTitle: id
+          })
+        }
+
+        const response = await fetch(store.url + '/post/get-post', r)
+        const post = await response.json()
+
+        if (post !== undefined) {
+          if (JSON.stringify(commentList) !== JSON.stringify(post.commentList)) {
+            setCommentList(post.commentList)
+          }
+
+          dispatch(setLastPost(post)) // Cập nhật redux với user mới
+          // setPostState(post)
+        }
+
+        setInitId(id)
+      } catch (exception) {
+        route.replace('/pages/misc/500-server-error')
+      }
+    },
+    [initId, commentList, store, dispatch, route]
+  )
+
   useEffect(() => {
     // if (cachedPost) {
     //   setPostState(cachedPost)
@@ -51,45 +92,7 @@ const PostPageReview = ({ id }) => {
     }
 
     highlightCodeContent()
-  }, [id, lastPost])
-
-  async function loadItems(id) {
-    if (id == undefined || id == '' || id == null || (initId != '' && initId == id)) {
-      return
-    }
-
-    // setPostState(lastPost || null) // Tạm gán dữ liệu cũ để hiển thị
-    // alert('load')
-
-    try {
-      const r = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: localStorage.getItem('Authorization')
-        },
-        body: JSON.stringify({
-          unsignedTitle: id
-        })
-      }
-
-      const response = await fetch(store.url + '/post/get-post', r)
-      const post = await response.json()
-
-      if (post !== undefined) {
-        if (JSON.stringify(commentList) !== JSON.stringify(post.commentList)) {
-          setCommentList(post.commentList)
-        }
-
-        dispatch(setLastPost(post)) // Cập nhật redux với user mới
-        // setPostState(post)
-      }
-
-      setInitId(id)
-    } catch (exception) {
-      route.replace('/pages/misc/500-server-error')
-    }
-  }
+  }, [id, lastPost, commentList.length, loadItems])
 
   async function handleCallback() {
     // try {

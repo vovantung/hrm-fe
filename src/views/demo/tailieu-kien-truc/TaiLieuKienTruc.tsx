@@ -122,9 +122,9 @@ const Permalink = ({ id }: { id: string }) => (
       scrollToId(id)
     }}
     sx={{
-      // VI: Mốc cuộn 85px = header 64px + viền 1px + khoảng thở; màn xs hàng header cao 48px và không còn hàng tìm kiếm riêng nên 81.5px.
-      // EN: Scroll margin 85px = 64px header + 1px border + breathing room; on xs the header row is 48px tall with no separate search row, so 81.5px.
-      scrollMarginTop: { xs: 81.5, sm: 85 },
+      // VI: Mốc cuộn 78px = header 57px + viền 1px + khoảng thở; màn xs hàng header cao 48px và không còn hàng tìm kiếm riêng nên 81.5px.
+      // EN: Scroll margin 78px = 57px header + 1px border + breathing room; on xs the header row is 48px tall with no separate search row, so 81.5px.
+      scrollMarginTop: { xs: 81.5, sm: 78 },
       opacity: 0,
       ml: 1,
       fontSize: '0.7em',
@@ -287,7 +287,7 @@ const TaiLieuKienTruc = () => {
     const update = () => {
       if (Date.now() < subClickSuppressUntilRef.current) return
 
-      const line = window.innerWidth < 600 ? 91.5 : 100
+      const line = window.innerWidth < 600 ? 91.5 : 93
       let current = activeSubItems[0].id
 
       const doc = document.scrollingElement ?? document.documentElement
@@ -442,7 +442,7 @@ const TaiLieuKienTruc = () => {
     fontSize: '1.55rem',
     mt: 6,
     mb: 1.75,
-    scrollMarginTop: { xs: 81.5, sm: 85 },
+    scrollMarginTop: { xs: 81.5, sm: 78 },
     pb: 1,
     borderBottom: '1px solid',
     borderColor: 'divider'
@@ -456,7 +456,7 @@ const TaiLieuKienTruc = () => {
     fontSize: '1.22rem',
     mt: 4,
     mb: 1.25,
-    scrollMarginTop: { xs: 81.5, sm: 85 }
+    scrollMarginTop: { xs: 81.5, sm: 78 }
   } as const
 
   const h4Sx = {
@@ -467,7 +467,7 @@ const TaiLieuKienTruc = () => {
     fontSize: '1.04rem',
     mt: 3,
     mb: 0.75,
-    scrollMarginTop: { xs: 81.5, sm: 85 }
+    scrollMarginTop: { xs: 81.5, sm: 78 }
   } as const
 
   // VI: Thân bài dùng cỡ lớn hơn chuẩn toàn cục và màu chữ đậm hơn, chỉ áp trong trang này (như trang Hướng dẫn).
@@ -626,25 +626,25 @@ const TaiLieuKienTruc = () => {
           justifyContent='space-between'
           sx={{
             // VI: Hàng header cao 48px ở xs (chế độ di động <600px, giảm thêm 16px từ 64px theo yêu cầu
-            //     người dùng) và 64px từ sm trở lên; ở xs không còn hàng tìm kiếm riêng dưới hàng header
+            //     người dùng) và 57px từ sm trở lên (giảm 10px rồi tăng lại 3px theo yêu cầu người dùng); ở xs không còn hàng tìm kiếm riêng dưới hàng header
             //     (đã thu gọn thành nút icon kính lúp mở lớp phủ tìm kiếm) nên tổng header xs chỉ còn hàng
             //     header + viền dưới (xem mốc top của hàng menu ngang và scrollMarginTop xs).
             // EN: The header row is 48px tall at xs (mobile mode <600px, a further 16px lower than 64px
-            //     per the user's request) and 64px from sm up; at xs there is no separate search row under the
+            //     per the user's request) and 57px from sm up (10px lower, then 3px back up per the user's request); at xs there is no separate search row under the
             //     header row anymore (collapsed into a magnifier icon button opening the search overlay), so
             //     the total xs header is just the row plus its bottom border (see the horizontal menu row's
             //     sticky top and the xs scrollMarginTop).
-            height: { xs: 48, sm: 64 },
+            height: { xs: 48, sm: 57 },
             pl: { xs: MOBILE_MARGIN, lg: 3.5 },
 
-            // VI: Nút chế độ (ngoài cùng bên phải) cách mép phải CỘT NỘI DUNG 0px ở mọi bề rộng cửa sổ theo yêu cầu người dùng, như trang
+            // VI: Nút chế độ (ngoài cùng bên phải) cách mép phải CỘT NỘI DUNG 4px ở mọi bề rộng cửa sổ theo yêu cầu người dùng, như trang
             //     Hướng dẫn: khối header trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn cửa sổ dưới lg) và đệm phải
-            //     header chỉ còn phần chừa panel phải (350px ở xl; 0 ở lg và dưới lg), nên mép phải nút chế độ sát thẳng mép phải cột nội dung.
-            // EN: The mode button (outermost on the right) sits 0px in from the CONTENT column's right border at every window width per the
+            //     header = phần chừa panel phải (350px ở xl) + 4px, nên mép phải nút chế độ lùi vào 4px so với mép phải cột nội dung.
+            // EN: The mode button (outermost on the right) sits 4px in from the CONTENT column's right border at every window width per the
             //     user's request, like the user guide: the header block matches the combined block below (1700px at xl; 1310px at lg; full
-            //     window below lg) and header right padding is only the right-panel reserve (350px at xl; 0 at lg and below), so the mode
-            //     button's right edge sits flush with the content column's right border.
-            pr: { xs: 0, lg: 0, xl: '350px' },
+            //     window below lg) and header right padding = the right-panel reserve (350px at xl) + 4px, so the mode button's right edge
+            //     sits 4px inside the content column's right border.
+            pr: { xs: '4px', lg: '4px', xl: '354px' },
             maxWidth: { xs: 'none', lg: 1310, xl: 1700 },
             mx: 'auto'
           }}
@@ -800,15 +800,15 @@ const TaiLieuKienTruc = () => {
             //     correct position, without the one-time shift on load.
             visibility: panelsPlaced ? 'visible' : 'hidden',
 
-            // VI: top 65px = ngay dưới header (64px + viền 1px). left là giá trị dự phòng trước khi JS đo
+            // VI: top 58px = ngay dưới header (57px + viền 1px). left là giá trị dự phòng trước khi JS đo
             //     mép khối chung đặt lại chính xác (xem useLayoutEffect ở trên); 100vw gồm cả thanh cuộn
             //     cửa sổ nên giá trị dự phòng có thể lệch vài px trong thoáng chốc đầu trang.
-            // EN: top 65px sits right under the header (64px + 1px border). left is a pre-hydration
+            // EN: top 58px sits right under the header (57px + 1px border). left is a pre-hydration
             //     fallback; JS then measures the block edge and sets it exactly (see the layout effect
             //     above). 100vw includes the window scrollbar, so the fallback may be a few px off briefly.
-            top: 65,
+            top: 58,
             left: { lg: 'max(0px, calc((100vw - 1310px) / 2))', xl: 'max(0px, calc((100vw - 1700px) / 2))' },
-            height: 'calc(100vh - 65px)',
+            height: 'calc(100vh - 58px)',
             overflowY: 'auto',
 
             // VI: Giữ sẵn rãnh thanh cuộn như panel phải để bề ngang text trong panel không xê dịch khi
@@ -876,15 +876,15 @@ const TaiLieuKienTruc = () => {
 
           {/* Mục lục dạng cuộn ngang cho màn hình hẹp / tablet */}
           {/* VI: Hàng menu ngang này (thay panel dọc khi dưới lg) ghim sticky ngay dưới header dính nên đứng yên
-              khi cuộn nội dung thay vì cuốn theo content như trước; top theo chiều cao header thật đo được (sm: 64px +
-              viền 1px = 65px; xs hàng header cao 48px + viền 1px = 49px, không còn hàng tìm kiếm riêng)
+              khi cuộn nội dung thay vì cuốn theo content như trước; top theo chiều cao header thật đo được (sm: 57px +
+              viền 1px = 58px; xs hàng header cao 48px + viền 1px = 49px, không còn hàng tìm kiếm riêng)
               nên khoảng cách tới header phía trên
               bằng 0 (kèm đệm trên cột nội dung dưới lg = 0 ở trên). Khung mỗi chip cao 34px (24px gốc + 20px
               theo yêu cầu trước, rồi giảm 6px, nay giảm thêm 4px theo yêu cầu người dùng — tăng ròng 10px);
               nền hàng cao 52px (giảm thêm 10px từ 62px) để chip canh giữa với khoảng thở 9px mỗi phía. */}
           {/* EN: This horizontal menu row (replacing the vertical panel below lg) sticks right under the sticky
               header, so it stays put while the content scrolls instead of scrolling away with it as before;
-              top follows the real header height (sm: 64px + 1px border = 65px; xs adds the separate search
+              top follows the real header height (sm: 57px + 1px border = 58px; xs adds the separate search
               row on the shorter 48px header row, 49px total with no separate search row), so the gap to the header above is 0 (together with the 0 top padding of the
               content column below lg above). Each chip frame is 34px tall (original 24px + 20px per the
               earlier request, then reduced by 6px, now reduced by 4px more per the user's request — a net
@@ -897,7 +897,7 @@ const TaiLieuKienTruc = () => {
               display: { xs: 'flex', lg: 'none' },
               overflowX: 'auto',
               position: 'sticky',
-              top: { xs: 49, sm: 65 },
+              top: { xs: 49, sm: 58 },
               zIndex: 900,
               bgcolor: 'background.paper',
               height: 52,
@@ -923,7 +923,7 @@ const TaiLieuKienTruc = () => {
 
           <Stack spacing={0}>
             {/* ── Mục lớn đang xem ─────────────────────────────────────────────── */}
-            <Box id={activeSection.id} sx={{ scrollMarginTop: { xs: 81.5, sm: 85 } }}>
+            <Box id={activeSection.id} sx={{ scrollMarginTop: { xs: 81.5, sm: 78 } }}>
               {activeSection.number === ARCH_SECTIONS[0].number && (
                 <Typography component='h1' className='doc-heading' sx={{ fontWeight: 800, color: 'text.primary', fontSize: '2.15rem', lineHeight: 1.25, mt: 0.5 }}>
                   {DOC_TITLE}
@@ -1033,13 +1033,13 @@ const TaiLieuKienTruc = () => {
             //     panel) — avoids the 100vw-based fallback being off by a few px at the
             //     pre-stabilization paint.
             visibility: panelsPlaced ? 'visible' : 'hidden',
-            top: 65,
+            top: 58,
 
             // VI: right dự phòng trước khi JS đo mép phải khối chung đặt lại bằng left chính xác (như panel trái).
             // EN: right is a pre-hydration fallback; JS then sets an exact left from the measured block
             //     edge (like the left panel).
             right: { xl: 'max(0px, calc((100vw - 1700px) / 2))' },
-            height: 'calc(100vh - 65px)',
+            height: 'calc(100vh - 58px)',
             overflowY: 'auto',
 
             // VI: Giữ sẵn rãnh thanh cuộn để bề ngang text trong panel không xê dịch (như trang Hướng dẫn).

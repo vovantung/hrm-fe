@@ -97,21 +97,22 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
   if (sectionId === 'tong-quan') {
     return [
       { id: 'tong-quan-he-thong', label: 'Tổng quan hệ thống' },
-      { id: 'cac-phan-he-tren-menu', label: 'Hệ thống gồm những phân hệ nào trên menu ứng dụng' },
+      { id: 'gia-tri-thuc-te', label: 'Giá trị thực tế cho người dùng và doanh nghiệp' },
+      { id: 'ban-do-he-thong', label: 'Bản đồ hệ thống, một nghiệp vụ chảy qua các phân hệ' },
+      { id: 'cac-phan-he-tren-menu', label: 'Các phân hệ trên menu ứng dụng' },
       { id: 'tung-phan-he', label: 'Từng phân hệ làm gì và nối với nhau thế nào' },
-      { id: 'phan-he-ke-toan', label: 'Kế toán, nơi mọi nghiệp vụ hội tụ thành tiền và sổ sách', depth: 1 },
-      { id: 'phan-he-nhan-su', label: 'Nhân sự, hồ sơ và cơ cấu tổ chức', depth: 1 },
-      { id: 'phan-he-bang-luong', label: 'Bảng lương, thời gian, nghỉ phép và tính lương', depth: 1 },
-      { id: 'phan-he-kho', label: 'Kho, hàng thật và vị trí của hàng trong kho', depth: 1 },
-      { id: 'phan-he-mua-ban', label: 'Mua hàng & Bán hàng, đơn là gốc của mọi chuỗi nghiệp vụ', depth: 1 },
-      { id: 'phan-he-tai-lieu-kiem-thu', label: 'Tài liệu & kiểm thử, tra cứu và chạy kiểm chứng', depth: 1 },
-      { id: 'ba-nguyen-tac-xuyen-suot', label: 'Ba nguyên tắc xuyên suốt giúp đọc cả hệ thống' },
-      { id: 'ban-do-he-thong', label: 'Bản đồ hệ thống, một nghiệp vụ chảy qua các phân hệ như thế nào' },
-      { id: 'cach-he-thong-tinh-so-nhat-quan', label: 'Cách hệ thống tính số và giữ nhất quán giữa các phân hệ' },
-      { id: 'cac-luong-nghiep-vu', label: 'Các luồng nghiệp vụ chính trong tài liệu' },
-      { id: 'vong-doi-va-sua-sai', label: 'Vòng đời chứng từ và cách sửa sai theo trạng thái' },
-      { id: 'chua-co-tren-giao-dien', label: 'Hệ thống chưa có gì trên giao diện, đọc trước khi kết luận' },
-      { id: 'ai-dung-va-ngon-ngu', label: 'Ai dùng hệ thống, quyền truy cập và ngôn ngữ giao diện' },
+      { id: 'phan-he-ke-toan', label: 'Kế toán', depth: 1 },
+      { id: 'phan-he-nhan-su', label: 'Nhân sự', depth: 1 },
+      { id: 'phan-he-bang-luong', label: 'Bảng lương', depth: 1 },
+      { id: 'phan-he-kho', label: 'Kho', depth: 1 },
+      { id: 'phan-he-mua-ban', label: 'Mua hàng & Bán hàng', depth: 1 },
+      { id: 'phan-he-tai-lieu-kiem-thu', label: 'Tài liệu & kiểm thử', depth: 1 },
+      { id: 'ba-nguyen-tac-xuyen-suot', label: 'Ba nguyên tắc vận hành xuyên suốt' },
+      { id: 'cach-he-thong-tinh-so-nhat-quan', label: 'Cách hệ thống tính số và giữ nhất quán' },
+      { id: 'cac-luong-nghiep-vu', label: 'Các luồng nghiệp vụ chính' },
+      { id: 'vong-doi-va-sua-sai', label: 'Vòng đời chứng từ và cách sửa sai' },
+      { id: 'chua-co-tren-giao-dien', label: 'Hệ thống chưa có gì trên giao diện' },
+      { id: 'ai-dung-va-ngon-ngu', label: 'Ai dùng hệ thống, quyền truy cập và ngôn ngữ' },
       { id: 'cach-dung-tai-lieu', label: 'Cách dùng tài liệu này' },
       { id: 'chuan-bi-truoc-khi-bat-dau', label: 'Cần chuẩn bị gì trước khi bắt đầu' }
     ]
@@ -2042,17 +2043,10 @@ const TaiLieu = () => {
                 <Permalink id='tong-quan' />
               </Typography>
               <Typography sx={{ ...bodySx, fontSize: '1.06rem', mt: 1.5 }}>
-                Hệ thống hoạch định nguồn lực doanh nghiệp (ERP) Txuyen là một hệ thống quản lý hợp nhất, đưa các
-                hoạt động cốt lõi của doanh nghiệp, từ ghi nhận nghiệp vụ kinh tế, tổ chức và vận hành nhân sự,
-                tính và chi trả lương, theo dõi hàng hoá trong kho, đến mua hàng và bán hàng, về chung một mặt
-                bằng dữ liệu, gắn trực tiếp với dữ liệu thật. Hệ thống bao phủ các mạch nghiệp vụ lớn, nhân sự và
-                bảng lương; mua hàng, bán hàng và kho bãi; kế toán, thanh toán và đối soát; báo cáo tài chính,
-                và mang lại cho doanh nghiệp sự tiện lợi và linh hoạt: mỗi nghiệp vụ chỉ nhập một lần, hệ thống tự tính
-                và nối dữ liệu sang các bước sau, giúp giảm sai sót ngay từ khâu ghi nhận, thu đúng hạn công nợ, giữ
-                tồn kho chính xác, trả lương đúng kỳ và vẫn linh hoạt cấu hình theo quy trình riêng của từng doanh
-                nghiệp. Nhờ đó, người dùng làm việc nhanh gọn, chính xác trên một bộ số liệu nhất quán, doanh
-                nghiệp vận hành thông suốt, kiểm soát chặt chẽ và ra quyết định kịp thời, chính xác dựa trên số liệu
-                đáng tin cậy.
+                ERP Txuyen là hệ thống quản lý hợp nhất giúp doanh nghiệp vận hành các nghiệp vụ cốt lõi trên
+                cùng một bộ dữ liệu: kế toán, nhân sự, bảng lương, kho, mua hàng và bán hàng. Mỗi nghiệp vụ chỉ
+                cần nhập một lần tại nơi phát sinh; hệ thống tự tính toán, liên kết chứng từ và chuyển kết quả
+                sang bước tiếp theo để người dùng làm việc nhanh hơn, số liệu nhất quán và dễ kiểm soát.
               </Typography>
 
               <Typography component='h2' className='doc-heading' sx={h2Sx}>
@@ -2060,55 +2054,48 @@ const TaiLieu = () => {
                 <Permalink id='tong-quan-he-thong' />
               </Typography>
               <Typography sx={bodySx}>
-                Toàn bộ dữ liệu của doanh nghiệp nằm trên một hệ thống chung nên các phân hệ luôn nhìn thấy và dùng
-                lại dữ liệu của nhau: hồ sơ nhân viên và cấu hình lương là đầu vào của bảng lương; đơn mua/bán đã
-                xác nhận tự sinh phiếu nhập/giao kho; phiếu nhập/giao đã hoàn thành làm thay đổi tồn kho; hoá đơn đã
-                ghi sổ tạo doanh thu/chi phí, công nợ và bút toán theo định khoản tự động; chứng từ thanh toán đối
-                soát (phân bổ) với hoá đơn hoặc phiếu lương để xác định chứng từ đó còn nợ hay đã hết nợ. Cơ chế
-                vận hành phía sau chuỗi liên kết này nhất quán ở mọi phân hệ: mỗi sự việc được ghi nhận một lần,
-                đúng tại nơi phát sinh; hệ thống tự động tiếp nhận dữ liệu người dùng nhập ở bước đó, tự động tính
-                toán và xử lý theo quy tắc nghiệp vụ của từng phân hệ, tính thuế và tổng tiền trên chứng từ, giữ
-                chỗ và cập nhật tồn kho, tính ngày công và lương, sinh bút toán kế toán, đối soát công nợ, rồi tự
-                động chuyển kết quả đã được tính sẵn và liên kết sẵn thành dữ liệu đầu vào cho bước công việc kế
-                tiếp của bộ phận liên quan. Nhờ vậy, người dùng không phải nhập lại số liệu ở các bước sau: nút
-                Tạo hoá đơn trên đơn sinh đúng một chứng từ ròng cho phần còn thiếu hoặc vượt so với đã lập theo
-                từng sản phẩm, một chứng từ thanh toán trả được nhiều hoá đơn cùng đối tác trong một lần hoặc một
-                hoá đơn/phiếu lương trả thành nhiều lần, còn tiền trả thừa chưa phân bổ được giữ lại để áp tiếp
-                vào chứng từ sau cùng đối tác hoặc cùng nhân viên. Sự linh hoạt còn nằm ở khả năng cấu hình và xử
-                lý ngoại lệ ngay trong vận hành hằng ngày: cấu trúc lương, quy tắc tính lương, lịch làm việc, loại
-                thời gian và phân bổ ngày nghỉ đều được khai báo trên giao diện thay vì cố định trong hệ thống;
-                đơn đã xác nhận vẫn sửa được số lượng, đưa về báo giá, sửa rồi xác nhận lại, và hệ thống tự tính
-                lại phiếu nhập/giao cho đúng số mới; giao hoặc nhập một phần thì phần còn thiếu được tách thành
-                phiếu chờ để làm tiếp; tồn kho được giữ chỗ theo từng phiếu giao/chuyển kho, theo dõi theo
-                lot/serial khi cần và chuyển giữa các vị trí kho nội bộ. Mọi thao tác đều được kiểm tra quy tắc ngay
-                trước khi ghi, bút toán có cân bằng không, còn đủ tồn kho tự do không, chứng từ đang ở trạng thái
-                nào, ngày chứng từ có thuộc kỳ đã khoá không, còn được nhập/giao/trả bao nhiêu, nên khi một thao
-                tác bị chặn, hệ thống luôn hiển thị lý do cụ thể ngay dưới tiêu đề trang để người dùng sửa đúng
-                điểm bị chặn thay vì phải đoán nguyên nhân.
+                Thay vì quản lý rời rạc bằng nhiều file và sổ tay, Txuyen nối các phân hệ thành một chuỗi nghiệp
+                vụ liền mạch. Đơn hàng sinh phiếu kho và hoá đơn; phiếu kho cập nhật tồn thực tế; hoá đơn sinh
+                công nợ và bút toán; chứng từ thanh toán đối soát công nợ; chấm công, nghỉ phép và cấu hình lương
+                tạo ra phiếu lương và bút toán lương. Nhờ vậy, cùng một con số được dùng lại xuyên suốt từ thao
+                tác hằng ngày đến sổ sách và báo cáo cuối kỳ.
+              </Typography>
+
+              <Typography component='h3' className='doc-heading' sx={h3Sx}>
+                Giá trị thực tế cho người dùng và doanh nghiệp
+                <Permalink id='gia-tri-thuc-te' />
+              </Typography>
+              <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
+                {[
+                  'Cho người dùng: nhập liệu một lần, hạn chế ghi chép lặp lại; màn hình hiển thị rõ trạng thái, số đã xử lý/còn lại và lý do bị chặn để xử lý đúng điểm cần sửa.',
+                  'Cho vận hành: theo dõi ngay tồn kho, công nợ, ngày công, nghỉ phép và lương trong quá trình làm việc, không phải chờ tổng hợp cuối kỳ mới phát hiện sai lệch.',
+                  'Cho quản trị: số liệu giữa bán hàng, mua hàng, kho, lương và kế toán khớp nhau; dễ truy vết từ báo cáo/bút toán ngược về chứng từ gốc để kiểm tra và ra quyết định.',
+                  'Cho doanh nghiệp: quy trình rõ ràng nhưng vẫn linh hoạt theo cấu hình (thuế, tài khoản, lịch làm việc, cấu trúc lương, quy tắc kho), hỗ trợ tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Ả Rập trên cùng hệ thống.'
+                ].map(item => (
+                  <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
+                    {item}
+                  </Box>
+                ))}
+              </Box>
+
+              <Typography component='h3' className='doc-heading' sx={h3Sx}>
+                Bản đồ hệ thống, một nghiệp vụ chảy qua các phân hệ
+                <Permalink id='ban-do-he-thong' />
               </Typography>
               <Typography sx={bodySx}>
-                Tổng hoà lại, tiện ích lớn nhất của Txuyen không nằm ở từng màn hình riêng lẻ mà ở sự liền mạch
-                giữa chúng: người dùng nhập dữ liệu một lần ở nơi phát sinh, hệ thống tự động tính toán, liên kết
-                và kiểm tra quy tắc ngay trước khi ghi, còn mọi bước sau đều đọc và dùng lại chính chứng từ đó,
-                muốn biết đã giao/nhận bao nhiêu, đã lập hoá đơn bao nhiêu, còn nợ hay còn phải trả bao nhiêu,
-                người dùng nhìn ngay trên chứng từ thay vì cộng dồn từ nhiều sổ tay, và có thể truy vết qua lại
-                giữa đơn hàng, phiếu kho, hoá đơn với chứng từ thanh toán liên quan. Hệ thống đồng thời phục vụ
-                cả vận hành hằng ngày lẫn quản trị cuối kỳ: tồn kho, công nợ, ngày công và lương được theo dõi
-                ngay trong quá trình làm việc, còn cuối kỳ có bộ báo cáo tài chính, bảng cân đối kế toán, bảng
-                cân đối thử, sổ cái chung và kết quả kinh doanh, để xem, in và đối chiếu trực tiếp với chứng từ
-                gốc; giao diện còn vận hành được bằng tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Ả Rập trên cùng
-                một hệ thống. Các mục ngay dưới đây liệt kê từng phân hệ trên menu ứng dụng kèm đầu vào, đầu ra và
-                cách các phân hệ liên kết với nhau, để người đọc hình dung trọn vẹn bức tranh trước khi đi vào
-                hướng dẫn từng chức năng.
+                Đọc sơ đồ từ trái sang phải để thấy dữ liệu đi từ cấu hình nền đến nghiệp vụ phát sinh, chứng từ
+                tiền và sổ sách. Các luồng A–L ở panel trái là phần hướng dẫn chi tiết cho từng đoạn trên bản đồ.
               </Typography>
+              <BusinessDiagram nodes={SYSTEM_MAP} />
+              <Typography sx={{ ...bodySx, mt: 1.25 }}>{SYSTEM_MAP_NOTE}</Typography>
+
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Hệ thống gồm những phân hệ nào trên menu ứng dụng
+                Các phân hệ trên menu ứng dụng
                 <Permalink id='cac-phan-he-tren-menu' />
               </Typography>
               <Typography sx={bodySx}>
-                Thứ tự dưới đây đúng thứ tự menu trên ứng dụng (bấm tên nhóm để mở trang chức năng đầu tiên của
-                nhóm). Hệ thống hiện có <strong>{DOC_FUNCTIONS.length} chức năng</strong> trên giao diện, chia
-                thành {MODULE_GROUPS.length} nhóm:
+                Hệ thống hiện có <strong>{DOC_FUNCTIONS.length} chức năng</strong>, chia thành {MODULE_GROUPS.length} nhóm
+                theo đúng menu ứng dụng. Bấm tên nhóm để mở chức năng đầu tiên của nhóm:
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {MODULE_GROUPS.map(group => (
@@ -2133,194 +2120,122 @@ const TaiLieu = () => {
                 <Permalink id='tung-phan-he' />
               </Typography>
               <Typography sx={bodySx}>
-                Danh sách nhóm ở mục trên trả lời “menu có những gì”. Mục này trả lời sâu hơn cho từng phân hệ:
-                phân hệ đó quản lý việc gì, cần dữ liệu nền gì mới chạy được, và sinh ra chứng từ nào cho phân hệ
-                khác. Đọc xong mục này, bạn sẽ định vị được một nghiệp vụ thuộc phân hệ nào và lần theo chứng từ
-                nối sang phân hệ kế tiếp ở đâu trên giao diện.
+                Mục này tóm tắt vai trò, đầu vào và đầu ra của từng phân hệ để bạn nhanh chóng xác định cần làm ở đâu.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                Kế toán, nơi mọi nghiệp vụ hội tụ thành tiền và sổ sách
+                Kế toán
                 <Permalink id='phan-he-ke-toan' />
               </Typography>
               <Typography sx={bodySx}>
-                Menu Kế toán gồm bốn nhóm con. Nhóm <strong>Nghiệp vụ</strong> là trung tâm tiền: trang Bút toán
-                chứa mọi chứng từ dạng bút toán, bút toán tay (chỉ lập ở sổ Chung; sổ Tiền mặt/Ngân hàng chỉ
-                sinh qua chứng từ thanh toán), hoá đơn bán/mua và chứng từ hoàn, bút toán lương, bút toán thanh toán
-                và bút toán chốt định giá kho, và chi tiết bút toán cũng chính là chi tiết hoá đơn (nhóm Hoá đơn
-                chỉ lọc sẵn danh sách theo loại, dùng chung màn hình chi tiết này), gồm tab sửa dòng hàng
-                khi nháp, các bảng chứng từ liên quan và dải băng trạng thái thanh toán. Chứng từ thanh toán
-                thu tiền khách, chi tiền nhà cung cấp và trả lương: tạo từ hoá đơn/phiếu lương còn nợ theo hai đường
-                Lưu nháp hoặc Đăng ký và ghi sổ (ghi sổ + đối soát trong cùng một lần), trả gộp nhiều hoá đơn bằng các
-                dòng phân bổ hoặc trả một hoá đơn/phiếu lương thành nhiều lần; cột Đối soát phân biệt Đã đối soát,
-                Đối soát một phần, Đã gỡ đối soát và Chưa đối soát. Trang Đối soát gắn tay hai dòng công nợ
-                còn mở đối ứng nhau khi tiền đã về/chưa đối soát. Nhóm <strong>Cấu hình kế toán</strong> khai báo
-                một lần trước khi phát sinh: Sổ nhật ký, Hệ thống tài khoản, Hệ thống tiền tệ (
-                số thập phân do hệ thống tính từ độ làm tròn) và Hệ thống thuế. Nhóm <strong>Báo cáo</strong>{' '}
-                gồm Bảng cân đối kế toán, Bảng cân đối thử, Sổ cái chung và Kết quả kinh doanh
-                B02, đều đọc số đã ghi sổ, resolve báo cáo động theo tên/handler và drill-down xuống bút toán
-                ở các dòng tài khoản đủ điều kiện. Đầu vào của phân hệ này đến từ đơn hàng (hoá đơn), phiếu lương
-                (bút toán lương) và kho (giá vốn/định giá lúc ghi sổ hoá đơn và bút toán chốt kỳ); đầu ra là công nợ
-                còn mở từng hoá đơn/phiếu lương và bộ sổ/báo cáo cuối kỳ.
+                <strong>Vai trò:</strong> ghi nhận tiền, công nợ và sổ sách; là nơi các nghiệp vụ khác hội tụ sau cùng.
+                <br />
+                <strong>Đầu vào:</strong> hoá đơn từ đơn mua/bán, bút toán lương, cấu hình tài khoản/sổ/thuế/tiền tệ.
+                <br />
+                <strong>Đầu ra:</strong> bút toán, chứng từ thanh toán, công nợ còn mở, báo cáo Cân đối kế toán, Cân đối thử, Sổ cái và Kết quả kinh doanh.
+                <br />
+                <strong>Liên kết:</strong> Chứng từ thanh toán đối soát với hoá đơn hoặc phiếu lương; báo cáo đọc dữ liệu đã ghi sổ và có thể truy vết về bút toán gốc.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                Nhân sự, hồ sơ nhân viên và cơ cấu tổ chức
+                Nhân sự
                 <Permalink id='phan-he-nhan-su' />
               </Typography>
               <Typography sx={bodySx}>
-                Menu Nhân sự chỉ quản lý “ai làm việc ở đâu”: hồ sơ Nhân viên (bốn tab Công việc / Lương &amp;
-                Hợp đồng / Thông tin cá nhân / Chấm công &amp; Nghỉ phép, đồng thời là trang mẫu chuẩn về phân trang
-                phía máy chủ cho các trang danh mục khác), Loại nhân viên (bảng không có trạng thái đang dùng
-                nên không có xoá/lưu trữ), Vị trí công việc và Phòng ban (cây tổ chức cha–con; hệ thống
-                tự tính lại tên đầy đủ cho toàn cây sau mỗi lần lưu). Phân hệ này không sinh chứng từ tiền: nó là dữ
-                liệu nền để Bảng lương gắn nhân viên với phòng ban/vị trí/loại nhân viên (và cấu trúc lương dự phòng
-                trên hồ sơ khi phiếu cũ trỏ tới cấu trúc đã xoá). Cần có sẵn công ty/quốc gia ở dữ liệu nền để chọn
-                trong các form; muốn chấm công/tính lương thì đi tiếp menu Bảng lương ngay dưới.
+                <strong>Vai trò:</strong> quản lý hồ sơ nhân viên và cơ cấu tổ chức.
+                <br />
+                <strong>Đầu vào:</strong> phòng ban, vị trí công việc, loại nhân viên, thông tin nhân viên.
+                <br />
+                <strong>Đầu ra:</strong> dữ liệu nền để chấm công, nghỉ phép, phân bổ nghỉ và tính lương.
+                <br />
+                <strong>Liên kết:</strong> không sinh chứng từ tiền trực tiếp nhưng là đầu vào bắt buộc của phân hệ Bảng lương.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                Bảng lương, thời gian, nghỉ phép và tính lương
+                Bảng lương
                 <Permalink id='phan-he-bang-luong' />
               </Typography>
               <Typography sx={bodySx}>
-                Đây là chuỗi nhân sự–lương hoàn chỉnh, gồm năm trang nghiệp vụ hằng kỳ và năm trang cấu hình ở nhóm
-                con cuối menu. Về nghiệp vụ: Phân bổ ngày nghỉ cấp hạn mức theo loại nghỉ (chờ duyệt →
-                duyệt bước 1 với loại duyệt hai bậc → đã duyệt; chỉ phân bổ đã duyệt mới vào quỹ số dư); Ngày nghỉ
-                (dạng danh sách có duyệt/từ chối nhanh trên dòng) và Tổng quan ngày nghỉ (dạng lưới
-                tháng bấm ô ngày để tạo/sửa/duyệt ngay) là hai cửa vào cùng một dữ liệu đơn nghỉ, đơn mới vào thẳng
-                Chờ duyệt (không có trạng thái Nháp), chỉ đơn Đã duyệt mới trừ số dư, sinh dòng nghỉ theo lịch và
-                vào được phiếu lương; Chấm công là lưới tháng theo nhân viên × ngày, bấm ô ngày mở hộp thoại
-                sửa từng ca, và giờ thường/tăng ca trên lưới do hệ thống nền phân loại theo quy tắc thời gian ngay
-                khi đọc (không cần bấm tính lại); Phiếu lương tính lương theo kỳ từ ngày công đã xác nhận,
-                đơn nghỉ đã duyệt và cấu hình bên dưới, chi tiết chủ yếu chỉ đọc kèm vòng đời Xác nhận / Tính lại
-                (chỉ phiếu nháp) / Thanh toán / Đưa về nháp / Huỷ / Xoá, và trạng thái đã trả bao nhiêu/còn bao nhiêu
-                hiện ngay trên phiếu chứ không nằm trên bút toán lương. Về cấu hình (nhóm con Cấu hình bảng lương):
-                Loại thời gian định nghĩa từng loại công/nghỉ là giờ làm hay vắng mặt, đơn vị ngày/giờ, tỉ lệ
-                trả lương và cách duyệt; Lịch làm việc khai báo giờ chuẩn theo tuần/ngày; Cấu trúc lương
-                là bộ máy tính của một nhóm nhân viên (gồm sổ lương và tập quy tắc gắn vào); Quy tắc lương
-                là từng công thức/dòng thu nhập–khấu trừ với điều kiện, cách tính và hạch toán Nợ/Có; Nhóm quy
-                tắc lương gom các quy tắc để cộng dồn và khai báo phụ cấp ngoài giờ. Chuỗi tiền đi tiếp sang
-                Kế toán: phiếu đã xác nhận sinh bút toán lương (SLR), tiền trả đi qua Chứng từ thanh toán,
-                một phiếu trả được thành nhiều lần, tiền thừa chảy sang phiếu sau của cùng nhân viên qua khối dư
-                chưa phân bổ, còn đợt trả hàng loạt từ danh sách phiếu vẫn tách một chứng từ riêng cho từng dòng
-                phải trả. Đổi cấu hình lương chỉ áp dụng cho kỳ lập sau, không tự sửa phiếu đã lập.
+                <strong>Vai trò:</strong> quản lý thời gian làm việc, nghỉ phép và tính lương theo kỳ.
+                <br />
+                <strong>Đầu vào:</strong> hồ sơ nhân viên, lịch làm việc, loại thời gian, cấu trúc/quy tắc lương, chấm công, đơn nghỉ và phân bổ nghỉ đã duyệt.
+                <br />
+                <strong>Đầu ra:</strong> phiếu lương, bút toán lương (SLR), nhu cầu thanh toán lương.
+                <br />
+                <strong>Liên kết:</strong> phiếu lương xác nhận sinh bút toán lương; chứng từ thanh toán chi trả lương và cập nhật còn phải trả/còn nợ.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                Kho, hàng thật và vị trí của hàng trong kho
+                Kho
                 <Permalink id='phan-he-kho' />
               </Typography>
               <Typography sx={bodySx}>
-                Menu Kho quản lý phần vật lý. Danh mục sản phẩm là cây danh mục kèm cấu hình kế toán/định giá
-                cho cả cây (tài khoản doanh thu, chi phí, định giá tồn kho 152, sổ nhật ký kho, phương pháp giá vốn
-                và chế độ định giá định kỳ/thời gian thực, chọn sai chế độ này là nguyên nhân phổ biến nhất khiến số
-                dư 152 giữa kỳ không như kỳ vọng, xem Luồng I). Sản phẩm khai báo từng hàng hoá/dịch vụ: giá
-                bán, giá vốn, thuế bán/mua, theo dõi tồn kho và lot/serial; số lượng hiện có/dự kiến do hệ thống tính
-                lại từ chứng từ kho thật. Ba loại phiếu kho dùng chung một sườn màn hình: Phiếu nhập kho (
-                hàng từ nhà cung cấp/ngoài vào kho, xác nhận là tăng tồn ở kho đích, có thể vào thẳng vị trí sắp xếp
-                nhờ quy tắc putaway, không giữ chỗ ở nguồn), Giao hàng (hàng từ kho ra khách, giữ chỗ ngay khi
-                sinh phiếu theo tồn tự do hiện có, kể cả theo từng lot/serial, thiếu bao nhiêu sinh phiếu chờ phần
-                thiếu) và Chuyển kho nội bộ (đổi vị trí hàng giữa hai kho nội bộ, giữ chỗ ngay, xác nhận trừ
-                nguồn/cộng đích tại đúng vị trí mà không sinh bút toán, không có nút Trả hàng mà đảo chiều bằng phiếu
-                ngược chiều). Cả phiếu nhập/giao xuất phát từ đơn (xác nhận đơn là sinh phiếu chờ) lẫn phiếu tạo thủ
-                công ngoài đơn đều có trên giao diện; giao/nhận một phần sinh phiếu chờ (backorder) cho phần còn lại,
-                và phiếu đã hoàn thành muốn sửa sai thì lập phiếu trả ngược thay vì sửa trực tiếp. Tồn được giữ theo
-                đúng vị trí kho và từng lot: hàng đã chuyển vào bin con không tự giữ được cho phiếu giao lấy từ kho
-                cha, dù tổng tồn ở trang Sản phẩm vẫn đủ.
+                <strong>Vai trò:</strong> quản lý hàng hóa, vị trí kho và biến động tồn thực tế.
+                <br />
+                <strong>Đầu vào:</strong> danh mục/sản phẩm, kho/vị trí, đơn mua/bán đã xác nhận hoặc phiếu kho thủ công.
+                <br />
+                <strong>Đầu ra:</strong> phiếu nhập, phiếu giao, phiếu chuyển kho nội bộ, tồn kho khả dụng/đã giữ chỗ.
+                <br />
+                <strong>Liên kết:</strong> chỉ phiếu kho được xác nhận mới đổi tồn; hoá đơn dùng kết quả giao/nhận để lập chứng từ và ghi nhận giá vốn/định giá theo cấu hình.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                Mua hàng &amp; Bán hàng, đơn hàng là gốc của mọi chuỗi nghiệp vụ
+                Mua hàng &amp; Bán hàng
                 <Permalink id='phan-he-mua-ban' />
               </Typography>
               <Typography sx={bodySx}>
-                Hai menu Mua hàng (Yêu cầu báo giá) và Bán hàng (Báo giá) là hai mặt đối xứng của cùng một
-                cơ chế đơn hàng. Mỗi bên đi từ bản nháp (RFQ/báo giá) qua Đã gửi, phía mua có thêm Cần phê duyệt,{' '}
-                tới Đơn mua/Đơn bán đã xác nhận; ngay khi xác nhận, hệ thống tự sinh phiếu nhập/giao chờ ở Kho. Dòng
-                hàng gồm sản phẩm, số lượng, đơn giá (để trống thì hệ thống lấy giá nhà cung cấp/giá chuẩn phía mua
-                hoặc giá bảng niêm yết phía bán) và thuế đúng chiều bán/mua; thuế và tổng tiền do hệ thống tính lại
-                khi lưu. Từ đơn đã xác nhận, nút Tạo hoá đơn sinh đúng một chứng từ ròng cho toàn bộ phần chênh còn
-                thiếu/thừa so với đã lập hoá đơn của cả gia đình đơn gắn kèm (theo chính sách hoá đơn của từng sản
-                phẩm: theo số đặt hay theo đã giao/đã nhận), tổng không âm là hoá đơn, tổng âm là chứng từ hoàn có
-                dãy số riêng. Đơn đã xác nhận vẫn sửa được số lượng thoải mái bằng cách Đưa về báo giá rồi Xác nhận
-                lại: hệ thống giữ nguyên lịch sử đã giao/đã nhận và đã lập hoá đơn trên từng dòng, tự tính lại phiếu
-                nhập/xuất tương ứng (phiếu bổ sung phần tăng, cắt lượng chờ thừa, phiếu trả phần vượt vật lý) và
-                nút Tạo hoá đơn trên trang đơn sẽ khép phần chênh tiền. Đầu vào nền của hai phân hệ này là đối tác
-                (khách hàng/nhà cung cấp do quản trị khai báo ở dữ liệu nền, chưa có trang danh mục đối tác riêng),
-                sản phẩm kèm thuế bán/mua và sổ nhật ký bán/mua.
+                <strong>Vai trò:</strong> quản lý nhu cầu mua/bán và là điểm bắt đầu của chuỗi chứng từ.
+                <br />
+                <strong>Đầu vào:</strong> đối tác, sản phẩm, thuế, giá, số lượng và điều kiện giao dịch.
+                <br />
+                <strong>Đầu ra:</strong> yêu cầu báo giá/đơn mua, báo giá/đơn bán, phiếu kho chờ xử lý, hoá đơn hoặc chứng từ hoàn theo phần còn lại.
+                <br />
+                <strong>Liên kết:</strong> xác nhận đơn sinh phiếu kho; nút Tạo hoá đơn sinh chứng từ ròng cho phần chênh lệch so với phần đã lập, tránh lập trùng.
               </Typography>
 
               <Typography component='h4' className='doc-heading' sx={{ display: 'flex', alignItems: 'baseline', fontWeight: 800, color: 'text.primary', fontSize: '1.04rem', mt: 3, mb: 0.75, scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                Tài liệu &amp; kiểm thử, tra cứu và chạy kiểm chứng
+                Tài liệu &amp; kiểm thử
                 <Permalink id='phan-he-tai-lieu-kiem-thu' />
               </Typography>
               <Typography sx={bodySx}>
-                Menu Tài liệu có hai mục. Hướng dẫn sử dụng là chính trang tài liệu này: mở ở tab trình duyệt mới
-                trong layout trống riêng (không dùng khung ứng dụng chung), không gọi dữ liệu nghiệp vụ, toàn bộ
-                nội dung (giới thiệu, từng chức năng, các luồng A–L, thuật ngữ, sự cố, FAQ và khối Chi tiết
-                kỹ thuật) nằm sẵn trong trang, và các liên kết “Mở chức năng” trong bài mở đúng màn hình nghiệp vụ ở
-                tab mới để vừa đọc vừa thao tác thử. Chạy kiểm thử là công cụ vận hành nội bộ nằm trong ứng
-                dụng: bấm một nút chạy toàn bộ kiểm chứng đối chiếu hệ thống này với hệ thống tham chiếu, hoặc chạy
-                từng bước kiểm chứng riêng lẻ, rồi xem ngay kết quả đạt/không đạt kèm file log trên giao diện thay vì
-                chạy dòng lệnh, kết quả của một lần chạy lẻ chỉ chứng minh đúng lần chạy đó, không thay thế chu kỳ
-                kiểm thử trọn vẹn.
+                <strong>Vai trò:</strong> hỗ trợ người dùng tra cứu cách dùng và hỗ trợ đội vận hành kiểm chứng hệ thống.
+                <br />
+                <strong>Đầu vào:</strong> nội dung hướng dẫn có sẵn trong trang và các kịch bản kiểm thử nội bộ.
+                <br />
+                <strong>Đầu ra:</strong> hướng dẫn thao tác theo chức năng/luồng và kết quả đạt/không đạt của lần chạy kiểm thử.
+                <br />
+                <strong>Liên kết:</strong> liên kết “Mở chức năng” dẫn thẳng tới màn hình nghiệp vụ để vừa đọc vừa thao tác.
               </Typography>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Ba nguyên tắc xuyên suốt giúp đọc cả hệ thống
+                Ba nguyên tắc vận hành xuyên suốt
                 <Permalink id='ba-nguyen-tac-xuyen-suot' />
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
-                  'Chứng từ tự sinh từ gốc đơn hàng, người dùng không tạo tay thay: xác nhận một đơn mua sinh phiếu nhập kho chờ (phiếu nhập không giữ chỗ, chỉ chuyển Chờ xử lý), xác nhận một đơn bán sinh phiếu giao hàng và tự giữ phần tồn tự do hiện có tại kho nguồn (giữ được một phần vẫn giao được phần đã giữ, phần thiếu đi phiếu chờ); nút Tạo hoá đơn trên đơn sinh đúng một chứng từ ròng theo số dư từng sản phẩm so với đã lập hoá đơn, thiếu thì hoá đơn bổ sung, vượt thì chứng từ hoàn, vừa thiếu vừa vượt thì một chứng từ có dấu duy nhất; trả lương hàng loạt vẫn tách một chứng từ thanh toán riêng cho từng dòng phải trả của từng phiếu. Đừng tự nhập bút toán thay cho các bước này vì sẽ làm lệch liên kết giữa đơn, kho và sổ.',
-                  'Ba lớp chứng từ tách bạch, không lớp nào làm thay việc của lớp kia: đơn hàng là gốc nhu cầu thương mại đã thoả thuận (đơn đã xác nhận vẫn sửa được số lượng thoải mái qua Đưa về báo giá rồi Xác nhận lại, hệ thống tự tính lại phiếu nhập/xuất tương ứng); phiếu nhập/giao/trả là đường duy nhất đổi tồn kho; hoá đơn chỉ ghi doanh thu/chi phí và công nợ (sửa dòng hoá đơn nháp không đổi tồn kho, riêng thuế của dòng đã có và thêm dòng sản phẩm mới bị khoá để lệch tiền luôn có đường khép ở trang đơn). Tiền thu/chi phải đối soát thật với hoá đơn hoặc phiếu lương thì mới hết nợ, thanh toán thừa chưa phân bổ chảy tiếp sang chứng từ sau cùng khách hàng/nhà cung cấp hoặc cùng nhân viên, không tự trừ ngầm.',
-                  'Sửa sai có đường riêng theo trạng thái: chứng từ nháp sửa trực tiếp ngay trên trang của nó (hoá đơn nháp sửa dòng hàng ngay ở tab “Chi tiết hoá đơn”); chứng từ đã ghi sổ phải đưa về nháp trước khi sửa số liệu nhạy cảm, riêng hoá đơn và phiếu lương, đối soát với chứng từ thanh toán bị gỡ khi về nháp (chứng từ thanh toán giữ nguyên để gắn lại bằng khối “Dư có/Dư nợ chưa phân bổ” hoặc nút Thanh toán tạo mới, không tự về Đã thanh toán/Đã trả, xem Luồng H); phiếu kho đã hoàn thành sửa bằng phiếu trả ngược, chuyển kho nội bộ đảo chiều bằng phiếu chuyển ngược chiều mới. Xoá hẳn chứng từ kế toán và phiếu lương đi qua đường Huỷ trước rồi mới Xoá; đơn hàng xoá được ở các trạng thái mở/đã huỷ theo cổng riêng của từng loại đơn; còn “xoá” ở trang danh mục thực chất là Lưu trữ ngừng dùng (giữ nguyên lịch sử, không xoá hẳn bản ghi). Mỗi trang chức năng đều có mục “Nút bấm theo trạng thái” cho biết lúc nào làm được việc gì.'
+                  'Nhập một lần, sinh chứng từ từ gốc: xác nhận đơn mua/bán sẽ sinh phiếu kho; tạo hoá đơn từ đơn sinh đúng chứng từ ròng cho phần còn chênh; không tự tạo bút toán tay để thay cho các bước tự sinh này.',
+                  'Mỗi lớp chứng từ có vai trò riêng: đơn hàng là nhu cầu thương mại, phiếu kho là chứng từ làm thay đổi tồn, hoá đơn ghi nhận doanh thu/chi phí/công nợ, chứng từ thanh toán chỉ hết nợ khi đã đối soát đúng dòng công nợ.',
+                  'Sửa sai theo đúng trạng thái: nháp sửa trực tiếp; chứng từ đã ghi sổ phải đưa về nháp theo quy tắc của từng loại; phiếu kho đã hoàn thành sửa bằng phiếu trả/phiếu ngược; "xoá" ở danh mục thường là lưu trữ để giữ lịch sử.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
                   </Box>
                 ))}
               </Box>
-              {/* VI: Đoạn giới thiệu cấu trúc tài liệu + danh sách nhóm cũ đã chuyển thành các mục
-                  "Hệ thống gồm những phân hệ nào" và "Cách dùng tài liệu này" trên trang này.
-                  EN: The old document-structure paragraph + group list moved into the "Hệ thống gồm
-                  những phân hệ nào" and "Cách dùng tài liệu này" sections above/below on this page. */}
-
-              {/* VI: Bản đồ hệ thống trực quan, chuỗi giá trị từ dữ liệu nền tới sổ sách, hai nhánh
-                  mua–bán–kho và nhân sự–lương hội tụ ở chứng từ tiền (dữ liệu SYSTEM_MAP trong docsData).
-                  EN: Visual system map, the value chain from foundation data to books, with the
-                  purchase–sales–warehouse and HR–payroll branches converging at payment documents. */}
-              <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Bản đồ hệ thống, một nghiệp vụ chảy qua các phân hệ như thế nào
-                <Permalink id='ban-do-he-thong' />
-              </Typography>
-              <Typography sx={bodySx}>
-                Sơ đồ dưới đây là khung xương của toàn bộ tài liệu: đọc từ trái sang phải để thấy chứng từ nào sinh ra
-                chứng từ nào (các luồng A–L ở panel trái là bản chi tiết của từng đoạn trên bản đồ này).
-              </Typography>
-              <BusinessDiagram nodes={SYSTEM_MAP} />
-              <Typography sx={{ ...bodySx, mt: 1.25 }}>{SYSTEM_MAP_NOTE}</Typography>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Cách hệ thống tính số và giữ nhất quán giữa các phân hệ
+                Cách hệ thống tính số và giữ nhất quán
                 <Permalink id='cach-he-thong-tinh-so-nhat-quan' />
               </Typography>
               <Typography sx={bodySx}>
-                Nguyên tắc chung: giao diện thu thập dữ liệu đầu vào và trình bày, còn mọi con số có ý nghĩa nghiệp
-                vụ đều do hệ thống nền tính khi lưu, ghi sổ hoặc đọc dữ liệu. Vì vậy trên các form, tổng tiền khi
-                đang sửa thường chỉ là số dự kiến; muốn đổi kết quả hãy sửa dữ liệu đầu vào (số lượng, đơn giá,
-                thuế, giờ công, quy tắc…) rồi lưu lại. Sáu cơ chế dưới đây là những chỗ hệ thống tự tính mà người
-                dùng hay thắc mắc nhất.
+                Giao diện thu thập dữ liệu và hiển thị kết quả; các con số nghiệp vụ được hệ thống tính khi lưu, ghi sổ hoặc đọc dữ liệu. Khi cần đổi kết quả, hãy sửa dữ liệu đầu vào (số lượng, giá, thuế, giờ công, quy tắc...) rồi lưu/tính lại.
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
-                  'Thuế và tổng tiền của đơn/hoá đơn: hệ thống áp vị thế thuế theo đối tác rồi tính lại thuế, tổng trước thuế và tổng thanh toán mỗi lần lưu form hay lưu dòng hoá đơn, đồng thời co giãn theo dòng công nợ kỳ hạn trên hoá đơn. Số FE hiện khi đang sửa là dự kiến; số chính thức luôn là số hệ thống trả về sau khi lưu.',
-                  'Lưới hoá đơn của một đơn (ô “Đã lập hoá đơn” trên trang đơn): hệ thống cộng có dấu lượng thật trên mọi hoá đơn còn hiệu lực trong cả gia đình đơn gắn kèm, hoá đơn thường cộng lượng như đã lưu, chứng từ hoàn phủ định lượng đã lưu, chứng từ đã huỷ không tính, rồi hiện thành phép cộng theo từng chứng từ. Ô tô cam và nút Tạo hoá đơn hiện đúng khi tổng ròng này lệch tổng số đặt của gia đình ở bất kỳ chiều nào; khi bấm nút, hệ thống sửa lại bộ đếm đã lưu từ lưới thật trước rồi mới tính số dư theo chính sách từng sản phẩm, nên mỗi lần bấm luôn sinh đúng một chứng từ ròng cân bằng (kể cả ca vừa thiếu vừa thừa), không sinh thừa/thiếu vì số lưu cũ.',
-                  'Tồn kho và giữ chỗ: số lượng tồn chỉ đổi khi phiếu nhập/giao/chuyển được xác nhận, hoá đơn không bao giờ tự cộng/trừ tồn. Phiếu giao và phiếu chuyển nội bộ giữ chỗ ngay khi sinh phiếu theo tồn tự do hiện có tại đúng kho nguồn (tồn tự do = tồn thật trừ phần các phiếu mở trước đã giữ; hàng có lot/serial giữ theo từng lot cũ nhất), giao một phần vẫn phiếu “đã giữ một phần” kèm phiếu chờ phần thiếu, và hệ thống tự giữ tiếp cho các phiếu mở khi hàng mới về kho; hai phiên cùng giữ/giao một quant được khoá chống giữ chồng.',
-                  'Công nợ và đối soát: số còn nợ của hoá đơn và số còn phải trả của phiếu lương đều suy tại thời điểm đọc từ số dư dòng trừ các đối soát còn sống, không tin vào cờ trạng thái đã lưu. Tiền chỉ thành “đã thanh toán/đã trả” khi đối soát thật đã gắn vào đúng dòng công nợ đó (qua đăng ký thanh toán, khối dư chưa phân bổ bấm Thêm, hoặc Đối soát tay), chứng từ thanh toán đã ghi sổ mà chưa đối soát thì nợ vẫn nguyên. Thanh toán gộp áp đúng số phân bổ từng hoá đơn; phần thừa nằm lại trên dòng công nợ của chứng từ thanh toán và hiện ở khối dư chưa phân bổ của chứng từ sau cùng đối tác (hoá đơn) hoặc cùng nhân viên (phiếu lương) để áp tiếp, không tự trừ ngầm.',
-                  'Định giá tồn kho: chế độ nằm ở Danh mục sản phẩm, nhánh “theo thời gian thực” ghi hoá đơn mua vào tài khoản tồn kho (152) và sinh cặp giá vốn khi ghi sổ hoá đơn bán, nhánh “định kỳ cuối kỳ” không ghi 152/COGS giữa kỳ mà ghi chi phí, nên 152 giữa kỳ thấp hơn tồn thật là bình thường chứ không phải sai sổ. Cuối kỳ, quản trị chạy chốt định giá qua đường hệ thống nền (chạy thử xem chênh từng tài khoản rồi chạy thật; chưa có nút trên giao diện) để đưa phần định kỳ về đúng tồn thật trong một bút toán chốt kiểm tra được ở trang Bút toán, xem Luồng I.',
-                  'Ngày công và lương: giờ chuẩn kỳ vọng suy từ lịch làm việc trừ ngày nghỉ đã duyệt/ngày lễ; giờ thường và tăng ca do hệ thống nền phân loại theo quy tắc thời gian ngay khi đọc lưới chấm công (ca gắn loại tăng ca tường minh tính toàn bộ là tăng ca; còn lại ưu tiên đoạn tăng ca đã vật chất hoá, thiếu thì tính phần vượt giờ chuẩn), trong đó đoạn nằm trong cửa sổ giờ (ví dụ ca đêm) được hiện riêng chứ không cộng vào tổng tăng ca. Chỉ đơn nghỉ đã duyệt mới vào phiếu lương; dòng lương sinh theo thứ tự quy tắc trong cấu trúc và cộng dồn qua nhóm quy tắc; phần đã trả của phiếu suy từ đối soát còn sống trên các dòng phải trả 334*, riêng đối soát nội bộ trong cùng bút toán lương (khấu trừ) không tính là đã trả bằng tiền.'
+                  'Tiền và thuế: tổng tiền, thuế, công nợ được tính lại theo dữ liệu dòng và cấu hình thuế/tài khoản; số đang sửa trên form có thể chỉ là dự kiến cho đến khi lưu.',
+                  'Tồn kho: chỉ đổi khi phiếu kho được xác nhận; phiếu giao/chuyển giữ chỗ theo tồn tự do thực có, có thể theo lot/serial.',
+                  'Công nợ: số còn nợ/còn phải trả được suy từ các đối soát còn hiệu lực; tiền đã ghi sổ nhưng chưa đối soát thì chưa được coi là đã hết nợ.',
+                  'Lương: giờ công, tăng ca, ngày nghỉ và dòng lương được tính từ dữ liệu kỳ, lịch làm việc, quy tắc và cấu hình lương; thay đổi cấu hình áp dụng cho kỳ/cách tính phù hợp theo quy trình của từng chức năng.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
@@ -2329,12 +2244,11 @@ const TaiLieu = () => {
               </Box>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Các luồng nghiệp vụ chính trong tài liệu
+                Các luồng nghiệp vụ chính
                 <Permalink id='cac-luong-nghiep-vu' />
               </Typography>
               <Typography sx={bodySx}>
-                Tài liệu đi theo đúng thứ tự menu trên ứng dụng, và các luồng dưới đây nối các trang chức năng
-                thành từng chuỗi nghiệp vụ đầu-cuối. Bấm tên luồng để mở đúng trang của luồng đó:
+                Các luồng dưới đây nối nhiều chức năng thành chuỗi đầu-cuối. Bấm tên luồng để mở hướng dẫn chi tiết:
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {DOC_WORKFLOWS.map(workflow => (
@@ -2353,24 +2267,20 @@ const TaiLieu = () => {
               </Box>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Vòng đời chứng từ và cách sửa sai theo trạng thái
+                Vòng đời chứng từ và cách sửa sai
                 <Permalink id='vong-doi-va-sua-sai' />
               </Typography>
               <Typography sx={bodySx}>
-                Mọi họ chứng từ đều đi qua các trạng thái và chỉ sửa được theo đúng “cửa” của trạng thái hiện tại.
-                Nút trên đầu trang chi tiết luôn hiện theo trạng thái (mỗi trang chức năng có mục “Nút bấm theo trạng
-                thái” liệt kê rõ), và khi thao tác sai hệ thống chặn kèm lý do ngay dưới tiêu đề thay vì ghi nửa vời.
-                Nhớ nhanh theo từng họ:
+                Mỗi loại chứng từ có trạng thái và nút thao tác riêng. Khi một thao tác không hợp lệ, hệ thống sẽ chặn và hiển thị lý do. Quy tắc chung:
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
-                  'Đơn bán/mua: Báo giá/RFQ nháp → Đã gửi → (Cần phê duyệt ở phía mua) → Đã xác nhận; huỷ/đặt lại/Xoá theo trạng thái. Đơn đã xác nhận muốn đổi số lượng thì Đưa về báo giá → sửa từng dòng (dòng đã có lịch sử giao/nhận/hoá đơn không đổi được sản phẩm và không xoá hẳn được, đặt lượng về 0; dòng sạch chứng từ liên kết thì xoá hẳn được) → Xác nhận lại để hệ thống tính lại phiếu kho. Huỷ đơn bị chặn khi đã giao/nhập thực hoặc hoá đơn liên kết đã có thanh toán/đối soát.',
-                  'Phiếu nhập/giao/chuyển kho: phiếu còn mở sửa được số thực nhập/giao/chuyển (phiếu giao/chuyển mặc định theo số đã giữ chỗ) rồi Xác nhận; làm một phần sinh phiếu chờ phần thiếu. Phiếu đã Hoàn thành không sửa trực tiếp: sửa sai bằng phiếu trả ngược, riêng chuyển nội bộ đảo chiều bằng phiếu chuyển ngược chiều mới. Huỷ phiếu mở sẽ nhả giữ chỗ và hệ thống giữ tiếp cho phiếu mở khác.',
-                  'Hoá đơn và bút toán: Nháp → Đã ghi sổ ⇄ Đưa về nháp; Nháp → Đã huỷ → Xoá. Hoá đơn nháp sửa được dòng hàng (số lượng/đơn giá/diễn giải, xoá dòng) nhưng thuế của dòng đã có bị khoá và hoá đơn đã có dòng không thêm tay được dòng hàng mới, hàng mới phải thêm trên đơn gốc rồi xác nhận lại. Riêng hoá đơn đã ghi sổ, đưa về nháp sẽ gỡ đối soát với chứng từ thanh toán (chứng từ thanh toán giữ nguyên để gắn lại), ghi sổ lại không tự về Đã thanh toán. Bút toán tay chỉ lập ở sổ Chung; muốn có bút toán tiền mặt/ngân hàng thì tạo chứng từ thanh toán.',
-                  'Chứng từ thanh toán: Nháp → Đã ghi sổ (trạng thái đồng bộ theo vòng đời bút toán thanh toán gắn kèm khi thao tác ở trang Bút toán) → Đã huỷ. Đã ghi sổ nhưng bị gỡ hết đối soát thì hiện “Đã gỡ đối soát” và xoá được kèm bút toán; còn đối soát sống thì không xoá được. Tiền về chưa đối soát không tự hết nợ, gắn lại bằng khối dư chưa phân bổ trên hoá đơn/phiếu lương hoặc màn Đối soát tay.',
-                  'Phiếu lương: Nháp → Đã xác nhận → Đã trả (chỉ lật Đã trả khi đối soát đủ phần phải trả, không do bấm Xác nhận suy từ tiền cũ); trả một phần vẫn giữ Đã xác nhận với số đã trả/còn lại hiện trên phiếu. Đưa về nháp gỡ đối soát với chứng từ thanh toán liên quan (giữ chứng từ); Huỷ chỉ từ Nháp, Xoá chỉ từ Đã huỷ; phiếu nháp có nút Tính lại để tính lại khi nguồn chấm công/nghỉ/quy tắc đã đổi, phiếu đã xác nhận muốn đổi số thì sửa nguồn rồi lập kỳ mới theo quy trình ở bài Phiếu lương.',
-                  'Đơn nghỉ và phân bổ nghỉ: tạo mới vào thẳng Chờ duyệt (không có Nháp) → duyệt bước 1 nếu là loại duyệt hai bậc → Đã duyệt / Từ chối / Đã huỷ. Sửa đơn đưa đơn về Chờ duyệt; duyệt kiểm tra số dư còn lại (loại cho phép âm thì âm không thấp hơn Âm tối đa và vẫn phải có phân bổ đã duyệt). Chỉ Đã duyệt mới trừ quỹ nghỉ, sinh dòng nghỉ theo lịch và vào phiếu lương.',
-                  'Danh mục nền (tài khoản, thuế, sổ, sản phẩm, nhân viên, cấu trúc/quy tắc lương…): sửa trực tiếp trên form rồi Lưu; “xoá” là Lưu trữ ngừng dùng (bản ghi còn giữ lịch sử, tắt công tắc Đang sử dụng/Hiển thị đã lưu trữ để lọc), ngoại trừ Loại nhân viên và Danh mục sản phẩm không có lưu trữ/xoá trên giao diện.'
+                  'Đơn mua/bán: từ nháp/gửi/xác nhận đến huỷ; đơn đã xác nhận muốn đổi số lượng thì đưa về báo giá, sửa rồi xác nhận lại để hệ thống tự cập nhật phiếu kho/hoá đơn chênh lệch.',
+                  'Phiếu kho: phiếu nháp/chờ xử lý có thể xác nhận (toàn phần hoặc một phần, phần còn lại tách phiếu chờ); phiếu đã hoàn thành không sửa trực tiếp, cần phiếu trả/phiếu ngược.',
+                  'Hoá đơn/bút toán: Nháp → Đã ghi sổ → Đưa về nháp/Huỷ theo điều kiện; chứng từ đã đối soát hoặc phát sinh thanh toán cần xử lý đối soát trước khi sửa/hủy.',
+                  'Chứng từ thanh toán: Nháp → Đã ghi sổ → Huỷ; phần chưa đối soát có thể giữ lại để gắn tiếp vào chứng từ phù hợp.',
+                  'Phiếu lương/nghỉ: đi theo trạng thái duyệt/xác nhận/trả; chỉ dữ liệu đã duyệt/xác nhận mới tham gia tính lương hoặc phát sinh bút toán thanh toán tương ứng.',
+                  'Danh mục: ưu tiên lưu trữ/ngừng dùng để giữ lịch sử thay vì xóa hẳn.'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
@@ -2379,22 +2289,17 @@ const TaiLieu = () => {
               </Box>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Hệ thống chưa có gì trên giao diện, đọc trước khi kết luận thiếu tính năng
+                Hệ thống chưa có gì trên giao diện
                 <Permalink id='chua-co-tren-giao-dien' />
               </Typography>
               <Typography sx={bodySx}>
-                Hệ thống nền phía máy chủ có một số nghiệp vụ/cấu hình mà giao diện người dùng chưa có màn hình riêng.
-                Thấy thiếu nút ở các mảng sau là đúng phạm vi hiện tại, không có nghĩa dữ liệu sai, chi tiết từng mục
-                nằm ở trang Phạm vi hệ thống (liên kết ngay dưới mục này):
+                Một số nghiệp vụ có ở hệ thống nền hoặc nằm ngoài phạm vi màn hình hiện tại. Khi không thấy nút/chức năng, cần đối chiếu trang “Phạm vi hệ thống” trước khi kết luận lỗi.
               </Typography>
               <Box component='ul' sx={{ m: 0, mt: 1, pl: 3 }}>
                 {[
-                  'Mua/Bán hàng: đặt cọc, bảng giá trên form đơn, chiết khấu dòng/tiền, dashboard vận hành mua hàng; màn hình/nút hoàn trả riêng trên hoá đơn (nghiệp vụ hoàn trả đi qua phiếu trả kho và chứng từ hoàn tường minh như các luồng đã hướng dẫn).',
-                  'Kho bãi: chi phí mua phân bổ (landed cost), kiểm kê điều chỉnh tồn, huỷ hàng, đóng gói/in nhãn, điểm bổ sung hàng, đặt giữ chỗ thủ công và màn hình quản lý quy tắc putaway; nút chốt định giá tồn kho cuối kỳ cũng chưa có trên giao diện (quản trị chạy qua hệ thống nền, kết quả là bút toán chốt ở trang Bút toán).',
-                  'Hoá đơn & thanh toán mở rộng: kỳ hạn thanh toán chia đợt, doanh thu/chi phí trả trước theo kỳ, thuế cơ sở tiền mặt trên giao diện, thanh toán ngoại tệ/chênh lệch tỉ giá, chiết khấu thanh toán sớm, đối soát sao kê ngân hàng và báo cáo tuổi nợ/nhắc nợ quá hạn.',
-                  'Kế toán mở rộng: khoản vay, hàng đã nhập chưa có hoá đơn (GRNI) cuối kỳ, tài sản cố định/khấu hao; phần lớn báo cáo chuẩn ngoài bốn trang Báo cáo hiện có (tờ khai thuế, sổ đối tác, lưu chuyển tiền tệ, tuổi nợ dạng báo cáo…) cũng chưa có trang riêng.',
-                  'Nhân sự & lương: màn hình dựng/sửa kế hoạch cộng dồn phép (chỉ chọn kế hoạch khi tạo phân bổ), tạo đơn nghỉ nhiều nhân viên, đính kèm giấy tờ nghỉ, cấu hình quy tắc thời gian chấm công và chấm công check-in/check-out, đợt lương lớn kèm kiểm toán lương, sửa trực tiếp phiếu đã lập và phân bổ âm trên giao diện.',
-                  'Danh mục nền chỉ có dữ liệu để chọn mà chưa có trang quản lý: đối tác (khách hàng/nhà cung cấp), đơn vị tính, nhóm thuế, quốc gia, công ty, kho–vị trí kho–loại phiếu kho, tỉ giá theo ngày, bảng giá/giá nhà cung cấp, phương thức/điều kiện thanh toán mẫu, tài khoản phân tích… Thiếu các dữ liệu này thì liên hệ quản trị khai báo, đừng kết luận hệ thống không có nghiệp vụ.'
+                  'Chưa có đầy đủ các màn hình quản trị danh mục nền (ví dụ đối tác, kho/vị trí, đơn vị tính, phương thức thanh toán...) cho người dùng cuối.',
+                  'Một số nghiệp vụ nâng cao chưa có UI riêng: quản lý giá nâng cao, landed cost/kiểm kê kho chuyên sâu, một phần báo cáo thuế/công nợ mở rộng, quy trình lương/phê duyệt nâng cao.',
+                  'Một số thao tác chuyên môn cần quản trị thực hiện qua quy trình kỹ thuật/hệ thống nền (ví dụ chốt định giá cuối kỳ theo cấu hình triển khai).'
                 ].map(item => (
                   <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
                     {item}
@@ -2402,35 +2307,26 @@ const TaiLieu = () => {
                 ))}
               </Box>
               <Typography sx={{ ...bodySx, mt: 1.25 }}>
-                Danh sách đầy đủ kèm giải thích từng mục: bấm để mở{' '}
+                Xem chi tiết tại{' '}
                 <Box
                   component='a'
                   onClick={() => selectSection('pham-vi-he-thong')}
                   sx={{ color: 'primary.main', fontWeight: 700, cursor: 'pointer', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
                 >
-                  Phạm vi: chưa có trên giao diện ↗
+                  Phạm vi hệ thống ↗
                 </Box>
+                .
               </Typography>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                Ai dùng hệ thống, quyền truy cập và ngôn ngữ giao diện
+                Ai dùng hệ thống, quyền truy cập và ngôn ngữ
                 <Permalink id='ai-dung-va-ngon-ngu' />
               </Typography>
               <Typography sx={bodySx}>
-                Theo phân hệ, người dùng thường gặp nhất là: kế toán (Bút toán, Hoá đơn, Chứng từ thanh toán, Đối
-                soát, Báo cáo và khoá kỳ), nhân viên mua/bán hàng (đơn hàng và Tạo hoá đơn), thủ kho/điều vận (ba loại
-                phiếu kho, giữ chỗ và kiểm tra giữ chỗ), nhân sự/tiền lương (hồ sơ, phân bổ–đơn nghỉ–chấm công, cấu
-                hình lương và phiếu lương), cùng quản trị viên hệ thống (dữ liệu nền chưa có trang quản lý, chạy chốt
-                định giá cuối kỳ và chạy kiểm thử ở Chạy kiểm thử). Trên các trang nghiệp vụ của ERP, hệ thống hiện
-                không phân biệt người dùng theo vai trò: mở thẳng các menu Kế toán, Nhân sự, Bảng lương, Kho, Mua
-                hàng, Bán hàng và Tài liệu đều không cần đăng nhập. Vì chưa có phân quyền theo
-                người dùng, “ai được duyệt” đơn nghỉ/phân bổ hiện do trạng thái và loại duyệt quyết định (loại duyệt
-                hai bậc luôn qua hai bước) chứ không ghi tên người duyệt. Giao diện có nút chọn ngôn ngữ ở thanh trên
-                cùng (tiếng Anh mặc định; chọn được thêm Tiếng Việt, Tiếng Pháp, Tiếng Ảrập) áp dụng cho menu và phần
-                lớn nhãn/nút; dữ liệu nghiệp vụ từ chứng từ, mã trạng thái dạng chữ thường ở danh sách và chính trang
-                tài liệu này vẫn giữ nguyên như trong chứng từ/gốc. Panel “Lịch sử trên trang” ở bên phải các màn hình
-                nghiệp vụ mặc định đóng và hiện không tự ghi thêm thao tác mới, mở tay chỉ để xem lại các sự kiện cũ
-                còn trong phiên trình duyệt.
+                Txuyen phục vụ các nhóm người dùng chính: kế toán (sổ sách, công nợ, báo cáo), mua/bán hàng (đơn hàng, hoá đơn), kho (nhập/giao/chuyển kho), nhân sự - tiền lương (hồ sơ, công, nghỉ, lương), và quản trị vận hành. Trên các trang nghiệp vụ hiện tại, hệ thống chưa phân quyền chi tiết theo vai trò; người dùng cần tuân theo quy trình nội bộ của doanh nghiệp khi thao tác và phê duyệt.
+              </Typography>
+              <Typography sx={bodySx}>
+                Giao diện hỗ trợ tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Ả Rập. Dữ liệu chứng từ và một số mã trạng thái nghiệp vụ có thể hiển thị theo dữ liệu gốc.
               </Typography>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
@@ -2438,19 +2334,10 @@ const TaiLieu = () => {
                 <Permalink id='cach-dung-tai-lieu' />
               </Typography>
               <Typography sx={bodySx}>
-                Trang tài liệu này chia hệ thống thành nhiều trang lớn riêng lẻ, mỗi trang một mục ở panel bên
-                trái. Bấm icon kính lúp trên thanh tiêu đề rồi gõ từ khoá vào ô tìm kiếm trong dialog để lọc nhanh cây
-                mục lục theo tên/mã chức năng, rồi bấm vào mục muốn xem. Panel bên phải liệt kê các mục con trong trang đang
-                xem: cuộn nội dung tới đâu thì mục con tương ứng nổi bật ở panel phải, bấm vào một mục con thì nội dung cuộn
-                đúng tới mục đó. Cuối mỗi trang có nút Trước/Tiếp để chuyển sang trang lớn liền kề theo đúng thứ tự đọc.
+                Dùng panel trái để chọn nhóm chức năng/luồng, panel phải để nhảy nhanh đến mục con trong trang hiện tại. Ô tìm kiếm ở đầu panel trái giúp lọc nhanh theo tên/mã chức năng.
               </Typography>
               <Typography sx={{ ...bodySx, mt: 1.25 }}>
-                Mỗi trang chức năng đều theo cùng một cấu trúc để đọc nhanh: cần chuẩn bị gì, mở ở đâu, nút bấm
-                theo từng trạng thái, cách thao tác từng bước, các trường sửa được hay chỉ xem, khi nào dùng, làm
-                xong sẽ thấy gì kèm chứng từ nào tự sinh ra, chức năng này ảnh hưởng tới đâu, ví dụ minh họa, tình
-                huống thường gặp, lưu ý quy tắc và giới hạn hiện tại; cuối trang là khối Chi tiết kỹ thuật (đường
-                dẫn màn hình, bố cục giao diện, sơ đồ xử lý, API sử dụng và cách kiểm chứng nhanh) cho người cần
-                đối chiếu sâu.
+                Mỗi trang chức năng thường có: chuẩn bị dữ liệu, thao tác theo trạng thái, kết quả sau khi làm, ảnh hưởng liên phân hệ, tình huống thường gặp và giới hạn. Cuối trang có phần “Chi tiết kỹ thuật” dành cho người cần đối chiếu sâu.
               </Typography>
 
               <Typography component='h3' className='doc-heading' sx={h3Sx}>
@@ -2458,11 +2345,22 @@ const TaiLieu = () => {
                 <Permalink id='chuan-bi-truoc-khi-bat-dau' />
               </Typography>
               <Typography sx={bodySx}>
-                Trước khi phát sinh chứng từ đầu tiên, hãy thiết lập dữ liệu nền theo đúng thứ tự: cấu hình kế
-                toán (sổ nhật ký, hệ thống tài khoản, tiền tệ, thuế), danh mục và sản phẩm, cơ cấu tổ chức và hồ
-                sơ nhân viên, rồi cấu hình bảng lương (loại thời gian, lịch làm việc, cấu trúc và quy tắc lương).
-                Bỏ qua bước nền là nguyên nhân phổ biến nhất của lỗi “không có dữ liệu để chọn” trên các form sau
-                này. Thứ tự thiết lập chi tiết từng bước nằm ở trang Bắt đầu nhanh, bấm để mở:{' '}
+                Trước khi nhập chứng từ đầu tiên, cần thiết lập dữ liệu nền theo thứ tự: kế toán (tài khoản, sổ, thuế, tiền tệ) → danh mục/sản phẩm/kho → đối tác và cấu hình mua bán → cơ cấu nhân sự và cấu hình lương. Thiếu dữ liệu nền là nguyên nhân phổ biến khiến form không có dữ liệu để chọn hoặc không ghi sổ được.
+              </Typography>
+              <Box component='ul' sx={{ m: 0, mt: 1.25, pl: 3 }}>
+                {[
+                  'Kế toán: có đủ tài khoản, sổ nhật ký, thuế, tiền tệ dùng cho bán hàng/mua hàng/tiền mặt/ngân hàng/lương.',
+                  'Hàng hóa & kho: có danh mục, sản phẩm, thuế bán/mua, kho/vị trí; kiểm tra cách theo dõi tồn và chế độ định giá trước khi phát sinh giao dịch.',
+                  'Mua/bán: có khách hàng/nhà cung cấp và sản phẩm sẵn sàng để tạo đơn, sinh phiếu kho và lập hoá đơn.',
+                  'Nhân sự & lương: có phòng ban/vị trí/nhân viên, lịch làm việc, loại thời gian, cấu trúc và quy tắc lương trước khi chấm công/tính lương.'
+                ].map(item => (
+                  <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
+                    {item}
+                  </Box>
+                ))}
+              </Box>
+              <Typography sx={{ ...bodySx, mt: 1.25 }}>
+                Xem hướng dẫn thiết lập chi tiết tại{' '}
                 <Box
                   component='a'
                   onClick={() => selectSection('bat-dau-nhanh')}
@@ -2470,20 +2368,8 @@ const TaiLieu = () => {
                 >
                   Bắt đầu nhanh ↗
                 </Box>
+                .
               </Typography>
-              <Box component='ul' sx={{ m: 0, mt: 1.25, pl: 3 }}>
-                {[
-                  'Kế toán nền: sổ nhật ký đủ các loại sẽ dùng (bán hàng, mua hàng, tiền mặt, ngân hàng, sổ Chung cho bút toán tay và sổ lương), hệ thống tài khoản đã khai đúng các tài khoản công nợ/doanh thu/chi phí/tồn kho phải trả mà chứng từ sẽ sinh vào, tiền tệ đang dùng và các thuế bán/mua sẽ áp. Thiếu sổ Tiền mặt/Ngân hàng thì chứng từ thanh toán không lập/ghi sổ được; thiếu tài khoản/đối tác trên dòng bắt buộc thì bút toán và phiếu lương bị chặn khi tính/ghi sổ.',
-                  'Hàng hoá và kho: danh mục sản phẩm với cấu hình tài khoản và chế độ định giá theo danh mục, từng sản phẩm kèm thuế bán/mua và giá (bán/vốn) tuỳ nhu cầu, cùng kho/vị trí kho nội bộ. Muốn dùng Chuyển kho nội bộ cần tối thiểu hai vị trí nội bộ khác nhau; muốn phiếu giao giữ đủ ngay khi xác nhận đơn thì tồn tại kho nguồn phải có sẵn, tồn ở bin con không bù được cho phiếu lấy hàng từ kho cha.',
-                  'Đối tác và đơn hàng: khách hàng/nhà cung cấp phải đã có trong dữ liệu nền do quản trị khai báo (chưa có trang danh mục đối tác cho người dùng cuối) thì đơn mới chọn được; đồng thời đảm bảo sản phẩm có thuế đúng chiều và sổ bán/mua sẵn sàng thì hoá đơn lập từ đơn mới ghi sổ được ngay.',
-                  'Nhân sự và lương: cơ cấu phòng ban/vị trí/loại nhân viên, hồ sơ nhân viên đã gắn các thông tin đó, rồi mới cấu hình lương theo thứ tự Loại thời gian → Lịch làm việc → Nhóm quy tắc lương → Quy tắc lương → Cấu trúc lương (kèm sổ lương); muốn cho nhân viên nghỉ hưởng hạn mức thì tạo và duyệt phân bổ trước khi duyệt đơn nghỉ, còn phiếu lương kỳ đầu cần thêm chấm công đã xác nhận và đơn nghỉ đã duyệt của kỳ.',
-                  'Vận hành: nếu một màn hình báo lỗi tải dữ liệu ngay sau khi hệ thống vừa được cập nhật nghiệp vụ, nguyên nhân thường là hệ thống nền chưa được quản trị khởi động lại bản mới, ghi lại tên trang và nội dung lỗi rồi liên hệ quản trị, đừng tự sửa dữ liệu vòng vo trên giao diện.'
-                ].map(item => (
-                  <Box component='li' key={item} sx={{ ...bodySx, mb: 0.75, pl: 0.5 }}>
-                    {item}
-                  </Box>
-                ))}
-              </Box>
               </Box>
             )}
 

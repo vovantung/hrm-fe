@@ -13,11 +13,19 @@ import IconButton from '@mui/material/IconButton'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
-
-// Component Imports
 import { alpha, useTheme } from '@mui/material/styles'
 
+// Third-party Imports
+import { format, isValid, parse } from 'date-fns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { TimePicker } from '@mui/x-date-pickers/TimePicker'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
+
+// Component Imports
 import DraggableDialog from '@/components/erp/DraggableDialog'
+
+// Hook Imports
+import { useUiText, useUiLocale } from '@/hooks/useUiText'
 
 // Util Imports
 import {
@@ -31,12 +39,6 @@ import {
   workedHoursFromTimes,
   type AttendanceRecordType
 } from './attendanceUtils'
-import { useUiText, useUiLocale } from '@/hooks/useUiText'
-import { format, isValid, parse } from 'date-fns'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { DatePicker } from '@mui/x-date-pickers'
-import { TimePicker } from '@mui/x-date-pickers/TimePicker'
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 type EmployeeInfoType = {
   id: number

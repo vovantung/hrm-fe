@@ -637,14 +637,14 @@ const TaiLieuKienTruc = () => {
             height: { xs: 48, sm: 64 },
             pl: { xs: MOBILE_MARGIN, lg: 3.5 },
 
-            // VI: Mép phải cụm nút phải (nút chế độ ngoài cùng) sát thẳng mép phải của CỘT NỘI DUNG ở mọi bề rộng cửa sổ (như trang Hướng dẫn):
-            //     khối header trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn cửa sổ dưới lg)
-            //     và đệm phải header bằng lề phải cột nội dung: 18px (layoutPadding) dưới lg, 0 ở lg, 350px ở xl.
-            // EN: The right button group's right edge (the outermost mode button) sits FLUSH with the CONTENT column's right border at every window width
-            //     (like the user guide): the header block matches the combined block below (1700px at xl; 1310px at
-            //     lg; full window below lg) and header right padding equals the content's right margin: 18px
-            //     (layoutPadding) below lg, 0 at lg, 350px at xl.
-            pr: { xs: MOBILE_MARGIN, lg: 0, xl: '350px' },
+            // VI: Nút chế độ (ngoài cùng bên phải) cách mép phải CỘT NỘI DUNG 0px ở mọi bề rộng cửa sổ theo yêu cầu người dùng, như trang
+            //     Hướng dẫn: khối header trùng bề ngang khối chung bên dưới (1700px ở xl; 1310px ở lg; toàn cửa sổ dưới lg) và đệm phải
+            //     header chỉ còn phần chừa panel phải (350px ở xl; 0 ở lg và dưới lg), nên mép phải nút chế độ sát thẳng mép phải cột nội dung.
+            // EN: The mode button (outermost on the right) sits 0px in from the CONTENT column's right border at every window width per the
+            //     user's request, like the user guide: the header block matches the combined block below (1700px at xl; 1310px at lg; full
+            //     window below lg) and header right padding is only the right-panel reserve (350px at xl; 0 at lg and below), so the mode
+            //     button's right edge sits flush with the content column's right border.
+            pr: { xs: 0, lg: 0, xl: '350px' },
             maxWidth: { xs: 'none', lg: 1310, xl: 1700 },
             mx: 'auto'
           }}

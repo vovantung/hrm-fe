@@ -106,11 +106,15 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
             EN: Inside the Accounting menu, pages group into 4 subgroups (first three per the user's 2026-12-16 request,
             Reports moved inside on 2026-12-27): Operations (Journal Entries/Payments/Reconciliation), Invoices (customer/vendor),
             Accounting Configuration (Journals/Chart of Accounts/Currencies/Taxes), Reports (balance sheet/trial balance/general ledger/P&L). */}
-        <SubMenu label={dictionary['navigation'].txuKeToan} icon={<i className='tabler-calculator' />} className='txu-root-menu'>
+        <SubMenu
+          label={dictionary['navigation'].txuKeToan}
+          icon={<i className='tabler-calculator' />}
+          className='txu-root-menu'
+        >
           <SubMenu
             label={dictionary['navigation'].txuKeToanNghiepVu}
             icon={<i className='tabler-briefcase' />}
-            className='txu-group-submenu'
+            className='txu-group-submenu txu-horizontal-submenu'
           >
             <MenuItem href={`/${locale}/accounting/entries`} icon={<i className='tabler-receipt' />}>
               {dictionary['navigation'].txuButToan}
@@ -125,7 +129,7 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           <SubMenu
             label={dictionary['navigation'].txuKeToanHoaDon}
             icon={<i className='tabler-file-invoice' />}
-            className='txu-group-submenu'
+            className='txu-group-submenu txu-horizontal-submenu'
           >
             <MenuItem href={`/${locale}/accounting/customer-invoices`} icon={<i className='tabler-file-invoice' />}>
               {dictionary['navigation'].txuHoaDonBanHang}
@@ -137,7 +141,7 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           <SubMenu
             label={dictionary['navigation'].txuKeToanCauHinh}
             icon={<i className='tabler-settings' />}
-            className='txu-group-submenu'
+            className='txu-group-submenu txu-horizontal-submenu'
           >
             <MenuItem href={`/${locale}/accounting`} icon={<i className='tabler-book' />}>
               {dictionary['navigation'].txuSoNhatKy}
@@ -155,7 +159,7 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           <SubMenu
             label={dictionary['navigation'].txuBaoCaoKeToan}
             icon={<i className='tabler-apps' />}
-            className='txu-group-submenu'
+            className='txu-group-submenu txu-horizontal-submenu'
           >
             <MenuItem href={`/${locale}/demo/baocaocandoi`} icon={<i className='tabler-chart-bar' />}>
               {dictionary['navigation'].txuBaoCaoCanDoi}
@@ -208,7 +212,7 @@ const HorizontalMenu = ({ dictionary }: { dictionary: Awaited<ReturnType<typeof 
           <SubMenu
             label={dictionary['navigation'].txuBangLuongCauHinh}
             icon={<i className='tabler-settings' />}
-            className='txu-group-submenu'
+            className='txu-group-submenu txu-horizontal-submenu'
           >
             <MenuItem href={`/${locale}/hr/time-types`} icon={<i className='tabler-clock' />}>
               {dictionary['navigation'].txuLoaiThoiGian}

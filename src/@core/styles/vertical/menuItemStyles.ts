@@ -20,46 +20,83 @@ const menuItemStyles = (verticalNavOptions: VerticalNavState, theme: Theme): Men
     root: ({ level }) => ({
       ...(!isPopoutWhenCollapsed || popoutExpanded || (popoutCollapsed && level === 0)
         ? {
-            marginBlockStart: theme.spacing(1.5)
+            // VI: Khoảng cách giữa các mục menu dọc giảm 3px theo yêu cầu người dùng (spacing 1.5 → 0.75,
+            //     tức 6px → 3px với spacing theme 4px/đơn vị); chiều cao khung mỗi mục giữ nguyên.
+            // EN: The gap between vertical menu items drops by 3px per the user's request (spacing
+            //     1.5 → 0.75, i.e. 6px → 3px at the theme's 4px-per-unit spacing); each item frame's
+            //     height is unchanged.
+            marginBlockStart: theme.spacing(0.75)
           }
         : {
             marginBlockStart: 0
           }),
-      [`&.${menuClasses.subMenuRoot}.${menuClasses.open} > .${menuClasses.button}, &.${menuClasses.subMenuRoot} > .${menuClasses.button}.${menuClasses.active}`]:
-        {
-          // backgroundColor: 'var(--mui-palette-action-selected) !important'
-          backgroundColor: 'var(--mui-palette-primary-lightOpacity)'
-        },
+
+      // VI: Hoán đổi màu nền active toàn menu dọc theo yêu cầu người dùng: root submenu đang active (có mục con
+      //     trùng URL hiện tại) mang gradient đậm + chữ tương phản như mục lá active trước đây; root chỉ mở
+      //     bằng tay (chưa active) giữ nền nhạt lightOpacity như cũ — rule active đặt sau nên thắng khi cả mở lẫn
+      //     active (đặc hiệu bằng nhau). Gradient của root đang active giảm khoảng 30% theo yêu cầu người dùng
+      //     (nhân alpha 0.7: dải cũ 0.7–1.0 → 0.49–0.70, đầu đậm nhất không còn là primary-main đặc mà là
+      //     rgb(primary-mainChannel / 0.7)); chữ tương phản giữ nguyên. Bóng đổ của root active đã bỏ theo yêu cầu
+      //     tách submenu đầu tiên khỏi root (đo thật: gap hình học với submenu đầu tiên vẫn 3px như mọi hàng khác,
+      //     nhưng bóng primary-sm lan ~8px xuống dưới lấp gap đó nên hai hàng trông dính nhau) — gradient vẫn là
+      //     điểm phân biệt của root.
+      // EN: Active backgrounds are swapped across the whole vertical menu per the user's request: the active submenu
+      //     root (an ancestor of the current URL) takes the dark gradient + contrast text the active leaf used to
+      //     have; a root that is merely expanded by hand (not active) keeps the pale lightOpacity as before —
+      //     the active rule comes later so it wins when the root is both open and active (equal specificity). The
+      //     active root's gradient is lightened by about 30% per the user's request (alphas ×0.7: the former
+      //     0.7–1.0 range → 0.49–0.70, so its darkest stop is no longer solid primary-main but
+      //     rgb(primary-mainChannel / 0.7)); contrast text unchanged. The active root's drop shadow is removed so
+      //     the first submenu separates from the root (measured: the geometric gap to the first submenu is still
+      //     3px like every other row, but the primary-sm shadow spills ~8px down over that gap so the rows look
+      //     stuck together) — the gradient alone now distinguishes the root.
+      [`&.${menuClasses.subMenuRoot}.${menuClasses.open} > .${menuClasses.button}`]: {
+        backgroundColor: 'var(--mui-palette-primary-lightOpacity)'
+      },
+      [`&.${menuClasses.subMenuRoot} > .${menuClasses.button}.${menuClasses.active}`]: {
+        color: 'var(--mui-palette-primary-contrastText)',
+        background:
+          theme.direction === 'ltr'
+            ? `linear-gradient(270deg,
+              rgb(var(--mui-palette-primary-mainChannel) / 0.49) 0%,
+              rgb(var(--mui-palette-primary-mainChannel) / 0.7) 100%) !important`
+            : `linear-gradient(270deg,
+               rgb(var(--mui-palette-primary-mainChannel) / 0.7) 100%,
+               rgb(var(--mui-palette-primary-mainChannel) / 0.49) 100%) !important`,
+        [`& .${menuClasses.icon}`]: {
+          color: 'inherit'
+        }
+      },
       [`&.${menuClasses.disabled} > .${menuClasses.button}`]: {
         color: 'var(--mui-palette-text-disabled)',
         '& *': {
           color: 'inherit'
         }
       },
+
+      // VI: Nửa còn lại của phép hoán đổi ở trên: mục lá active lấy nền bậc giữa primary/0.855 trực tiếp (đậm thêm 50%
+      //     so với mức /0.57 trước đó theo yêu cầu người dùng; không còn token theme ở mức này) + chữ/icon trắng sáng
+      //     nhất #FFFFFF tường minh (theo yêu cầu người dùng; trước đó dùng primary-contrastText vốn đã là #FFF) —
+      //     sau khi gradient của root đang active giảm khoảng 30% (dải 0.49–0.70 ở rule trên), nền trơn 0.855 của lá
+      //     đậm hơn cả đầu đậm nhất của gradient root; điểm phân biệt còn lại là nền trơn của lá so với gradient
+      //     của root (root không còn bóng đổ để gap tới submenu đầu tiên hiện rõ như các hàng khác); đậm hơn hẳn
+      //     nền các mục khác (hover lighterOpacity 0.08, root mở bằng tay lightOpacity
+      //     0.16); bỏ gradient/bóng cũ. Mức lá này giữ nguyên, không đổi theo lượt giảm nền root.
+      // EN: The other half of the swap above: the active leaf item takes the primary/0.855 mid-tone background directly
+      //     (50% darker than the previous /0.57 level per the user's request; no theme token exists at this level) +
+      //     explicitly brightest white text/icon #FFFFFF (per the user's request; previously primary-contrastText,
+      //     which was already #FFF) — after the active root's gradient was lightened by about 30% (0.49–0.70 range
+      //     in the rule above), the leaf's solid 0.855 is darker than even the root gradient's darkest stop; the
+      //     remaining distinction is the leaf's solid fill vs the root's gradient (the root no longer casts a
+      //     shadow, so its gap to the first submenu reads like every other row); clearly darker than the
+      //     other rows' backgrounds (lighterOpacity 0.08 hover, lightOpacity 0.16 hand-expanded root); the old
+      //     gradient/shadow is dropped. This leaf level is unchanged by the root-lightening round.
       [`&:not(.${menuClasses.subMenuRoot}) > .${menuClasses.button}.${menuClasses.active}`]: {
-        ...(popoutCollapsed && level > 0
-          ? {
-              backgroundColor: 'var(--mui-palette-primary-lightOpacity)',
-              color: 'var(--mui-palette-primary-main)',
-              [`& .${menuClasses.icon}`]: {
-                color: 'var(--mui-palette-primary-main)'
-              }
-            }
-          : {
-              color: 'var(--mui-palette-primary-contrastText)',
-              background:
-                theme.direction === 'ltr'
-                  ? `linear-gradient(270deg,
-                    rgb(var(--mui-palette-primary-mainChannel) / 0.7) 0%,
-                    var(--mui-palette-primary-main) 100%) !important`
-                  : `linear-gradient(270deg,
-                     var(--mui-palette-primary-main) 100%,
-                     rgb(var(--mui-palette-primary-mainChannel) / 0.7) 100%) !important`,
-              boxShadow: 'var(--mui-customShadows-primary-sm)',
-              [`& .${menuClasses.icon}`]: {
-                color: 'inherit'
-              }
-            })
+        backgroundColor: 'rgb(var(--mui-palette-primary-mainChannel) / 0.855)',
+        color: '#FFFFFF',
+        [`& .${menuClasses.icon}`]: {
+          color: 'inherit'
+        }
       }
     }),
     button: ({ level, active }) => ({

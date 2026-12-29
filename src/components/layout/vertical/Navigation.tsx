@@ -1,14 +1,14 @@
 'use client'
 
 // React Imports
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
 // Next Imports
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
 // MUI Imports
-import { styled, useColorScheme, useTheme } from '@mui/material/styles'
+import { useColorScheme, useTheme } from '@mui/material/styles'
 
 // Type Imports
 import type { getDictionary } from '@/utils/getDictionary'
@@ -35,33 +35,18 @@ type Props = {
   mode: Mode
 }
 
-// VI: Chiều cao dải bóng đổ thu từ toolbar.minHeight xuống 32px vì padding dưới của header menu đã giảm
-//     40px → 12px (navigationCustomStyles) — giữ vệt mờ tràn vào mục menu đầu khi cuộn gần như cũ (~12px thay
-//     vì ~40px nếu giữ nguyên chiều cao), điểm bắt đầu sát dưới dòng Txuyen không đổi.
-// EN: The shadow band height drops from toolbar.minHeight to 32px because the menu header bottom padding was
-//     reduced 40px → 12px (navigationCustomStyles) — keeping the fade spilling into the first menu item on
-//     scroll close to before (~12px instead of ~40px), with the same start just under the Txuyen row.
-const StyledBoxForShadow = styled('div')(({ theme }) => ({
-  // VI: top 52px (giảm thêm 4px theo padding trên header 36px → 32px) để điểm bắt đầu vẫn sát dưới dòng Txuyen.
-  // EN: top 52px (down a further 4px following the header top padding 36px → 32px) so the band still starts
-  //     just under the Txuyen row.
-  top: 52,
-  left: -8,
-  zIndex: 2,
-  opacity: 0,
-  position: 'absolute',
-  pointerEvents: 'none',
-  width: 'calc(100% + 15px)',
-  height: theme.spacing(4),
-  transition: 'opacity .15s ease-in-out',
-  background: `linear-gradient(var(--mui-palette-background-paper) ${
-    theme.direction === 'rtl' ? '95%' : '5%'
-  }, rgb(var(--mui-palette-background-paperChannel) / 0.85) 30%, rgb(var(--mui-palette-background-paperChannel) / 0.5) 65%, rgb(var(--mui-palette-background-paperChannel) / 0.3) 75%, transparent)`,
-  '&.scrolled': {
-    opacity: 1
-  }
-}))
-
+// VI: Đã bỏ hẳn dải bóng đổ dưới header menu (trước đây là StyledBoxForShadow hiện khi scrollTop > 0):
+//     video người dùng quay lại (2026-12-29 18:05) cho thấy dải sáng phủ kín bề ngang ngay trên mục menu
+//     đầu tiên mỗi khi menu cuộn dù chỉ 4px — và bật/tắt đúng theo offset cuộn đó qua 3 chu kỳ, nên nguyên
+//     nhân là dải bóng chứ không phải hiệu ứng chữ logo (gradient logo bị background-clip:text giới hạn
+//     trong nét chữ, không vẽ ra ngoài được). Ẩn theo hướng cuộn (lượt trước) vẫn làm dải hiện lại ngay
+//     ở mỗi lần cuộn xuống nhỏ, nên nay bỏ hẳn phần tử này lẫn logic scrollMenu đi kèm.
+// EN: The shadow band under the menu header (formerly StyledBoxForShadow, shown when scrollTop > 0) is
+//     removed entirely: the user's screen recording (2026-12-29 18:05) shows the bright strip masking the
+//     top of the first menu item on every scroll — even a 4px one — toggling in lockstep with the scroll
+//     offset across 3 cycles, so the band (not the logo text effect, whose gradient is confined to the
+//     glyphs by background-clip:text) was the cause. Hiding it by scroll direction (previous pass) still
+//     flashed it back on every small downward scroll, so the element and its scrollMenu plumbing are gone.
 const Navigation = (props: Props) => {
   // Props
   const { dictionary, mode } = props
@@ -73,31 +58,13 @@ const Navigation = (props: Props) => {
   const { mode: muiMode, systemMode: muiSystemMode } = useColorScheme()
   const theme = useTheme()
 
-  // Refs
-  const shadowRef = useRef(null)
-
   // Vars
-  const { isCollapsed, isHovered, collapseVerticalNav, isBreakpointReached } = verticalNavOptions
+  const { isCollapsed, isHovered, collapseVerticalNav } = verticalNavOptions
   const isSemiDark = settings.semiDark
 
   const currentMode = muiMode === 'system' ? muiSystemMode : muiMode || mode
 
   const isDark = currentMode === 'dark'
-
-  const scrollMenu = (container: any, isPerfectScrollbar: boolean) => {
-    container = isBreakpointReached || !isPerfectScrollbar ? container.target : container
-
-    if (shadowRef && container.scrollTop > 0) {
-      // @ts-ignore
-      if (!shadowRef.current.classList.contains('scrolled')) {
-        // @ts-ignore
-        shadowRef.current.classList.add('scrolled')
-      }
-    } else {
-      // @ts-ignore
-      shadowRef.current.classList.remove('scrolled')
-    }
-  }
 
   useEffect(() => {
     if (settings.layout === 'collapsed') {
@@ -137,8 +104,7 @@ const Navigation = (props: Props) => {
           />
         )}
       </NavHeader>
-      <StyledBoxForShadow ref={shadowRef} />
-      <VerticalMenu dictionary={dictionary} scrollMenu={scrollMenu} />
+      <VerticalMenu dictionary={dictionary} />
     </VerticalNav>
   )
 }

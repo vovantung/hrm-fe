@@ -319,6 +319,13 @@ const Logo = ({ color, showIcon = false }: { color?: CSSProperties['color']; sho
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHovered, layout, isBreakpointReached])
 
+  // VI: Đúng điều kiện LogoText ẩn chữ khi thu gọn (xem styled LogoText ở trên) để khoảng cách icon–chữ trả về
+  //     0px trong trạng thái chữ đang ẩn, không xê dịch icon một mình ở đầu menu thu gọn.
+  // EN: Mirrors the condition under which LogoText hides the text when collapsed (see the styled LogoText
+  //     above) so the icon–text gap returns to 0px while the text is hidden, without shifting the lone icon
+  //     at the top of the collapsed menu.
+  const logoTextHiddenWhenCollapsed = layout === 'collapsed' && !isBreakpointReached && !isHovered
+
   return (
     <div className='flex items-center'>
       {/* <VuexyLogo className='text-2xl text-primary' /> */}
@@ -333,11 +340,14 @@ const Logo = ({ color, showIcon = false }: { color?: CSSProperties['color']; sho
       )}
       <LogoText
 
-        // VI: Khoảng cách giữa icon erp.png và chữ tên ứng dụng bằng 0px theo yêu cầu (gỡ nhịp margin-inline-start
-        //     12px của LogoText bằng inline style tường minh).
-        // EN: The gap between the erp.png icon and the app name is 0px as requested (the explicit inline style
-        //     overrides LogoText's 12px margin-inline-start rhythm).
-        style={{ marginInlineStart: '0px' }}
+        // VI: Khoảng cách giữa icon erp.png và chữ tên ứng dụng ở biến thể showIcon (đầu menu dọc/ngang) tăng lên
+        //     khoảng 5px theo yêu cầu (trước đây 0px; vẫn ghi đè nhịp margin-inline-start 12px của LogoText bằng
+        //     inline style tường minh); chữ đang ẩn khi thu gọn và các chỗ dùng Logo không icon giữ 0px.
+        // EN: The gap between the erp.png icon and the app name in the showIcon variant (top of the vertical/
+        //     horizontal menus) rises to about 5px as requested (previously 0px; still explicitly overriding
+        //     LogoText's 12px margin-inline-start rhythm); the hidden-when-collapsed text and the icon-less
+        //     Logo usages keep 0px.
+        style={{ marginInlineStart: showIcon && !logoTextHiddenWhenCollapsed ? '5px' : '0px' }}
         rainbow={showIcon}
         rainbowEffect={rainbowEffect}
         color={color}

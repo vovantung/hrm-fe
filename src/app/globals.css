@@ -198,11 +198,16 @@ code {
  *     định của theme. Dùng !important vì theme đặt nền cho trạng thái active/mở bằng gradient kèm !important
  *     (menuItemStyles) nên rule thường sẽ bị đè mất. Tông màu lấy từ biến primary của theme
  *     (--mui-palette-primary-mainChannel) nên đi theo màu theme gốc (xanh dương), không hardcode tông tím:
- *     — Menu gốc cấp 1 (Kế toán): đậm nhất primary/0.45 ở mọi trạng thái.
- *     — Hàng nhãn submenu con gần nhất menu gốc: nhạt hơn menu gốc nhưng đậm hơn mục đang active,
- *       primary/0.12 ở mọi trạng thái.
- *     — Mục con đang active bên trong menu Kế toán: đậm so với mặc định nhưng nhạt nhất trong ba cấp,
- *       primary/0.08. Active ở các menu khác giữ nguyên gradient mặc định của theme.
+ *     — Menu gốc cấp 1 (Kế toán): đậm nhất trong thang tĩnh primary/0.45 ở mọi trạng thái (riêng menu dọc khi
+ *       đang active lấy gradient của theme theo phép hoán đổi màu active ở menuItemStyles dọc).
+ *     — Hàng nhãn submenu con gần nhất menu gốc: primary/0.12 ở mọi trạng thái.
+ *     — Mục con đang active bên trong menu Kế toán: primary/0.08 ở menu ngang; riêng menu dọc primary/0.855
+ *       (đậm thêm 50% so với mức /0.57 trước đó theo yêu cầu người dùng; rule `.ts-vertical-nav-root ...` ngay
+ *       dưới) — đậm hơn nền các mục khác (hover 0.08, root mở bằng tay 0.16, nhóm 0.12); sau khi gradient của
+ *       root đang active ở menu dọc giảm khoảng 30% (0.7–1.0 → 0.49–0.70), nền trơn này còn đậm hơn cả đầu
+ *       đậm nhất của gradient root, điểm phân biệt là gradient của root (không bóng đổ — bóng cũ lan xuống lấp
+ *       gap 3px tới submenu đầu tiên nên hai hàng trông dính nhau, đã bỏ ở menuItemStyles dọc). Mục lá active ở các menu dọc khác cũng primary/0.855 (alpha trực
+ *       tiếp trong menuItemStyles dọc, không còn token theme ở mức này) với chữ/icon trắng sáng nhất #FFFFFF.
  * EN: Background intensity scale by level inside the Accounting menu (txu-root-menu on the root SubMenu and
  *     txu-group-submenu on the three groups at the call sites in VerticalMenu/HorizontalMenu; every rule targets
  *     the direct <a> child of its <li> so dropdown portals don't break them). No border-radius is set — corner
@@ -210,11 +215,20 @@ code {
  *     !important gradients (menuItemStyles), which would otherwise override these rules. The hue comes from the
  *     theme primary variable (--mui-palette-primary-mainChannel), following the theme's original color (blue)
  *     instead of a hardcoded purple:
- *     — Level-1 root menu (Accounting): darkest primary/0.45 in every state.
- *     — Nearest submenu label rows: lighter than the root but darker than the active item,
- *       primary/0.12 in every state.
- *     — Active child item inside the Accounting menu: dark vs default but the lightest of the three,
- *       primary/0.08. Active items in other menus keep the theme's default gradient.
+ *     — Level-1 root menu (Accounting): darkest of the static scale at primary/0.45 in every state (in the
+ *       vertical menu, the active root takes the theme gradient per the active-color swap in the vertical
+ *       menuItemStyles).
+ *     — Nearest submenu label rows: primary/0.12 in every state.
+ *     — Active child item inside the Accounting menu: primary/0.08 in the horizontal menu; primary/0.855 in the
+ *       vertical menu only (50% darker than the previous /0.57 level per the user's request; the
+ *       `.ts-vertical-nav-root ...` rule below) — darker than the other rows' backgrounds (0.08 hover, 0.16
+ *       hand-expanded root, 0.12 group); after the vertical active root's gradient was lightened by about 30%
+ *       (0.7–1.0 → 0.49–0.70), this solid fill is darker than even the root gradient's darkest stop, and the
+ *       root is distinguished by its gradient alone (no drop shadow — the former shadow spilled over the 3px
+ *       gap to the first submenu so the rows looked stuck together; removed in the vertical menuItemStyles).
+ *       Active leaves
+ *       in other vertical menus are also primary/0.855 (a direct alpha in the vertical menuItemStyles; no theme
+ *       token exists at this level) with brightest-white #FFFFFF text/icon.
  */
 .txu-root-menu.txu-root-menu > a.ts-menu-button {
   background-color: rgb(var(--mui-palette-primary-mainChannel) / 0.45) !important;
@@ -226,6 +240,51 @@ code {
 
 .txu-group-submenu .ts-submenu-content .ts-menu-button.ts-menu-button.ts-active {
   background-color: rgb(var(--mui-palette-primary-mainChannel) / 0.08) !important;
+}
+
+/*
+ * VI: Riêng menu dọc (`.ts-vertical-nav-root` — layout ngang không nằm trong mốc này): mục con Kế toán đang active
+ *     lấy primary/0.855 như lá active của các menu dọc khác (đậm thêm 50% so với mức /0.57 trước đó theo yêu cầu
+ *     người dùng; đậm hơn các nền khác 0.08/0.12/0.16 và — sau khi gradient của root đang active giảm khoảng
+ *     30% (0.7–1.0 → 0.49–0.70) — đậm hơn cả dải gradient đó) + chữ
+ *     trắng sáng nhất #FFFFFF tường minh thay vì 0.08 ở rule trên; menu ngang giữ 0.08. Đặt sau rule trên với đặc
+ *     hiệu cao hơn.
+ * EN: Vertical menu only (`.ts-vertical-nav-root` — the horizontal layout is outside this scope): the active
+ *     Accounting child takes primary/0.855 like active leaves in other vertical menus (50% darker than the previous
+ *     /0.57 level per the user's request; darker than the 0.08/0.12/0.16 backgrounds and — after the active root's
+ *     gradient was lightened by about 30% (0.7–1.0 → 0.49–0.70) — darker than that gradient range) + explicitly
+ *     brightest-white #FFFFFF text instead of the 0.08 above; the horizontal
+ *     menu keeps 0.08. Placed after the rule above with higher specificity.
+ */
+.ts-vertical-nav-root .txu-group-submenu .ts-submenu-content .ts-menu-button.ts-menu-button.ts-active {
+  background-color: rgb(var(--mui-palette-primary-mainChannel) / 0.855) !important;
+  color: #ffffff !important;
+}
+
+/*
+ * VI: Chỉ ở menu ngang và chỉ với submenu lồng nhau: bỏ màu nền tĩnh của các nhóm con Kế toán ở trên (các nhóm
+ *     mang thêm class txu-horizontal-submenu tại chỗ gọi trong HorizontalMenu — VerticalMenu không gắn class này
+ *     nên thang nền ở trên giữ nguyên cho menu dọc; class nằm trên chính <li> submenu nên panel thả xuống dạng
+ *     portal vẫn khớp). Nền chỉ còn khi rê chuột bằng đúng màu hover mặc định của theme. Selector lặp class để
+ *     thắng độ đặc hiệu của rule nền tĩnh phía trên (cùng !important, rule này nằm sau nên thắng khi bằng điểm).
+ *     Root menu không nằm trong rule này: màu active/nền tĩnh của gốc Kế toán ở menu ngang giữ nguyên theo đính
+ *     chính của người dùng. Mục lá đang active bên trong nhóm không bị ảnh hưởng (rule chỉ nhắm nút con trực
+ *     tiếp của chính <li> submenu).
+ * EN: Horizontal menu only, nested submenus only: drop the static backgrounds of the Accounting subgroups above
+ *     (the subgroups additionally tagged txu-horizontal-submenu at their HorizontalMenu call sites — VerticalMenu
+ *     never adds this class, so the scale above stays intact for the vertical menu; the class sits on the submenu
+ *     <li> itself, so portal dropdowns still match). Background remains on hover only, in the theme's default
+ *     hover color. Repeated classes outrank the static-background rule above (later in the file, both !important).
+ *     Root menus are not covered here: the Accounting root's active/static background in the horizontal menu stays
+ *     as before per the user's correction. Active leaf items inside a group are unaffected (these rules target
+ *     only the submenu's own direct-child button).
+ */
+.txu-horizontal-submenu.txu-horizontal-submenu.txu-group-submenu.txu-group-submenu > a.ts-menu-button.ts-menu-button {
+  background: transparent !important;
+}
+
+.txu-horizontal-submenu.txu-horizontal-submenu.txu-group-submenu.txu-group-submenu > a.ts-menu-button.ts-menu-button:hover {
+  background: var(--mui-palette-action-hover) !important;
 }
 
 /*

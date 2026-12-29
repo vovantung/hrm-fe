@@ -1852,7 +1852,13 @@ const TaiLieu = () => {
             //     margin — no jump to 24px at md = 900px and back to 18px at 899px.
             pl: { xs: MOBILE_MARGIN, lg: '15px' },
             pr: { xs: MOBILE_MARGIN, lg: '15px' },
-            py: { xs: MOBILE_MARGIN, lg: 3.5 },
+
+            // VI: Đệm trên dưới lg về 0 (đệm dưới giữ nguyên giá trị cũ) để hàng menu ngang nằm ngay dưới
+            //     header phía trên với khoảng cách bằng 0 ngay từ đầu trang, không chỉ khi đã dính sticky.
+            // EN: Top padding below lg goes to 0 (bottom padding keeps its old value) so the horizontal menu
+            //     row sits right under the header above with a 0 gap from page load, not only once stuck.
+            pt: { xs: 0, lg: 3.5 },
+            pb: { xs: MOBILE_MARGIN, lg: 3.5 },
 
             // VI: Trần 960px chỉ còn ở lg (còn panel trái); dưới lg không còn panel nào nên content rộng
             //     100% toàn cửa sổ thay vì bị khóa cứng 960px canh giữa như trước.
@@ -1890,17 +1896,18 @@ const TaiLieu = () => {
 
           {/* Mục lục dạng cuộn ngang cho màn hình hẹp / tablet */}
           {/* VI: Hàng menu ngang này (thay panel dọc khi dưới lg) ghim sticky ngay dưới header dính nên đứng yên
-              khi cuộn nội dung thay vì cuốn theo content như trước; top theo chiều cao header thật (sm: 64px +
-              viền 1px = 65px; xs cộng thêm hàng tìm kiếm riêng ≈110px). Nền bao quanh text cao 48px = chiều cao
-              gốc 34px (chip 24px + đệm dưới 10px) + 14px, đặt bằng height tường minh và canh giữa chip trong nền;
-              phần đệm trên/dưới tăng thêm ở lượt trước đã bỏ, kích thước chip/text giữ nguyên. */}
+              khi cuộn nội dung thay vì cuốn theo content như trước; top theo chiều cao header thật đo được (sm: 64px +
+              viền 1px = 65px; xs cộng thêm hàng tìm kiếm riêng = 107.5px) nên khoảng cách tới header phía trên
+              bằng 0 (kèm đệm trên cột nội dung dưới lg = 0 ở trên). Khung mỗi chip cao 38px (24px gốc + 20px
+              theo yêu cầu trước, rồi giảm lại 6px — tăng ròng 14px); nền hàng cao 62px để chip canh giữa với
+              khoảng thở 12px mỗi phía như trước (nền 48px/chip 24px). */}
           {/* EN: This horizontal menu row (replacing the vertical panel below lg) sticks right under the sticky
               header, so it stays put while the content scrolls instead of scrolling away with it as before;
-              top follows the real header height (sm: 64px + 1px border = 65px; xs adds the separate search
-              row at ≈110px). The background around the text is 48px tall = the original 34px height (24px
-              chip + 10px bottom padding) + 14px, set via an explicit height with the chips centered in it;
-              the extra top/bottom padding from the previous change is removed and the chip/text size is
-              unchanged. */}
+              top follows the measured real header height (sm: 64px + 1px border = 65px; xs adds the separate
+              search row for a total of 107.5px), so the gap to the header above is 0 (together with the 0 top padding of the
+              content column below lg above). Each chip frame is 38px tall (original 24px + 20px per the
+              earlier request, then reduced by 6px — a net +14px); the row background is 62px tall so chips
+              stay centered with the same 12px slack per side as before (48px background / 24px chip). */}
           <Stack
             direction='row'
             spacing={1}
@@ -1908,10 +1915,10 @@ const TaiLieu = () => {
               display: { xs: 'flex', lg: 'none' },
               overflowX: 'auto',
               position: 'sticky',
-              top: { xs: 110, sm: 65 },
+              top: { xs: '107.5px', sm: 65 },
               zIndex: 900,
               bgcolor: 'background.paper',
-              height: 48,
+              height: 62,
               alignItems: 'center',
               mb: 1,
               maxWidth: '100%'
@@ -1931,7 +1938,7 @@ const TaiLieu = () => {
                   color={activeId === item.id ? 'primary' : 'default'}
                   variant={activeId === item.id ? 'filled' : 'outlined'}
                   onClick={() => selectSection(item.id)}
-                  sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
+                  sx={{ fontWeight: 600, whiteSpace: 'nowrap', height: '38px' }}
                 />
               )
             })}

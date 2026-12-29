@@ -26,6 +26,16 @@ const navigationCustomStyles = (verticalNavOptions: VerticalNavState, theme: The
       paddingBottom: theme.spacing(1.5),
       paddingInline: theme.spacing(5.5, 4),
 
+      // VI: Logo cách lề trái 12px (spacing(3)) bằng đúng paddingInline của menu gốc dọc (`.ts-menu-root` ở dưới)
+      //     nên mép trái logo trùng mép trái hàng menu cấp 1 theo yêu cầu người dùng — đính chính mức 0px sát lề ở
+      //     lượt trước; override collapsedNotHovered ở dưới vẫn đứng sau nên trạng thái thu gọn giữ nguyên cách căn
+      //     giữa.
+      // EN: The logo sits 12px (spacing(3)) from the left edge, exactly the vertical menu root's paddingInline
+      //     (`.ts-menu-root` below), so the logo's left edge aligns with the level-1 menu rows' left edge per the
+      //     user's request — correcting the previous flush 0px; the collapsedNotHovered override below still comes
+      //     later, so the collapsed centering is unchanged.
+      paddingInlineStart: theme.spacing(3),
+
       ...(collapsedNotHovered && {
         paddingInline: theme.spacing(((collapsedWidth as number) - 35) / 8),
         '& a': {

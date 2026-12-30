@@ -66,6 +66,28 @@ export type DocDiagramNode = {
   branch?: string
 }
 
+// VI: Một giai đoạn trong sơ đồ rẽ nhánh: gồm một cột (thẳng) hoặc hai cột chạy song song từ cùng gốc
+//     (ví dụ trục vật lý phiếu kho và trục sổ sách hoá đơn cùng đi ra từ đơn đã xác nhận).
+//     `label` là nhãn chuyển đổi hiện trên đường nối vào giai đoạn; `trackLabels` (đủ số cột) là nhãn
+//     trục hiện trên đầu từng cột song song. `continueTrack` (chỉ số cột của giai đoạn trước) khai báo
+//     chỉ cột đó đi tiếp xuống giai đoạn này trong khi các cột còn lại kết thúc tại chỗ (vd trục kho dừng
+//     ở tồn kho, không nối sang thu/trả tiền chỉ đi từ trục hoá đơn); bỏ trống nghĩa là mọi cột hội tụ về
+//     giai đoạn dưới (vd hai nguồn giờ cùng vào khung thời gian ở Luồng C).
+// EN: One stage in a branching diagram: a single column (straight) or two parallel columns from the same
+//     origin (e.g. the physical warehouse track and the ledger invoice track both stemming from a
+//     confirmed order). `label` is the transition caption on the connector into the stage; `trackLabels`
+//     (one per column) heads each parallel column. `continueTrack` (index of the previous stage's column)
+//     declares that only that column continues into this stage while the other columns end in place
+//     (e.g. the warehouse track stops at stock and never feeds payment, which stems only from the invoice
+//     track); omitted means all columns converge into the stage below (e.g. both hour sources into the
+//     time frame in Workflow C).
+export type DocFlowStage = {
+  label?: string
+  trackLabels?: string[]
+  continueTrack?: number
+  tracks: DocDiagramNode[][]
+}
+
 export type DocWorkflow = {
   anchor: string
   title: string
@@ -76,6 +98,10 @@ export type DocWorkflow = {
   // VI: Sơ đồ nghiệp vụ của luồng (chuỗi nút đánh số theo thứ tự xử lý) + ghi chú chìa khoá của luồng.
   // EN: The workflow's business diagram (numbered node chain in processing order) + the flow's key note.
   diagram?: DocDiagramNode[]
+
+  // VI: Sơ đồ rẽ nhánh (ưu tiên hơn `diagram` khi có): các giai đoạn một cột/hai cột song song.
+  // EN: Branching diagram (preferred over `diagram` when present): single-column / two-parallel-column stages.
+  diagramStages?: DocFlowStage[]
   diagramNote?: string
 
   // VI: Ảnh chụp màn hình thật minh hoạ điểm mấu chốt của luồng (đường dẫn trong thư mục public + chú thích
@@ -86,20 +112,53 @@ export type DocWorkflow = {
 }
 
 // VI: Bản đồ hệ thống ở mục Tổng quan: chuỗi giá trị xuyên suốt từ dữ liệu nền tới sổ sách/báo cáo,
-//     với hai nhánh song song (mua-bán-kho và nhân sự-lương) hội tụ ở chứng từ tiền và sổ sách.
+//     với hai trục song song từ đầu việc đã ghi nhận (vận động thực tế ∥ chứng từ tiền); chỉ trục chứng
+//     từ tiền đi tiếp xuống thanh toán & đối soát rồi sổ sách, trục vận động dừng ở ghi nhận thực tế.
 // EN: System map in the Overview section: the end-to-end value chain from foundation data to books/reports,
-//     with two parallel branches (purchase-sales-warehouse and HR-payroll) converging at payment documents and books.
-export const SYSTEM_MAP: DocDiagramNode[] = [
-  { title: 'Dữ liệu nền', caption: 'Cấu hình kế toán · Danh mục & Sản phẩm · Tổ chức, thời gian & cấu hình lương' },
-  { title: 'Phát sinh nghiệp vụ', caption: 'Đơn mua/bán · Chấm công và đơn nghỉ' },
-  { title: 'Vận động hàng & công', caption: 'Phiếu nhập/giao, đổi tồn với bên ngoài · Chuyển kho nội bộ, đổi vị trí trong kho · Ngày công đã xác nhận' },
-  { title: 'Chứng từ tiền', caption: 'Một chứng từ ròng từ đơn mỗi lần Tạo hoá đơn: INV/BILL hoặc RINV/RBILL · Bút toán lương SLR' },
-  { title: 'Thanh toán & đối soát', caption: 'Chứng từ thanh toán gộp nhiều hoá đơn hoặc trả một phần nhiều lần · Dư chưa phân bổ chảy sang chứng từ sau · Tiền đã ghi sổ, chưa đối soát thì chưa hết nợ' },
-  { title: 'Sổ sách & báo cáo', caption: 'Tổng hợp kết quả đã hạch toán → Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh B02' }
+//     with two parallel tracks from each recorded business event (actual movement ∥ money documents); only
+//     the money-document track continues down to payment & reconciliation and then the books, while the
+//     movement track stops at the recorded actuals.
+export const SYSTEM_MAP: DocFlowStage[] = [
+  { tracks: [[{ title: 'Dữ liệu nền', caption: 'Cấu hình kế toán · Danh mục & Sản phẩm · Tổ chức, lịch/loại thời gian, phân bổ ngày nghỉ & cấu hình lương' }]] },
+  {
+    label: 'Từ dữ liệu nền, nghiệp vụ phát sinh ở các phân hệ',
+    tracks: [[{ title: 'Phát sinh nghiệp vụ', caption: 'Đơn mua/bán · Chấm công và đơn nghỉ · Phiếu kho thủ công & chuyển kho nội bộ' }]]
+  },
+  {
+    label: 'Từ đầu việc đã ghi nhận, hai trục chạy song song',
+    trackLabels: ['Trục vận động thực tế', 'Trục chứng từ tiền'],
+    tracks: [
+      [
+        {
+          title: 'Vận động hàng & công',
+          caption: 'Phiếu nhập/giao (kể cả phiếu trả) đổi tồn kho với bên ngoài, chuyển nội bộ đổi vị trí trong kho · Ngày công đã đóng ca/đã duyệt — chỉ đổi tồn kho và số đã giao/đã nhận khi kho xác nhận phiếu; không tự ghi doanh thu, chi phí hay phải trả lương'
+        }
+      ],
+      [
+        {
+          title: 'Chứng từ tiền',
+          caption: 'Hoá đơn lập từ đơn mỗi lần bấm Tạo hoá đơn: một chứng từ ròng có dấu theo chính sách từng sản phẩm (tổng gồm thuế âm mới thành RINV/RBILL), ghi doanh thu/chi phí, thuế và công nợ · Bút toán lương SLR sinh khi tính/xác nhận phiếu, ghi phải trả lao động — không tự đổi tồn kho'
+        }
+      ]
+    ]
+  },
+  {
+    label: 'Từ chứng từ tiền đã ghi sổ — trục vận động đã dừng ở ghi nhận thực tế',
+    continueTrack: 1,
+    tracks: [
+      [
+        {
+          title: 'Thanh toán & đối soát',
+          caption: 'Chứng từ thanh toán gộp nhiều hoá đơn, trả một phiếu lương từng phần hay một hoá đơn nhiều lần · Dư chưa phân bổ chảy sang chứng từ sau · Tiền đã ghi sổ mà chưa đối soát thì nợ còn nguyên'
+        }
+      ]
+    ]
+  },
+  { tracks: [[{ title: 'Sổ sách & báo cáo', caption: 'Chỉ từ bút toán đã ghi sổ → Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh B02 · kèm chốt định giá tồn kho cuối kỳ' }]] }
 ]
 
 export const SYSTEM_MAP_NOTE =
-  'Đọc sơ đồ từ trên xuống: kết quả của mỗi bước là đầu vào của bước kế tiếp. Hai nhánh mua bán kho và nhân sự lương chạy song song, cùng hội tụ ở chứng từ tiền, thanh toán và sổ sách; kết quả đã hạch toán từ hai nhánh được tổng hợp thành báo cáo kế toán, lớp kết quả cuối cho thấy tình hình tài chính và hoạt động của doanh nghiệp. Các luồng A–L ở panel trái là bản chi tiết của từng đoạn trên bản đồ này.'
+  'Đọc từ trên xuống. Dữ liệu nền là gốc; nghiệp vụ phát sinh ở đơn mua/bán, chấm công/đơn nghỉ, phiếu kho thủ công và chuyển kho nội bộ. Từ đầu việc đã ghi nhận, hai trục chạy song song: trục vận động thực tế chỉ đổi tồn kho và số đã giao/đã nhận khi kho xác nhận phiếu, rồi dừng ở ghi nhận thực tế; trục chứng từ tiền ghi sổ sách — hoá đơn từ đơn theo số dư chính sách, bút toán lương SLR — rồi mới đi tiếp xuống thanh toán & đối soát. Phiếu kho không tự thành hoá đơn, hoá đơn không tự đổi tồn kho, và nợ chỉ giảm khi đối soát thật còn sống. Cuối cùng, chỉ bút toán đã ghi sổ mới vào sổ sách và báo cáo cuối kỳ. Các luồng A–L ở panel trái là bản chi tiết của từng đoạn trên sơ đồ này.'
 
 export const DOC_FUNCTIONS: DocFunction[] = [
   // ── Cấu hình nền tảng ──────────────────────────────────────────────────────
@@ -722,7 +781,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     examples: [
       'Lưu bị chặn kèm dòng đỏ dưới tiêu đề: đọc đúng lý do được nêu (thiếu sổ/ngày, dòng chưa chọn tài khoản, tổng Nợ ≠ Có…) rồi sửa đúng điểm đó, trang này cố ý không dùng khung thông báo chung chung.',
-      'Đã sửa bút toán thanh toán đã đối soát rồi lưu mà hoá đơn tụt xuống còn nợ: đúng thiết kế khi sửa tài khoản/số tiền/ngày của dòng đã đối soát (hệ thống gỡ đối soát trước khi ghi). Ghi sổ lại không tự đối soát, vào Đối soát gắn lại. Chỉ sửa diễn giải/đối tác/ngày đáo hạn thì đối soát giữ nguyên.',
+      'Đã sửa bút toán thanh toán đã đối soát rồi lưu mà hoá đơn tụt xuống còn nợ: đúng thiết kế khi sửa tài khoản/số tiền/ngày của dòng đã đối soát (hệ thống gỡ đối soát trước khi ghi). Ghi sổ lại không tự đối soát; gắn lại tiền cũ tại khối “Dư có/Dư nợ chưa phân bổ” trên trang hoá đơn/phiếu bằng nút Thêm (màn Đối soát tay chỉ là đường dự phòng cho cặp dòng khác). Chỉ sửa diễn giải/đối tác/ngày đáo hạn thì đối soát giữ nguyên.',
       'Muốn xoá một bút toán nháp: trang này không cho xoá trực tiếp, hãy Huỷ trước, khi đã ở trạng thái Đã huỷ nút Xoá mới hiện (áp dụng cả bút toán tay lẫn INV/BILL đã huỷ, sau rào dòng còn gắn payment/đối soát sống).',
       'Hoá đơn đã trả tiền muốn sửa: Đưa về nháp (đối soát thanh toán bị gỡ, chứng từ thanh toán giữ nguyên) → sửa dòng ở tab “Chi tiết hoá đơn” → Ghi sổ lại, lúc này hoá đơn mới ở Đã ghi sổ chứ chưa Đã thanh toán: bấm Đối soát để gắn lại thanh toán cũ (nút chỉ hiện khi có thanh toán cũ đủ điều kiện) hoặc Thanh toán để tạo chứng từ mới; hai đường này minh bạch rõ ràng thay vì ghi sổ xong tự nhảy về Đã thanh toán.'
     ],
@@ -751,7 +810,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       { title: 'Tạo chứng từ từ hoá đơn', detail: 'Bấm Tạo mới, chọn Hoá đơn đã ghi sổ còn nợ (đối tác và loại thanh toán tự suy theo hoá đơn), chọn Sổ ngân hàng/tiền mặt, Ngày thanh toán; số tiền điền sẵn bằng số còn nợ, sửa xuống nếu trả một phần từng hoá đơn. Chọn được NHIỀU hoá đơn cùng một đối tác và cùng chiều thu/chi để trả gộp trong một chứng từ: mỗi hoá đơn đã chọn có một dòng “Số tiền phân bổ” riêng (điền sẵn bằng số còn nợ của hoá đơn đó, sửa xuống khi trả một phần từng hoá đơn) và ô Số tiền là tổng các dòng phân bổ.' },
       { title: 'Tạo chứng từ thanh toán lương', detail: 'Ở form tạo mới bấm nút “Thanh toán lương”, chọn Phiếu lương đã xác nhận còn phải trả (ô Đối tác hiện tên nhân viên, Loại thanh toán cố định Chi tiền, số tiền điền sẵn bằng phần còn phải trả, sửa xuống nếu trả một phần), chọn sổ và ngày như thanh toán hoá đơn. Vào từ nút “Thanh toán” ở chi tiết Phiếu lương thì phiếu được chọn sẵn. Trả trọn phần còn lại thì phiếu chuyển Đã trả; trả một phần thì phiếu vẫn chọn lại được ở lần trả tiếp theo, xem tiến độ đã trả/còn trả ở cột Thanh toán, dòng “Trạng thái thanh toán:” ngay dưới khối Thực nhận ở header chi tiết phiếu (đúng một dòng theo ba dạng: Đã thanh toán đủ {số xanh lá} / Đã thanh toán {số xanh lá}, còn lại {số cam} / Chưa thanh toán cam, tạo chứng từ bằng nút Thanh toán dưới wordmark) và bảng chứng từ trong tab Chứng từ liên quan của Phiếu lương.' },
       { title: 'Trả một phần nhiều lần cho cùng một phiếu lương', detail: 'Một phiếu lương trả dần bằng nhiều chứng từ được, giống hệt hoá đơn. Ví dụ minh họa: phiếu còn phải trả 34.722.499. Tạo chứng từ thanh toán lương 20.000.000 → Đăng ký và ghi sổ: phiếu vẫn Đã duyệt ở wordmark, dòng “Trạng thái thanh toán:” dưới Thực nhận hiện Đã thanh toán 20.000.000, còn lại 14.722.499 (cam), cột Thanh toán ở danh sách hiện Trả một phần. Lần trả tiếp theo, ô chọn Phiếu lương trong form tạo chứng từ vẫn liệt kê phiếu này kèm nhãn “Còn phải trả 14.722.499”, tạo tiếp đúng số còn lại (hoặc sửa xuống nhỏ hơn nếu tạm ứng thêm một đợt nữa) cho tới khi còn phải trả về 0 thì phiếu mới chuyển Đã trả kèm ngày trả. Khoản trả thừa so với phần còn phải trả bị chặn ngay trên form (không cho tạo chứng từ vượt), nhưng khoản tiền CŨ đã ghi sổ còn dư (ví dụ kỳ trước trả thừa, hoặc payment bị gỡ đối soát sau khi sửa phiếu) không bị chặn: mở phiếu còn nợ sẽ thấy khối “Dư có chưa phân bổ” cuối tab Chứng từ liên quan liệt kê từng khoản dư kèm số sẽ áp, bấm Thêm để áp đúng phần nhỏ hơn trong hai phía, phần thừa ở lại dòng Nợ 334* chờ phiếu sau của cùng nhân viên.' },
-      { title: 'Lưu nháp hoặc Đăng ký và ghi sổ', detail: '“Lưu nháp” tạo chứng từ nháp (mã PAY… tạm): chưa sinh bút toán, chưa đổi còn nợ của hoá đơn/phiếu nào. “Đăng ký và ghi sổ” ghi sổ + đối soát luôn một bước: hoá đơn/phiếu giảm đúng số tiền (hoặc một phần), chứng từ nhận số bút toán thanh toán chính thức (ví dụ PCSH1/…, PBNK1/…). Lưu ý đường thứ ba dễ nhầm: Ghi sổ tay một chứng từ nháp cũ (nút Ghi sổ ở chi tiết) chỉ sinh bút toán tiền, KHÔNG tự đối soát, hoá đơn/phiếu vẫn chưa giảm nợ cho tới khi gắn đối soát bằng khối Thêm trên trang đích hoặc màn Đối soát.' },
+      { title: 'Lưu nháp hoặc Đăng ký và ghi sổ', detail: '“Lưu nháp” tạo chứng từ nháp (mã PAY… tạm): chưa sinh bút toán, chưa đổi còn nợ của hoá đơn/phiếu nào. “Đăng ký và ghi sổ” ghi sổ + đối soát luôn một bước: hoá đơn/phiếu giảm đúng số tiền (hoặc một phần), chứng từ nhận số bút toán thanh toán chính thức (ví dụ PCSH1/…, PBNK1/…). Lưu ý đường thứ ba dễ nhầm: Ghi sổ tay một chứng từ nháp cũ (nút Ghi sổ ở chi tiết) chỉ sinh bút toán tiền, KHÔNG tự đối soát, hoá đơn/phiếu vẫn chưa giảm nợ cho tới khi gắn lại bằng khối Thêm trên trang đích (đường chuẩn cho các khoản này — màn Đối soát tay chỉ còn dự phòng cho cặp dòng khác, không khuyến khích dùng thay).' },
       { title: 'Ghi sổ chứng từ nháp', detail: 'Mở chứng từ nháp, bấm Ghi sổ (icon tích) để sinh bút toán thanh toán; bấm Hủy (icon cấm) và xác nhận nếu không thanh toán nữa.' },
       { title: 'Kiểm tra liên kết', detail: 'Tab Thông tin chung hiển thị khối liên quan theo loại chứng từ: thanh toán hoá đơn hiện bảng Hoá đơn liên quan (bấm dòng mở hoá đơn ở trang Bút toán), còn thanh toán lương hiện bảng Phiếu lương liên quan (bấm dòng mở chi tiết Phiếu lương, phiếu và bút toán lương là hai chứng từ khác nhau); bên dưới là khối Bút toán thanh toán (bấm số bút toán để mở). Muốn sửa chứng từ đã ghi sổ, hãy đưa bút toán thanh toán về nháp ở trang Bút toán trước.' },
       { title: 'Xoá chứng từ đã gỡ đối soát', detail: 'Chứng từ đã ghi sổ nhưng đã bị gỡ đối soát với hoá đơn (vd sau khi sửa/huỷ bút toán thanh toán) sẽ hiện nhãn “Đã gỡ đối soát” ở cột Đối soát và banner cảnh báo ở chi tiết. Bấm nút thùng rác trên dòng (danh sách) hoặc ở header chi tiết rồi xác nhận để xoá hẳn, chứng từ còn đang đối soát thật sẽ không có nút xoá (muốn xoá phải gỡ đối soát trước ở trang Bút toán).' }
@@ -763,7 +822,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Hoá đơn chỉ được chọn khi đã ghi sổ và còn nợ; phiếu lương chỉ được chọn khi đã xác nhận (validated) và còn phải trả, trả nhiều lần một phần cho tới khi trả trọn.',
       'Trạng thái thanh toán lương hiển thị ở trang Phiếu lương (cột Thanh toán: Chưa trả / Trả một phần / Đã trả), không hiển thị dạng dải băng trên bút toán như hoá đơn.',
       'Cơ chế gốc “còn nợ” và “đối soát” (đọc để hiểu mọi màn hình tiền): mỗi hoá đơn có một dòng phải thu (1311, phía Có), mỗi phiếu lương có các dòng phải trả lương (334*, phía Có trên bút toán lương SLR), mỗi chứng từ thanh toán có một dòng công nợ đối ứng (Có 1311 khi thu tiền khách, Nợ 3311 khi chi tiền nhà cung cấp, Nợ 334* khi trả lương). Hệ thống luôn suy “còn nợ” của một dòng = giá trị dòng trừ các khoản đã đối soát thật trên dòng đó tại thời điểm xem, không tin một cờ lưu sẵn nên số luôn khớp chứng từ. Đối soát là gắn một khoản tiền cụ thể của chứng từ thanh toán vào đúng một dòng nợ: mỗi lần gắn, còn nợ của cả hai dòng giảm đúng bằng số gắn, chứng từ đích hiện tiến độ tương ứng (hoá đơn: dải băng Chưa/Một phần/Đã thanh toán; phiếu lương: dòng Trạng thái thanh toán ở header). Vì cộng dồn theo từng lần gắn như vậy nên một nợ trả bằng nhiều chứng từ (cộng các khoản trả một phần) và một chứng từ trả nhiều nợ (chia khoản tiền thành các phần gắn vào từng hoá đơn) đều là chuyện bình thường của cùng một cơ chế, khác nhau chỉ ở việc tiền thật ngoài đời là một lệnh gộp hay nhiều lệnh độc lập.',
-      '“Đã ghi sổ” của chứng từ thanh toán ≠ “Đã đối soát”: cột Trạng thái (Nháp/Đã ghi sổ/Đã huỷ) là vòng đời của chính chứng từ tiền; cột Đối soát mới nói tiền đã gắn vào nợ nào, Đã đối soát (không còn phần dư nào trên dòng công nợ của nó), Đối soát một phần (đã gắn một phần, còn dư áp tiếp được cho hoá đơn/phiếu sau cùng đối tác), Đã gỡ đối soát (đã ghi sổ + đã từng gắn nhưng đối soát đã bị gỡ, hiện tại gắn 0, thường sau khi hoá đơn/phiếu đưa về nháp sửa sai), Chưa đối soát (đã ghi sổ nhưng chưa gắn khoản nào). Khi chứng từ hiện Đối soát một phần, chi tiết còn nêu rõ đã đối soát bao nhiêu/tổng bao nhiêu/còn dư bao nhiêu để bạn quyết định áp tiếp ở khối “Dư có/Dư nợ chưa phân bổ” trên trang hoá đơn/phiếu đích hoặc màn Đối soát.',
+      '“Đã ghi sổ” của chứng từ thanh toán ≠ “Đã đối soát”: cột Trạng thái (Nháp/Đã ghi sổ/Đã huỷ) là vòng đời của chính chứng từ tiền; cột Đối soát mới nói tiền đã gắn vào nợ nào, Đã đối soát (không còn phần dư nào trên dòng công nợ của nó), Đối soát một phần (đã gắn một phần, còn dư áp tiếp được cho hoá đơn/phiếu sau cùng đối tác), Đã gỡ đối soát (đã ghi sổ + đã từng gắn nhưng đối soát đã bị gỡ, hiện tại gắn 0, thường sau khi hoá đơn/phiếu đưa về nháp sửa sai), Chưa đối soát (đã ghi sổ nhưng chưa gắn khoản nào). Khi chứng từ hiện Đối soát một phần, chi tiết còn nêu rõ đã đối soát bao nhiêu/tổng bao nhiêu/còn dư bao nhiêu để bạn quyết định áp tiếp ở khối “Dư có/Dư nợ chưa phân bổ” trên trang hoá đơn/phiếu đích (đường chuẩn cho các khoản này — màn Đối soát tay chỉ dự phòng cho cặp dòng khác).',
       'Thanh toán thừa có hai tình huống khác nhau, đừng nhầm: (1) Tạo chứng từ mới vượt còn nợ/còn phải trả thì bị chặn ngay (số tiền mỗi dòng phân bổ ≤ còn nợ của hoá đơn đó; số tiền trả lương ≤ còn phải trả của phiếu), hệ thống không cho sinh tiền thừa từ form tạo. (2) Khoản tiền ĐÃ ghi sổ còn dư (khách trả trước/tạm ứng chưa gắn hoá đơn nào, trả thừa hoá đơn trước còn sót, phiếu kỳ trước trả thừa cho nhân viên, payment cũ bị gỡ đối soát sau khi sửa chứng từ đích) thì không bị chặn nữa: nó hiện ở khối dư chưa phân bổ trên hoá đơn/phiếu sau cùng đối tác để bấm Thêm áp đúng min(dư tiền, còn nợ), phần thừa vẫn ở lại trên chứng từ tiền và chảy tiếp sang chứng từ đích kế tiếp. Đây chính là lý do khối dư không chặn theo độ lớn: khoản dư lớn hơn cả hoá đơn nợ hiện tại vẫn hiện trọn số dư, cột tiền hiện số sẽ áp một phần.',
       'Vì sao hoá đơn gộp được nhiều hoá đơn trong một chứng từ còn phiếu lương thì mỗi chứng từ chỉ gắn một phiếu: hoá đơn là nghĩa vụ với một khách hàng/nhà cung cấp, nhiều hoá đơn cùng một đối tác thường trả bằng đúng một lệnh chuyển tiền (như sao kê ngân hàng), khoản khách trả trước cũng phân bổ dần vào nhiều hoá đơn, nên một chứng từ phân bổ tiền vào từng hoá đơn và một hoá đơn cũng trả dần bằng nhiều chứng từ đều là thực tế dòng tiền. Còn lương là tiền trả cho từng NHÂN VIÊN vào tài khoản riêng theo từng kỳ, mỗi phiếu gắn một người nhận và một mốc kỳ; gộp nhiều nhân viên/kỳ vào một chứng từ sẽ trộn nghĩa vụ, sai bản chất lệnh trả lương và mất truy vết từng kỳ. Vì vậy ở chế độ Thanh toán lương mỗi chứng từ gắn đúng một phiếu (một phiếu vẫn trả dần bằng nhiều chứng từ như hoá đơn, tiền thừa của nhân viên tự chảy sang phiếu sau qua khối “Dư có chưa phân bổ”); trả nhiều phiếu cùng lúc bằng nút Trả lương hàng loạt vẫn sinh chứng từ riêng cho từng phiếu/dòng phải trả. Hệ thống tham chiếu cũng vậy: đăng ký thanh toán trên nhiều hoá đơn sinh một chứng từ, nhưng trên nhiều bút toán lương vẫn tách mỗi bút toán lương một chứng từ và không đăng ký được từ chính phiếu lương.',
       'Đối tác/loại thanh toán không nhập tay, hệ thống ép theo hoá đơn để dòng công nợ đối trừ đúng (131/331).',
@@ -794,12 +853,12 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     examples: [
       'Hoá đơn cần thanh toán không hiện trong ô chọn khi Tạo mới: hoá đơn đó chưa ghi sổ hoặc đã trả hết còn nợ, mở Hoá đơn bán/mua kiểm tra trạng thái và số còn nợ.',
-      'Đã trả tiền nhưng hoá đơn vẫn “chưa thanh toán”: chứng từ thanh toán mới ở nháp hoặc đã ghi sổ mà chưa đối soát, hãy Ghi sổ chứng từ nháp, hoặc vào Đối soát gắn cặp dòng tương ứng; cách chắc chắn nhất ngay từ đầu là dùng nút “Đăng ký và ghi sổ”.',
+      'Đã trả tiền nhưng hoá đơn vẫn “chưa thanh toán”: chứng từ thanh toán mới ở nháp hoặc đã ghi sổ mà chưa đối soát, hãy Ghi sổ chứng từ nếu còn nháp, rồi bấm Thêm trong khối “Dư có/Dư nợ chưa phân bổ” ngay trên hoá đơn/phiếu để gắn lại (màn Đối soát tay chỉ là đường dự phòng cho cặp dòng khác); cách chắc chắn nhất ngay từ đầu là dùng nút “Đăng ký và ghi sổ”.',
       'Sai số tiền sau khi đã ghi sổ: không sửa trực tiếp ở trang này, đưa bút toán thanh toán về nháp ở trang Bút toán rồi sửa (đọc cảnh báo gỡ đối soát trước khi lưu).',
       'Hoá đơn trả bằng nhiều chứng từ (minh họa): hoá đơn 5.280.000 khách trả hai lần 2.640.000 + 2.640.000. Sau lần một, hoá đơn hiện Thanh toán một phần, Còn phải thu 2.640.000; lần hai trả nốt thì Đã thanh toán. Ở chiều ngược lại, một lệnh thu 63.700.000 của khách có thể trả gộp hai hoá đơn trong một chứng từ: dòng phân bổ 58.300.000 cho hoá đơn đầu và 5.400.000 cho hoá đơn thứ hai (hoá đơn thứ hai còn nợ 15.400.000 nên vẫn Còn phải thu 10.000.000 sau lần này), chứng từ vẫn chỉ một dòng tiền tổng và một dòng phải thu tổng trên bút toán, tiền được chia vào từng hoá đơn theo đúng dòng phân bổ bạn nhập.',
       'Phiếu lương trả dần rồi trả nốt (minh họa): phiếu thực nhận 3.000.000. Chứng từ thứ nhất trả 1.000.000 (Đăng ký và ghi sổ) → phiếu vẫn Đã duyệt, header hiện Đã thanh toán 1.000.000, còn lại 2.000.000; chứng từ thứ hai trả 2.000.000 → còn phải trả 0, phiếu chuyển Đã trả kèm ngày trả của lần hai. Hai chứng từ cùng nằm ở bảng Chứng từ thanh toán lương trong tab Chứng từ liên quan của phiếu, mỗi dòng hiện số đã đối soát riêng với phiếu này. Đây là luồng chuẩn đã đối chiếu trực tiếp với hệ thống tham chiếu (hai khoản trả một phần cộng dồn đóng trọn một bút toán lương, trả thừa lần thứ ba bị chặn vì không còn gì để trả), nếu doanh nghiệp trả lương một lần trọn vẹn thì chỉ cần đúng một chứng từ như hoá đơn trả đủ.',
       'Tiền kỳ trước chảy sang phiếu kỳ sau: kỳ trước nhân viên được trả thừa 777.000 so với thực nhận (khoản tiền đã vào sổ ghi Nợ 3341, cột Đối soát của chứng từ đó hiện Đối soát một phần với dòng dư còn áp tiếp được). Sang kỳ sau, mở phiếu mới của cùng nhân viên (còn phải trả lớn hơn 0) sẽ thấy Alert ngay đầu trang và khối “Dư có chưa phân bổ” cuối tab Chứng từ liên quan liệt kê chính khoản dư đó kèm số sẽ áp, bấm Thêm là áp 777.000 vào kỳ mới, phần còn lại của kỳ mới trả tiếp bằng nút Thanh toán tạo chứng từ mới. Khoản dư không tự chảy sang nhân viên khác hay kỳ của người khác.',
-      'Đã ghi sổ tay chứng từ nháp mà hoá đơn/phiếu vẫn chưa giảm nợ: Ghi sổ ở chi tiết chỉ sinh bút toán tiền, chưa đối soát. Gắn bù bằng khối Thêm trên chính trang hoá đơn/phiếu (nếu khoản tiền đủ điều kiện hiện trong khối dư) hoặc màn Đối soát tích đúng hai dòng Nợ/Có đối ứng.'
+      'Đã ghi sổ tay chứng từ nháp mà hoá đơn/phiếu vẫn chưa giảm nợ: Ghi sổ ở chi tiết chỉ sinh bút toán tiền, chưa đối soát. Gắn bù bằng khối Thêm trên chính trang hoá đơn/phiếu — khoản tiền đã ghi sổ cùng đối tác/tài khoản sẽ hiện trong khối dư để bấm Thêm (đường chuẩn, đủ dùng cho khoản này; màn Đối soát tay tích đúng hai dòng Nợ/Có đối ứng chỉ còn là đường dự phòng cho cặp dòng khác, không khuyến khích dùng thay).'
     ],
     impacts: [
       'Hoá đơn bán/mua: số tiền đăng ký và đối soát tại đây làm giảm Còn phải thu/Còn phải trả và chuyển trạng thái thanh toán của hoá đơn, chứng từ nháp chưa ghi sổ thì hoá đơn chưa đổi gì.',
@@ -1122,7 +1181,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     impacts: [
       'Nhân viên + Cấu trúc lương: hồ sơ phải có cấu hình lương và gắn một cấu trúc còn dùng, cấu trúc đó (qua các quy tắc thuộc các nhóm) quyết định phiếu có những dòng tiền nào và tính theo công thức nào.',
-      'Chấm công và Nghỉ đã duyệt: ngày công thường, giờ tăng ca và dòng nghỉ trên phiếu đều lấy từ các ca đã xác nhận và đơn đã duyệt của kỳ, dữ liệu chưa xác nhận/chưa duyệt thì không vào phiếu.',
+      'Chấm công và Nghỉ đã duyệt: ngày công thường, giờ tăng ca và dòng nghỉ trên phiếu đều lấy từ các ca đã đóng trong kỳ (chuẩn vận hành: xác nhận theo ngày trước khi lập phiếu để quy tắc thời gian tách/vật chất hoá tăng ca) và đơn đã duyệt; đơn chờ duyệt chưa có dòng nghỉ, ca đang mở chưa có giờ để tính.',
       'Lịch làm việc + Loại thời gian: giờ chuẩn và tỷ lệ trả lương theo loại quyết định ngày/giờ thuộc loại nào sinh tiền, sinh bao nhiêu, loại nghỉ tỷ lệ 0% có dòng ngày công nhưng không cộng tiền.',
       'Trả lương xuống Chứng từ thanh toán và Bút toán: trả hàng loạt sinh chứng từ thanh toán kèm bút toán trên Sổ nhật ký lương của cấu trúc và tự đối soát dòng phải trả; kiểm chứng cuối ở Sổ cái.'
     ],
@@ -1992,83 +2051,194 @@ export type DocWorkflowStep = DocStep & { target?: string }
 export const DOC_WORKFLOWS: DocWorkflow[] = [
   {
     anchor: 'luong-thanh-toan-thu-tien',
-    title: 'Luồng A, Mua hàng → Nhập kho → Hoá đơn mua → Thanh toán',
+    title: 'Luồng A, Mua hàng → Nhập kho ∥ Hoá đơn mua → Thanh toán',
     icon: 'tabler-shopping-cart',
     summary: 'Procure-to-Pay: đi từ nhu cầu mua hàng tới khi trả tiền nhà cung cấp. Đây là luồng chuẩn của phân hệ Mua hàng + Kho + Kế toán.',
     steps: [
       { title: '1. Chuẩn bị dữ liệu nền', detail: 'Đảm bảo nhà cung cấp đã có trong dữ liệu hệ thống (danh mục đối tác do quản trị khai báo, chưa có màn hình riêng cho người dùng cuối trên giao diện hiện tại, thiếu thì liên hệ quản trị), Sản phẩm, Thuế mua và Sổ nhật ký mua hàng đã sẵn sàng. Sản phẩm nên có giá chuẩn/giá nhà cung cấp để đơn không cần nhập đơn giá tay.' },
-      { title: '2. Lập & xác nhận đơn mua', detail: 'Tại Yêu cầu báo giá: tạo RFQ → Gửi RFQ → Xác nhận đơn hàng. Hệ thống tự sinh Phiếu nhập kho ở trạng thái nháp/chờ xử lý.' },
-      { title: '3. Nhập hàng thực tế', detail: 'Tại Phiếu nhập kho: nhập số lượng thực nhận từng dòng → Xác nhận phiếu. Tồn kho tăng, đơn mua cập nhật “đã nhận”; nhận thiếu sẽ tạo backorder chờ phần còn lại.' },
-      { title: '4. Tạo hoá đơn mua (BILL)', detail: 'Từ đơn mua đã xác nhận còn chênh lệch, bấm Tạo hoá đơn mua, hệ thống tính số dư từng dòng theo chính sách của sản phẩm (theo số đặt hoặc theo đã nhận) và sinh đúng một chứng từ nháp cho toàn bộ phần chênh của gia đình hiện tại, mở ngay ở trang Bút toán/Hoá đơn mua; kiểm tra rồi Ghi sổ. Sửa dòng trên hoá đơn mua nháp (số lượng/đơn giá, xoá dòng; thuế và thêm dòng mới bị khóa) có thể vượt số đặt/đã nhận, đơn bị lệch hiện chữ cam để xử lý theo ý định (gương của Luồng K, Tình huống 9 phía bán); hoá đơn mua không tự nhập kho.' },
-      { title: '5. Trả tiền nhà cung cấp', detail: 'Tại Chứng từ thanh toán: chọn hoá đơn BILL còn nợ → Đăng ký và ghi sổ. Chứng từ thanh toán đối soát ngay với hoá đơn, hoá đơn chuyển sang đã thanh toán (dải băng xanh).' },
-      { title: '6. Đối soát bù khi cần', detail: 'Nếu chứng từ thanh toán đã ghi sổ nhưng hoá đơn vẫn còn nợ (chưa đối soát), vào Đối soát chọn cặp dòng Nợ/Có công nợ tương ứng để gắn đối soát.' },
+      { title: '2. Lập & xác nhận đơn mua', detail: 'Tại Yêu cầu báo giá: tạo RFQ → Gửi RFQ → Xác nhận đơn hàng. Hệ thống tự sinh Phiếu nhập kho ở trạng thái chờ nhập (CONFIRMED) — phiếu nhập không giữ chỗ vì nguồn là nhà cung cấp. Đơn đã có lịch sử nhập/đã lập hoá đơn vẫn sửa được bằng vòng cập nhật (kể trọn ở Luồng J): đưa đơn về yêu cầu báo giá, sửa số lượng từng dòng rồi Xác nhận lại — hệ thống huỷ-tính-lại các phiếu mở chưa thực nhập rồi tính nhu cầu ròng theo số đặt mới so với lượng đã nhận thật trừ phiếu trả đã xác thực (còn phiếu mở đã có số thực nhập thì không huỷ, đi đường cắt/bổ sung/gộp/cấn trừ tại chỗ): thiếu thì sinh phiếu nhập bổ sung đúng phần chưa bao phủ, giảm trong phần chưa nhập thì cắt lượng chờ thừa, xuống dưới đã nhận thì sinh phiếu giao trả NHÁP đúng phần vượt để kho xác nhận mới trả hàng và trừ đã nhận. Xác nhận lại chỉ tính lại phiếu kho, không tự sửa hoá đơn đã lập; phần đã lập hoá đơn thừa chỉ khép khi bấm nút Tạo hoá đơn sinh một chứng từ ròng theo số dư chính sách từng sản phẩm (số dư âm thành chứng từ hoàn RBILL), rồi thu tiền hoàn trên chứng từ hoàn nếu đã trả thừa.' },
+      { title: '3. Nhập hàng thực tế', detail: 'Tại Phiếu nhập kho: nhập số lượng thực nhận từng dòng → Xác nhận phiếu. Tồn kho tăng, đơn mua cập nhật “đã nhận”; nhận thiếu sẽ tạo backorder chờ phần còn lại. Phiếu nhập/phiếu giao trả là chứng từ ghi nhận hàng thực tế ra/vào kho (nhập hàng khi nhận thêm, giao trả khi trả hàng nhà cung cấp — kể cả khi phiếu sinh lại đúng chiều sau khi sửa lượng trên đơn rồi xác nhận lại): chỉ khi kho Xác nhận phiếu thì tồn kho và số đã nhận trên đơn mới đổi theo số thực nhận/giao trả — đó là ý nghĩa tồn tại của phiếu trong luồng, và trục kho kết thúc tại đây. Bước này là trục vật lý ở kho, chạy song song với bước 4 lập hoá đơn mua từ đơn — nhập xong không tự sinh hoá đơn, và hoá đơn lập được trước, cùng lúc hoặc sau khi nhập tuỳ chính sách lập hoá đơn của sản phẩm.' },
+      { title: '4. Tạo hoá đơn mua (BILL)', detail: 'Từ đơn mua đã xác nhận còn chênh lệch, bấm Tạo hoá đơn mua, hệ thống tính số dư từng dòng theo chính sách của sản phẩm (theo số đặt hoặc theo đã nhận) và sinh đúng một chứng từ nháp cho toàn bộ phần chênh của gia đình hiện tại, mở ngay ở trang Bút toán/Hoá đơn mua; kiểm tra rồi Ghi sổ. Bước này là trục sổ sách kế toán, chạy song song với bước 3 nhập kho trên cùng gốc đơn mua đã xác nhận — không phải hệ quả của phiếu nhập: sản phẩm theo chính sách số đặt thì lập hoá đơn được trước khi nhập, theo đã nhận thì lập cho phần đã nhận. Sửa dòng trên hoá đơn mua nháp (số lượng/đơn giá, xoá dòng; thuế và thêm dòng mới bị khóa) có thể vượt số đặt/đã nhận, đơn bị lệch hiện chữ cam để xử lý theo ý định (gương của Luồng K, Tình huống 9 phía bán); hoá đơn mua không tự nhập kho.' },
+      { title: '5. Trả tiền nhà cung cấp', detail: 'Tại Chứng từ thanh toán: chọn một hoặc nhiều hoá đơn BILL còn nợ cùng nhà cung cấp, cùng chiều chi tiền/tiền tệ/công ty — mỗi hoá đơn một dòng phân bổ số tiền (mặc định bằng còn phải trả, sửa xuống khi trả một phần từng hoá đơn) → Đăng ký và ghi sổ một bước: một chứng từ, một dòng tiền tổng, một dòng phải trả tổng và đối soát đúng số phân bổ từng hoá đơn trong cùng giao dịch. Một hoá đơn BILL trả dần bằng nhiều chứng từ cũng thông hoàn toàn (các khoản cộng dồn vào tồn phải trả, đóng trọn mới về Đã thanh toán; trả một phần dải băng hiện cam); tiền trả thừa/trả trước còn dư của chứng từ hiện ở khối “Dư nợ chưa phân bổ” dưới tổng cộng trên hoá đơn sau cùng nhà cung cấp để bấm Thêm áp tiếp. Số tiền mỗi dòng phân bổ không vượt tồn phải trả của hoá đơn đó (form và máy chủ cùng chặn).' },
+      { title: '6. Gắn lại tiền cũ khi bị gỡ đối soát', detail: 'Chứng từ tạo từ nút Thanh toán trên hoá đơn (Đăng ký và ghi sổ một bước) đã phân bổ và đối soát ngay trong cùng giao dịch — không có bước đối soát riêng sau đó. Khoản tiền chỉ ở trạng thái chưa gắn khi hoá đơn đã ghi sổ bị Đưa về nháp (đối soát với các chứng từ thanh toán bị gỡ hoàn toàn) rồi Ghi sổ lại, hoặc chứng từ thanh toán được Ghi sổ tay từ nháp mà chưa đăng ký đối soát: khi đó gắn lại tại khối “Dư nợ chưa phân bổ” ngay trên hoá đơn bằng nút Thêm — đó là đường chuẩn và đủ dùng cho chính các khoản này. Màn Đối soát tay (F-16) chỉ còn vai trò dự phòng cho các cặp dòng công nợ khác nằm ngoài khối dư; không khuyến khích dùng thay đường trên, và khi dùng phải kiểm tra chính xác khoản thanh toán định gắn.' },
       { title: '7. Kiểm tra sổ cuối kỳ', detail: 'Rà soát bằng Bảng cân đối thử, Sổ cái chung và Bảng cân đối kế toán.' },
       { title: '8. Tình huống hoá đơn mua tăng, mua thêm hàng ngay trên hoá đơn mua sẵn có (hai nhánh “mở”)', detail: 'Tình huống đối xứng với phía bán: nhà cung cấp giao thêm hàng theo hoá đơn mua sẵn có, hoặc nhân viên sửa tăng lượng trên hoá đơn mua nháp (kể cả thêm mặt hàng mới chưa có trên đơn mua) vì thực tế mua tăng. Hoá đơn mua tăng là gốc của nhu cầu nhập thêm, nhưng sửa dòng trên hoá đơn mua nháp chỉ đổi chính hoá đơn mua, số lượng trên đơn mua và phiếu nhập của đơn không đổi theo hoá đơn (từ 2026-12-26 không còn tự áp phần thay đổi vào đơn mua/phiếu nhập). Muốn nhập phần tăng thì sửa số lượng trên đơn mua (đưa về báo giá → sửa lượng → xác nhận lại) để hệ thống sinh phiếu nhập bổ sung; lệch hoá đơn↔đơn mua hiện trên trang đơn mua và khép lại bằng nút Tạo hoá đơn mua sinh chứng từ ròng cân bằng. Nhập kho qua phiếu nhập đó mới làm tăng tồn kho và lượng đã nhận, hoá đơn mua không tự nhập hàng, tránh nhập trùng hai lần. Nếu lần tăng là vô lý hay nhập nhầm, sửa lại lượng trên hoá đơn mua nháp về đúng số liệu ban đầu là hết lệch, không sinh chứng từ đi vòng về số cũ như hệ thống tham chiếu. Trên trang mỗi đơn mua, ô “Đã lập hoá đơn” hiện tổng lượng hoá đơn mua hiện tại của cả gia đình đơn gắn kèm (đơn gốc và đơn bổ sung cùng hiện một tổng) và chỉ tô cam khi tổng đó vượt tổng số đặt của gia đình. Chiều giảm lượng xử lý theo ý định như phía bán: giữ hàng thì là tiến độ lập hoá đơn từng phần, trả hàng thì phiếu trả hàng ở mục trả hàng của luồng này làm giảm đã nhận kèm hoàn tiền trên hoá đơn mua gốc đã ghi sổ nếu phần trả đã được lập hoá đơn. Tóm lại: sửa tăng trên hoá đơn mua nháp không kéo dòng đơn mua/phiếu nhập đi theo, phần tăng chỉ thành hàng nhập khi sửa số đặt trên đơn mua rồi xác nhận lại; tăng nhầm thì sửa lại lượng trên hoá đơn mua là hết lệch, không tự sinh chứng từ cân bằng về số cũ gây rác sổ sách như hệ thống tham chiếu. Về nguyên tắc ba lớp: đơn mua là thoả thuận thương mại, phiếu nhập là đường duy nhất làm tăng tồn kho và lượng đã nhận, hoá đơn mua chỉ ghi chi phí và công nợ phải trả chứ không tự nhập hàng, nên tăng có chủ đích thì tạo đơn mua/phiếu nhập bổ sung cho phần tăng, còn tăng nhầm thì sửa lại lượng trên hoá đơn mua nháp cho đúng, hệ thống không tự sinh chứng từ cân bằng về số cũ.' }
     ] as DocWorkflowStep[],
-    diagram: [
-      { title: 'RFQ nháp', caption: 'nhà cung cấp, dòng hàng, thuế mua' },
-      { title: 'Đơn mua', caption: 'Gửi → (Cần phê duyệt) → Đã xác nhận', branch: 'Xác nhận tự sinh phiếu nhập nháp' },
-      { title: 'Phiếu nhập kho', caption: 'sửa số thực nhận từng dòng', branch: 'Nhận một phần → backorder phần còn lại' },
-      { title: 'Hàng vào kho', caption: 'Tồn kho tăng · đơn hiện Đã nhận một phần/toàn bộ' },
-      { title: 'BILL nháp', caption: 'toàn bộ số dư hiện tại của gia đình theo chính sách từng sản phẩm', branch: 'Đã khớp thì nút Tạo hoá đơn tự ẩn' },
-      { title: 'BILL đã ghi sổ', caption: 'Còn phải trả toàn bộ, dòng hoá đơn khoá sửa' },
-      { title: 'Chứng từ thanh toán', caption: 'Đăng ký + ghi sổ + đối soát một bước', branch: 'Chưa đối soát → Đối soát; trả một phần → Thanh toán một phần' },
-      { title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối thử · Sổ cái chung · Bảng cân đối kế toán' }
+    diagramStages: [
+      { tracks: [[{ title: 'RFQ nháp', caption: 'nhà cung cấp, dòng hàng, thuế mua' }]] },
+      {
+        label: 'Gửi → (Cần phê duyệt) → Đã xác nhận',
+        tracks: [[{ title: 'Đơn mua', caption: 'cam kết thương mại với nhà cung cấp', branch: 'Xác nhận sinh phiếu nhập chờ nhập (CONFIRMED, không giữ chỗ) và mở đường lập BILL từ đơn · Đã nhập/đã lập vẫn sửa lượng được — đưa về yêu cầu báo giá, xác nhận lại để tính lại phiếu (Luồng J)' }]]
+      },
+      {
+        label: 'Từ đơn mua đã xác nhận, hai trục chạy song song',
+        trackLabels: ['Trục vật lý · Kho', 'Trục sổ sách · Kế toán'],
+        tracks: [
+          [
+            { title: 'Phiếu nhập / giao trả kho', caption: 'sửa số thực nhận/giao trả từng dòng trước khi xác nhận phiếu — sửa lượng trên đơn rồi xác nhận lại thì hệ thống sinh lại đúng chiều phiếu theo chênh với đã nhận thật', branch: 'Nhận một phần → backorder phần còn lại (tuỳ chọn trên phiếu, mặc định bật) · Trả hàng nhà cung cấp thì phiếu đi chiều giao trả (Stock → Vendors)' },
+            { title: 'Xác nhận phiếu — hàng vào/ra kho', caption: 'Ý nghĩa của phiếu kho: chứng từ ghi nhận hàng thực tế ra/vào kho — tồn kho tăng khi nhập (số đã nhận tăng), giảm khi giao trả (số đã nhận giảm) — không tự ghi chi phí hay phải trả', branch: 'Hàng vừa nhập về còn tự giữ chỗ tiếp cho mọi phiếu giao/chuyển đang mở còn thiếu hàng · Trục kho kết thúc tại đây — không nối sang trả tiền' }
+          ],
+          [
+            { title: 'BILL nháp', caption: 'một chứng từ ròng theo số dư của gia đình đơn hiện tại theo chính sách từng sản phẩm', branch: 'Dòng dư âm đi cùng chứng từ ròng; tổng gồm thuế âm mới thành RBILL · Đã khớp mốc chính sách thì nút Tạo hoá đơn khoá kèm lý do, không lập thêm được' },
+            { title: 'BILL đã ghi sổ', caption: 'Ghi dòng hàng vào Stock Valuation (hàng real_time) hoặc chi phí (periodic/dịch vụ), thuế đầu vào và phải trả · Còn phải trả toàn bộ — không tự nhập kho' }
+          ]
+        ]
+      },
+      {
+        label: 'Từ BILL đã ghi sổ — chỉ trục sổ sách đi tiếp, trục kho đã kết thúc ở tồn kho',
+        continueTrack: 1,
+        tracks: [[{ title: 'Chứng từ thanh toán', caption: 'Đăng ký + ghi sổ + đối soát một bước (một chứng từ gộp được nhiều hoá đơn)', branch: 'Trả một phần từng hoá đơn → Thanh toán một phần, trả tiếp nhiều lần · trả thừa/trả trước → khối “Dư nợ chưa phân bổ” trên hoá đơn sau · khoản bị gỡ đối soát khi đưa hoá đơn về nháp gắn lại tại khối dư — màn Đối soát tay chỉ là đường dự phòng cho cặp dòng khác' }]]
+      },
+      { tracks: [[{ title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối thử · Sổ cái chung · Bảng cân đối kế toán' }]] }
     ],
-    diagramNote: 'Chìa khoá của luồng A: hàng về kho không tự thành hoá đơn và tiền chi không tự hết nợ, hoá đơn chỉ lập cho phần đã nhận, nợ chỉ giảm khi đối soát thật đã gắn.'
+    diagramNote: 'Chìa khoá của luồng A: từ đơn mua đã xác nhận, phiếu nhập (trục vật lý: đổi tồn kho và số đã nhận) và BILL (trục sổ sách: ghi chi phí/giá vốn, thuế đầu vào và phải trả) chạy song song, không chờ nhau — phiếu nhập không tự thành hoá đơn, hoá đơn lập theo số dư của đơn theo chính sách từng sản phẩm (theo số đặt hoặc theo đã nhận) nên có thể lập trước, cùng lúc hoặc sau khi nhập; tiền chi không tự hết nợ, nợ chỉ giảm khi đối soát thật đã gắn với hoá đơn. Vòng cập nhật đơn (khác đường tạo lần đầu, kể trọn ở Luồng J): đưa đơn về yêu cầu báo giá, sửa lượng, xác nhận lại thì hệ thống huỷ-tính-lại phiếu mở sạch rồi tính nhu cầu ròng theo số đặt mới so với đã nhận thật — thiếu sinh phiếu nhập bổ sung, thừa vật lý sinh phiếu giao trả nháp chờ kho xác nhận; xác nhận lại không tự sửa hoá đơn, phần thừa hoá đơn chỉ khép khi bấm Tạo hoá đơn (số dư âm thành RBILL). Thanh toán là quan hệ nhiều-nhiều: một chứng từ gộp nhiều hoá đơn cùng nhà cung cấp/chiều/tiền tệ/công ty bằng dòng phân bổ từng hoá đơn, một hoá đơn trả dần bằng nhiều chứng từ từng phần, và tiền thừa/trả trước còn dư chảy tiếp sang hoá đơn sau qua khối “Dư nợ chưa phân bổ”.'
   },
   {
     anchor: 'luong-thanh-toan-thu-tien-ban',
-    title: 'Luồng B, Báo giá → Giao hàng → Hoá đơn bán → Thu tiền',
+    title: 'Luồng B, Báo giá → Giao hàng ∥ Hoá đơn bán → Thu tiền',
     icon: 'tabler-tag',
     summary: 'Order-to-Cash: đi từ báo giá khách hàng tới khi thu đủ tiền. Là gương đối xứng của luồng A ở phía bán hàng.',
     steps: [
       { title: '1. Chuẩn bị dữ liệu nền', detail: 'Đảm bảo khách hàng đã có trong dữ liệu hệ thống (danh mục đối tác do quản trị khai báo, chưa có màn hình riêng trên giao diện hiện tại, thiếu thì liên hệ quản trị), Sản phẩm kèm giá bán và thuế bán, sổ nhật ký bán hàng và ngân hàng đã sẵn sàng. Cần đảm bảo tồn kho cho hàng sắp giao.' },
-      { title: '2. Lập & xác nhận báo giá', detail: 'Tại Báo giá: tạo báo giá → Gửi → Xác nhận thành đơn bán. Hệ thống tự sinh Phiếu giao hàng.' },
-      { title: '3. Giao hàng thực tế', detail: 'Tại Giao hàng: ô Đã thực hiện mặc định bằng số đã giữ chỗ ở kho nguồn → Xác nhận phiếu. Tồn kho bị trừ đúng số giao; thiếu tồn thì phiếu giữ phần có, giao phần đó và sinh backorder phần thiếu (hàng về hệ thống tự giữ tiếp cho phiếu mở; cần thì bấm Kiểm tra giữ chỗ).' },
-      { title: '4. Lập hoá đơn bán (INV)', detail: 'Từ đơn bán đã xác nhận còn chênh lệch, bấm Tạo hoá đơn bán hàng, hệ thống tính số dư từng dòng theo chính sách của sản phẩm (theo số đặt hoặc theo đã giao) và sinh đúng một chứng từ nháp cho toàn bộ phần chênh của gia đình hoá đơn hiện tại; kiểm tra rồi Ghi sổ ở trang Bút toán/Hoá đơn bán. Hoá đơn không đổi tồn kho; sửa dòng trên hoá đơn nháp (số lượng/đơn giá, xoá dòng; thuế và thêm dòng mới bị khóa) có thể vượt số đặt/đã giao, đơn bị lệch hiện chữ cam ở hoá đơn và ô Đã lập hoá đơn trên đơn để xử lý theo ý định (Luồng K, Tình huống 9).' },
-      { title: '5. Thu tiền khách hàng', detail: 'Tại Chứng từ thanh toán: chọn hoá đơn INV còn nợ → Đăng ký và ghi sổ. Hoá đơn về Đã thanh toán khi đối soát đủ; thanh toán một phần hiện dải băng cam “Thanh toán một phần”.' },
-      { title: '6. Đối soát bù & công nợ', detail: 'Chứng từ đã ghi sổ mà chưa gắn hoá đơn: xử lý ở Đối soát. Theo dõi tồn công nợ ở danh sách Hoá đơn bán hàng (cột Còn phải thu).' },
+      { title: '2. Lập & xác nhận báo giá', detail: 'Tại Báo giá: tạo báo giá → Gửi → Xác nhận thành đơn bán. Hệ thống tự sinh Phiếu giao hàng. Đơn đã có lịch sử giao/đã lập hoá đơn vẫn sửa được bằng vòng cập nhật (kể trọn ở Luồng J): đưa đơn về báo giá, sửa số lượng từng dòng rồi Xác nhận lại — hệ thống huỷ-tính-lại các phiếu mở chưa thực nhập rồi tính nhu cầu ròng theo số đặt mới so với lượng đã giao thật trừ phiếu trả đã xác thực (còn phiếu mở đã có số thực nhập thì không huỷ, đi đường cắt/bổ sung/gộp/cấn trừ tại chỗ): thiếu thì sinh phiếu giao bổ sung đúng phần chưa bao phủ, giảm trong phần chưa giao thì cắt lượng chờ thừa, xuống dưới đã giao thì sinh phiếu nhập trả NHÁP đúng phần vượt để kho xác nhận mới nhận lại hàng và trừ đã giao. Xác nhận lại chỉ tính lại phiếu kho, không tự sửa hoá đơn đã lập; phần đã lập hoá đơn thừa chỉ khép khi bấm nút Tạo hoá đơn sinh một chứng từ ròng theo số dư chính sách từng sản phẩm (số dư âm thành chứng từ hoàn RINV), rồi hoàn tiền trên chứng từ hoàn nếu đã thu thừa.' },
+      { title: '3. Giao hàng thực tế', detail: 'Tại Giao hàng: ô Đã thực hiện mặc định bằng số đã giữ chỗ ở kho nguồn → Xác nhận phiếu. Tồn kho bị trừ đúng số giao; thiếu tồn thì phiếu giữ phần có, giao phần đó và sinh backorder phần thiếu (hàng về hệ thống tự giữ tiếp cho phiếu mở; cần thì bấm Kiểm tra giữ chỗ). Phiếu giao/phiếu nhập trả là chứng từ ghi nhận hàng thực tế ra/vào kho (giao hàng khi giao thêm, nhập trả khi khách trả hàng — kể cả khi phiếu sinh lại đúng chiều sau khi sửa lượng trên đơn rồi xác nhận lại): chỉ khi kho Xác nhận phiếu thì tồn kho và số đã giao trên đơn mới đổi theo số thực giao/nhận trả — đó là ý nghĩa tồn tại của phiếu trong luồng, và trục kho kết thúc tại đây. Bước này là trục vật lý ở kho, chạy song song với bước 4 lập hoá đơn bán từ đơn — giao xong không tự sinh hoá đơn, và hoá đơn lập được trước, cùng lúc hoặc sau khi giao tuỳ chính sách lập hoá đơn của sản phẩm.' },
+      { title: '4. Lập hoá đơn bán (INV)', detail: 'Từ đơn bán đã xác nhận còn chênh lệch, bấm Tạo hoá đơn bán hàng, hệ thống tính số dư từng dòng theo chính sách của sản phẩm (theo số đặt hoặc theo đã giao) và sinh đúng một chứng từ nháp cho toàn bộ phần chênh của gia đình hoá đơn hiện tại; kiểm tra rồi Ghi sổ ở trang Bút toán/Hoá đơn bán. Bước này là trục sổ sách kế toán, chạy song song với bước 3 giao hàng trên cùng gốc đơn bán đã xác nhận — không phải hệ quả của phiếu giao: sản phẩm theo chính sách số đặt thì lập hoá đơn được trước khi giao, theo đã giao thì lập cho phần đã giao. Hoá đơn không đổi tồn kho; sửa dòng trên hoá đơn nháp (số lượng/đơn giá, xoá dòng; thuế và thêm dòng mới bị khóa) có thể vượt số đặt/đã giao, đơn bị lệch hiện chữ cam ở hoá đơn và ô Đã lập hoá đơn trên đơn để xử lý theo ý định (Luồng K, Tình huống 9).' },
+      { title: '5. Thu tiền khách hàng', detail: 'Tại Chứng từ thanh toán: chọn một hoặc nhiều hoá đơn INV còn nợ cùng khách hàng, cùng chiều thu tiền/tiền tệ/công ty — mỗi hoá đơn một dòng phân bổ số tiền (mặc định bằng còn phải thu, sửa xuống khi thu một phần từng hoá đơn) → Đăng ký và ghi sổ một bước: một chứng từ, một dòng tiền tổng, một dòng phải thu tổng và đối soát đúng số phân bổ từng hoá đơn trong cùng giao dịch. Một hoá đơn INV thu dần bằng nhiều chứng từ cũng thông hoàn toàn (các khoản cộng dồn vào tồn phải thu, đóng trọn mới về Đã thanh toán; thu một phần dải băng hiện cam “Thanh toán một phần”); tiền thu thừa/trả trước còn dư của chứng từ hiện ở khối “Dư có chưa phân bổ” dưới tổng cộng trên hoá đơn sau cùng khách hàng để bấm Thêm áp tiếp. Số tiền mỗi dòng phân bổ không vượt tồn phải thu của hoá đơn đó (form và máy chủ cùng chặn).' },
+      { title: '6. Gắn lại tiền cũ khi bị gỡ đối soát & theo dõi công nợ', detail: 'Chứng từ tạo từ nút Thanh toán trên hoá đơn (Đăng ký và ghi sổ một bước) đã phân bổ và đối soát ngay trong cùng giao dịch — không có bước đối soát riêng sau đó. Khoản tiền chỉ ở trạng thái chưa gắn khi hoá đơn đã ghi sổ bị Đưa về nháp (đối soát với các chứng từ thanh toán bị gỡ hoàn toàn) rồi Ghi sổ lại, hoặc chứng từ thanh toán được Ghi sổ tay từ nháp mà chưa đăng ký đối soát: khi đó gắn lại tại khối “Dư có chưa phân bổ” ngay trên hoá đơn bằng nút Thêm — đó là đường chuẩn và đủ dùng cho chính các khoản này. Màn Đối soát tay (F-16) chỉ còn vai trò dự phòng cho các cặp dòng công nợ khác nằm ngoài khối dư; không khuyến khích dùng thay đường trên, và khi dùng phải kiểm tra chính xác khoản thanh toán định gắn. Theo dõi tồn công nợ ở danh sách Hoá đơn bán hàng (cột Còn phải thu).' },
       { title: '7. Kiểm tra sổ cuối kỳ', detail: 'Đối chiếu doanh thu/công nợ qua Sổ cái, Cân đối thử và Kết quả kinh doanh B02.' },
       { title: '8. Tình huống hoá đơn tăng, khách mua thêm hàng ngay trên hoá đơn sẵn có (hai nhánh “mở”)', detail: 'Khách đã mua 25 Laptop, giao 25, lập hoá đơn 25 rồi gọi mua thêm 1 và trả thêm tiền: sửa lượng trên hoá đơn nháp 25 → 26 (muốn thêm mặt hàng mới chưa có trên đơn thì thêm dòng đó trên đơn rồi xác nhận lại, hoá đơn đã có dòng không thêm tay được dòng mới và thuế dòng đã có bị khóa). Khi đó hoá đơn là gốc của nhu cầu mới nhưng hệ thống không tự sinh chứng từ nào, đơn bị lệch hiện chữ cam ở bảng Đơn liên quan của hoá đơn. Tăng có chủ đích: đưa đơn gốc về báo giá, sửa lượng khớp hoá đơn, xác nhận lại → hệ thống sinh phiếu giao phần tăng; tăng nhầm: sửa lượng hoá đơn về đúng số cũ là hết cam, không để lại rác. Trang đơn đọc mọi trạng thái qua ô Đã lập hoá đơn (phép cộng từng hoá đơn của gia đình, cam đúng khi ròng lệch tổng đặt, kèm nút Tạo hoá đơn), kể trọn bảy nhánh tăng/giảm và ví dụ số thật ở Luồng K Tình huống 9 và Luồng J mục 7. Phía mua đối xứng: sửa tăng hoá đơn mua có chủ đích thì đưa đơn mua gốc về báo giá sửa khớp để sinh phiếu nhập phần tăng; tăng nhầm thì sửa lại lượng hoá đơn mua. Giảm vì trả hàng vẫn đi đường phiếu trả + chứng từ hoàn tường minh trên hoá đơn gốc (Luồng K, Tình huống 12), không tạo chứng từ hoàn chép từ hoá đơn đã sửa giảm.' },
     ] as DocWorkflowStep[],
-    diagram: [
-      { title: 'Báo giá nháp', caption: 'khách hàng, dòng hàng, thuế bán' },
-      { title: 'Đơn bán hàng', caption: 'Gửi → Đã xác nhận', branch: 'Xác nhận tự sinh phiếu giao nháp' },
-      { title: 'Phiếu giao hàng', caption: 'sửa số đã giao từng dòng', branch: 'Thiếu tồn kho → bị chặn; giao một phần → backorder' },
-      { title: 'Hàng rời kho', caption: 'Tồn kho bị trừ · đơn hiện Đã giao một phần/toàn bộ' },
-      { title: 'INV nháp', caption: 'toàn bộ số dư hiện tại của gia đình theo chính sách từng sản phẩm', branch: 'Đã khớp thì nút Tạo hoá đơn tự ẩn' },
-      { title: 'INV đã ghi sổ', caption: 'Còn phải thu toàn bộ, dòng hoá đơn khoá sửa' },
-      { title: 'Thu tiền khách hàng', caption: 'Đăng ký + ghi sổ + đối soát một bước', branch: 'Thu một phần → dải băng cam; chưa đối soát → Đối soát' },
-      { title: 'Sổ sách cuối kỳ', caption: 'Sổ cái chung · Bảng cân đối thử · Kết quả kinh doanh (B02)' }
+    diagramStages: [
+      { tracks: [[{ title: 'Báo giá nháp', caption: 'khách hàng, dòng hàng, thuế bán' }]] },
+      {
+        label: 'Gửi → Đã xác nhận',
+        tracks: [[{ title: 'Đơn bán hàng', caption: 'cam kết thương mại với khách hàng', branch: 'Xác nhận sinh phiếu giao chờ giữ chỗ và mở đường lập INV từ đơn · Đã giao/đã lập vẫn sửa lượng được — đưa về báo giá, xác nhận lại để tính lại phiếu (Luồng J)' }]]
+      },
+      {
+        label: 'Từ đơn bán đã xác nhận, hai trục chạy song song',
+        trackLabels: ['Trục vật lý · Kho', 'Trục sổ sách · Kế toán'],
+        tracks: [
+          [
+            { title: 'Phiếu giao / nhập trả kho', caption: 'sửa số đã giao/nhận trả từng dòng — sửa lượng trên đơn rồi xác nhận lại thì hệ thống sinh lại đúng chiều phiếu theo chênh với đã giao thật', branch: 'Thiếu tồn kho → bị chặn; giao một phần → backorder · Khách trả hàng thì phiếu đi chiều nhập trả (Customers → Stock)' },
+            { title: 'Xác nhận phiếu — hàng ra/vào kho', caption: 'Ý nghĩa của phiếu kho: chứng từ ghi nhận hàng thực tế ra/vào kho — tồn kho giảm khi giao (số đã giao tăng), tăng khi nhập trả (số đã giao giảm) — không tự ghi doanh thu hay phải thu', branch: 'Trục kho kết thúc tại đây — không nối sang thu tiền' }
+          ],
+          [
+            { title: 'INV nháp', caption: 'một chứng từ ròng theo số dư của gia đình đơn hiện tại theo chính sách từng sản phẩm', branch: 'Tổng gồm thuế âm → RINV hoàn · Nút hiện theo lưới so với tổng đặt nên có ca hiện nút mà bấm vào báo hết lượng theo mốc chính sách' },
+            { title: 'INV đã ghi sổ', caption: 'Ghi doanh thu, thuế và phải thu · Còn phải thu toàn bộ — không tự đổi tồn kho' }
+          ]
+        ]
+      },
+      {
+        label: 'Từ INV đã ghi sổ — chỉ trục sổ sách đi tiếp, trục kho đã kết thúc ở tồn kho',
+        continueTrack: 1,
+        tracks: [[{ title: 'Thu tiền khách hàng', caption: 'Đăng ký + ghi sổ + đối soát một bước (một chứng từ gộp được nhiều hoá đơn)', branch: 'Thu một phần từng hoá đơn → dải băng cam, thu tiếp nhiều lần · thu thừa/trả trước → khối “Dư có chưa phân bổ” trên hoá đơn sau · khoản bị gỡ đối soát khi đưa hoá đơn về nháp gắn lại tại khối dư — màn Đối soát tay chỉ là đường dự phòng cho cặp dòng khác' }]]
+      },
+      { tracks: [[{ title: 'Sổ sách cuối kỳ', caption: 'Sổ cái chung · Bảng cân đối thử · Kết quả kinh doanh (B02)' }]] }
     ],
-    diagramNote: 'Luồng B là gương của luồng A: giao hàng xong tồn kho đổi ngay, nhưng hoá đơn phải lập riêng từ đơn và nợ chỉ hết khi thu tiền đã đối soát với hoá đơn.'
+    diagramNote: 'Luồng B là gương của luồng A: từ đơn bán đã xác nhận, phiếu giao (trục vật lý: trừ tồn kho và cập nhật số đã giao) và INV (trục sổ sách: ghi doanh thu, thuế và phải thu) chạy song song, không chờ nhau — giao hàng không tự thành hoá đơn, hoá đơn lập từ đơn theo số dư của đơn theo chính sách từng sản phẩm (theo số đặt hoặc theo đã giao) nên có thể lập trước, cùng lúc hoặc sau khi giao; nợ chỉ hết khi thu tiền đã đối soát thật với hoá đơn. Vòng cập nhật đơn (khác đường tạo lần đầu, kể trọn ở Luồng J): đưa đơn về báo giá, sửa lượng, xác nhận lại thì hệ thống huỷ-tính-lại phiếu mở sạch rồi tính nhu cầu ròng theo số đặt mới so với đã giao thật — thiếu sinh phiếu giao bổ sung, thừa vật lý sinh phiếu nhập trả nháp chờ kho xác nhận; xác nhận lại không tự sửa hoá đơn, phần thừa hoá đơn chỉ khép khi bấm Tạo hoá đơn (số dư âm thành RINV). Thanh toán là quan hệ nhiều-nhiều: một chứng từ gộp nhiều hoá đơn cùng khách hàng/chiều/tiền tệ/công ty bằng dòng phân bổ từng hoá đơn, một hoá đơn thu dần bằng nhiều chứng từ từng phần, và tiền thừa/trả trước còn dư chảy tiếp sang hoá đơn sau qua khối “Dư có chưa phân bổ”.'
   },
   {
     anchor: 'luong-luong',
     title: 'Luồng C, Nhân viên → Chấm công → Phiếu lương → Trả lương',
     icon: 'tabler-cash',
-    summary: 'Luồng nhân sự/lương từ hồ sơ nhân viên, công ngày trong tháng tới khi trả lương hàng loạt qua sổ nhật ký. Điểm mấu chốt của luồng này: phiếu lương không tự chứa dữ liệu, nó chạy trên năm nguồn dữ liệu nền (hồ sơ + cấu trúc/quy tắc lương, lịch làm việc, loại thời gian, chấm công đã xác nhận, đơn nghỉ đã duyệt), thiếu nguồn nào thì phiếu thiếu hoặc sai đúng phần đó. Chuẩn bị năm nguồn này theo Luồng F. Phần tiền ra có ba cách đưa vào một phiếu, trả trọn hàng loạt, trả từng phần nhiều chứng từ, và gắn lại khoản tiền cũ còn dư, và mọi cách đều đi qua đúng một cơ chế: từng khoản tiền đối soát vào dòng phải trả 334* của bút toán lương, đóng trọn mới chuyển Đã trả (chi tiết ở bước 6 của luồng này và Luồng H).',
+    summary: 'Luồng nhân sự/lương từ hồ sơ nhân viên, công ngày trong tháng tới khi trả lương hàng loạt qua sổ nhật ký. Điểm mấu chốt của luồng này: phiếu lương không tự chứa dữ liệu. Chấm công (giờ vào/ra thật) và đơn nghỉ đã duyệt là hai nguồn giờ thực tế của kỳ do người lao động/quản lý ghi nhận — không phải do lịch làm việc, loại thời gian hay quy tắc thời gian sinh ra. Cả ba thành phần khung cùng tác động lên hai nguồn này khi tổng hợp thành ngày công của kỳ: lịch gắn trên hồ sơ cho giờ chuẩn (đã điều chỉnh của ngày/kỳ), loại thời gian cho loại công/tỷ lệ trả/amount_rate, quy tắc thời gian tách giờ vượt chuẩn của ca thành tăng ca; nhân viên không tính theo chấm công thì ngày công thường lấy từ giờ chuẩn lịch thay ca thật. Từ ngày công, hệ thống tính tiền ngày công (paidAmount — tổng thành tiền các dòng ngày công, ghi vào basic_wage trên phiếu và là gốc của hạng mục BASIC) bằng đơn giá giờ suy từ mức lương trên hồ sơ rồi mới đưa số tiền đó vào cấu trúc/quy tắc của phiếu (resolve từ hồ sơ) để sinh phiếu lương — thiếu nguồn, khung hay quy tắc nào thì phiếu thiếu hoặc sai đúng phần đó. Chuẩn bị các nguồn này theo Luồng F. Phần tiền ra có ba cách đưa vào một phiếu, trả trọn hàng loạt, trả từng phần nhiều chứng từ, và gắn lại khoản tiền cũ còn dư, và mọi cách đều đi qua đúng một cơ chế: từng khoản tiền đối soát vào dòng phải trả 334* của bút toán lương, đóng trọn mới chuyển Đã trả (chi tiết ở bước 6 của luồng này và Luồng H). Sau khi trả, bút toán lương (SLR) và bút toán thanh toán đã ghi sổ nằm trên Sổ sách cuối kỳ như hoá đơn.',
     steps: [
-      { title: '1. Hồ sơ nhân viên đủ bốn tab', detail: 'Khai báo nhân viên: tab Công việc (phòng ban, vị trí, loại nhân viên), tab Lương & Hợp đồng (mức lương, cấu trúc lương được gắn vào hồ sơ), tab Chấm công & Nghỉ phép (lịch làm việc). Bốn tab này chính là bốn đầu mối dữ liệu mà các bước sau đọc vào.' },
+      { title: '1. Hồ sơ nhân viên đủ bốn tab', detail: 'Khai báo nhân viên: tab Công việc (phòng ban, vị trí, loại nhân viên), tab Lương & Hợp đồng (mức lương giờ/tháng, cấu trúc lương được gắn vào hồ sơ), tab Chấm công & Nghỉ phép (lịch làm việc). Trên hồ sơ chỉ gắn trực tiếp lịch làm việc, mức lương và cấu trúc lương — loại công biết qua loại công gắn sẵn trên ca/dòng nghỉ và qua loại nghỉ của đơn nghỉ, còn quy tắc thời gian (hr.time.rule) không gắn riêng từng người mà là cấu hình hệ thống khớp theo thứ trong tuần/ngày lễ (hiện chưa có trang riêng trên giao diện). Cờ “Tính lương theo chấm công” trên hồ sơ (máy chủ ưu tiên nguồn ngày công khai trên phiên bản lương của kỳ khi có) quyết định kỳ lương lấy ca thật hay giờ chuẩn của lịch. Các đầu mối này dùng ở hai pha khác nhau: lịch + mức lương cho pha tổng hợp ngày công và tính tiền ngày công ở bước 4, cấu trúc lương cho pha chạy quy tắc ngay sau đó.' },
       { title: '2. Bộ máy tính lương đã dựng xong', detail: 'Trước kỳ đầu tiên tính lương, cấu trúc lương của nhân viên phải đã có tập quy tắc theo thứ tự (gom theo nhóm), thuộc một loại cấu trúc và khai Sổ nhật ký lương. Xem Luồng F để dựng theo đúng thứ tự phụ thuộc.' },
-      { title: '3. Chấm công và nghỉ trong tháng', detail: 'Tại Chấm công: rà soát lưới tháng trên nền lịch làm việc của từng người, sửa các ca sai giờ và xác nhận theo loại công. Các đơn nghỉ đầu tháng phải đã Đã duyệt ở trang Ngày nghỉ hoặc lưới Tổng quan, ngày nghỉ đã duyệt hiện trên lưới chấm công và chỉ ngày đó mới vào phiếu lương thành dòng nghỉ.' },
-      { title: '4. Lập phiếu lương, rà soát theo từng tab', detail: 'Tại Phiếu lương: tạo phiếu cho nhân viên/kỳ tương ứng, hệ thống tự tính ngày công từ chấm công đã xác nhận và nghỉ đã duyệt, rồi chạy các quy tắc của cấu trúc trên hồ sơ. Xem các tab chi tiết để rà soát: tab Ngày công (thiếu ngày công = quay lại xác nhận ca), tab Tính lương (thiếu dòng khoản = quay lại kiểm tra gắn quy tắc), tab Nhập liệu (khoản nhập tay). Chi tiết phiếu chỉ đọc (không sửa tay từng dòng tiền): phiếu còn Nháp thì sửa dữ liệu nguồn rồi bấm Tính lại để hệ thống sinh lại ngày công/dòng lương/bút toán nháp; phiếu đã Xác nhận/Đã trả muốn sửa phải Đưa về nháp trước (đối soát với chứng từ thanh toán lương bị gỡ, chứng từ thanh toán giữ nguyên, xem Luồng H), rồi mới Tính lại và Xác nhận lại.' },
+      { title: '3. Chấm công và nghỉ trong tháng — hai nguồn giờ thực tế', detail: 'Hai nguồn này là số liệu thật do người lao động và quản lý ghi nhận, hệ thống không tự sinh ra từ lịch: tại Chấm công, sửa các ca sai giờ vào/ra rồi xác nhận theo ngày (chuẩn vận hành trước khi lập phiếu — ca đang mở chưa giờ ra thì chưa có giờ để tính); các đơn nghỉ phải đã Đã duyệt ở trang Ngày nghỉ hoặc lưới Tổng quan mới có hiệu lực (ngày nghỉ đã duyệt hiện trên lưới chấm công; khi duyệt tới cuối, đơn còn sinh dòng nghỉ lịch gắn riêng nhân viên để trừ khỏi giờ chuẩn đã điều chỉnh của ngày và để tổng hợp ngày công đọc ưu tiên dòng này trước, khử trùng với chính đơn nghỉ). Lịch làm việc và loại thời gian chỉ là khung đối chiếu ở bước này: lịch trên hồ sơ cho giờ chuẩn đã điều chỉnh của ngày (trừ lễ chung và nghỉ lịch cá nhân), ca đã gắn sẵn loại công thì giờ cộng thẳng vào loại đó (kể cả ca tăng ca riêng đã gắn loại tăng ca tường minh). Khi đọc/xác nhận ca, quy tắc thời gian (hr.time.rule) tách phần vượt giờ chuẩn thành tăng ca: nó chạy lúc xác nhận ca — chỉ trên ca đã xác nhận đã đóng — và vật chất hoá thành khoảng working_time, lúc đọc chấm công nó phân loại lại dạng xem trước (dry-run, không ghi), và lúc tổng hợp ngày công thì ưu tiên đoạn tăng ca đã vật chất hoá, ca chưa gắn loại/chưa vật chất hoá mới dùng rule khớp đầu tiên theo thứ/ngày lễ quyết định loại tăng ca sau khi trừ tolerance (chưa khớp rule nào thì rơi về phép tách theo giờ chuẩn cũ). Quy tắc thời gian không áp cho đơn nghỉ do người dùng tạo — đoạn tăng ca do nó sinh là loại công làm thêm, không phải dòng nghỉ.' },
+      { title: '4. Lập phiếu lương — hai pha: ngày công/tiền ngày công rồi bộ máy quy tắc', detail: 'Tại Phiếu lương: tạo phiếu cho nhân viên/kỳ tương ứng, hệ thống chạy hai pha nối tiếp. Pha 1 — ngày công và tiền ngày công: tổng hợp ngày công của kỳ từ chấm công đã đóng trong kỳ, đơn nghỉ đã duyệt, ngày lễ toàn công ty (ngày lễ chỉ sinh dòng riêng khi ngày đó không có ca/đơn nghỉ cụ thể hơn) và — với nhân viên không tính theo chấm công — giờ chuẩn lịch của từng ngày làm việc, tất cả trên khung lịch/loại thời gian/quy tắc thời gian ở bước 3, đồng thời tính thành tiền ngay cho từng dòng ngày công: đơn giá giờ suy từ mức lương trên hồ sơ (lương tháng chia tổng giờ chuẩn thô của kỳ, hoặc lương giờ khai trực tiếp), mỗi dòng thành tiền = số giờ × đơn giá giờ × amount_rate của loại thời gian × hệ số premium của nhóm quy tắc lương (premium có thể do quy tắc thời gian gắn nhóm). Tổng thành tiền các dòng ngày công là paidAmount — cũng là basic_wage ghi trên phiếu; đây chính là “lương cơ bản” theo nghĩa gốc tiền để tính tiếp. Pha 2 — bộ máy tính lương: hệ thống đưa paidAmount đó vào cấu trúc lương của phiếu (resolve từ hồ sơ khi lập phiếu — ưu tiên cấu trúc gắn trực tiếp trên hồ sơ, thiếu thì rơi xuống cấu trúc mặc định của loại cấu trúc trên hồ sơ; cấu trúc chốt trên phiếu ngay khi lập nhưng chỉ chạy ở pha này), chạy các quy tắc theo sequence trên paidAmount, khoản nhập liệu và tham số quy tắc để sinh các dòng BASIC/phụ cấp/GROSS/khấu trừ/NET — dòng BASIC trên phiếu vẫn là một quy tắc trong cấu trúc đọc paidAmount, không phải phép tính tiền đứng riêng trước cấu trúc. Xem các tab chi tiết để rà soát: tab Ngày công (thiếu ngày công = quay lại xác nhận ca), tab Tính lương (thiếu dòng khoản = quay lại kiểm tra gắn quy tắc), tab Nhập liệu (khoản nhập tay). Chi tiết phiếu chỉ đọc (không sửa tay từng dòng tiền): phiếu còn Nháp thì sửa dữ liệu nguồn rồi bấm Tính lại để hệ thống sinh lại ngày công/dòng lương/bút toán nháp; phiếu đã Xác nhận/Đã trả muốn sửa phải Đưa về nháp trước (đối soát với chứng từ thanh toán lương bị gỡ, chứng từ thanh toán giữ nguyên, xem Luồng H), rồi mới Tính lại và Xác nhận lại.' },
       { title: '5. Trả lương hàng loạt', detail: 'Tích chọn các phiếu đủ điều kiện ở danh sách → Trả lương (n) → chọn sổ ngân hàng/tiền mặt chuyển tiền, ngày thanh toán và tham chiếu. Với mỗi dòng phải trả lương còn nợ của từng phiếu, hệ thống sinh một chứng từ thanh toán kèm bút toán đối ứng trên Sổ nhật ký lương của cấu trúc và tự đối soát dòng phải trả đó; phiếu chuyển sang Đã trả.' },
-      { title: '6. Ba cách đưa tiền vào phiếu, chọn theo tình huống tiền thật', detail: '(a) Trả trọn hàng loạt (bước 5): nhiều phiếu cùng lúc, mỗi phiếu/dòng phải trả sinh chứng từ riêng, hợp khi ngày trả lương chính thức và trả đủ một lần cho cả đợt. (b) Trả từng phần bằng nút Thanh toán ở chi tiết phiếu: hợp khi tạm ứng lương trước kỳ trả, trả một đợt rồi trả sót đợt sau, hoặc trả riêng một nhân viên ngoài đợt chung. Mỗi lần trả là một chứng từ thanh toán lương gắn đúng phiếu đó; hệ thống cộng dồn các lần đã đối soát thật để hiện Đã thanh toán/còn lại ở header phiếu và cột Thanh toán ở danh sách, ví dụ phiếu 43.868.181 trả trước 34.722.499 thì hiện còn lại 9.145.682 và vẫn Đã duyệt, trả nốt đợt hai mới Đã trả. (c) Gắn lại tiền cũ bằng khối “Dư có chưa phân bổ” cuối tab Chứng từ liên quan: hợp khi trong hệ thống đang nằm sẵn khoản tiền đã ghi sổ còn dư của chính nhân viên (kỳ trước trả thừa, payment cũ bị gỡ đối soát sau khi sửa phiếu, Luồng H, hoặc chứng từ đã ghi sổ tay chưa đối soát), bấm Thêm từng hàng áp đúng min(dư tiền, còn phải trả theo từng tài khoản 334*), thừa ở lại cho phiếu sau cùng nhân viên. Vì sao mỗi chứng từ chỉ gắn một phiếu dù trả được nhiều phiếu cùng lúc: lương là tiền trả cho từng nhân viên vào tài khoản riêng theo từng kỳ, gộp nhiều người/kỳ vào một chứng từ sẽ trộn nghĩa vụ và mất truy vết “ai đã nhận bao nhiêu của kỳ nào”, trả hàng loạt đã lo phần nhiều phiếu cùng lúc bằng thao tác chọn nhiều, nhưng chứng từ tiền vẫn tách riêng từng phiếu/dòng phải trả. Ngược chiều, một phiếu trả bằng nhiều chứng từ là luồng chuẩn ở cả hệ thống tham chiếu đã đối chiếu trực tiếp (hai khoản trả một phần cộng dồn đóng trọn một bút toán lương, trả thừa bị chặn), đừng nhầm “mỗi chứng từ một phiếu” với “mỗi phiếu chỉ một chứng từ”.' },
-      { title: '7. Kiểm chứng kế toán', detail: 'Xem các chứng từ thanh toán vừa sinh ở Chứng từ thanh toán, từ đó bấm mở bút toán thanh toán sang trang Bút toán để kiểm tra dòng hạch toán; đối chiếu tổng chi lương qua Sổ cái. Lưu ý các ô dạng “#số” trên chi tiết phiếu lương chỉ để đối chiếu, không bấm mở trực tiếp được. Muốn biết một kỳ đã trả cho nhân viên đủ hay chưa, đọc dòng “Trạng thái thanh toán:” ở header phiếu và cột Thanh toán ở danh sách (đều suy từ đối soát thật còn sống), không cần cộng tay các chứng từ.' }
+      { title: '6. Ba cách đưa tiền vào phiếu, chọn theo tình huống tiền thật', detail: '(a) Trả trọn hàng loạt (bước 5): nhiều phiếu cùng lúc, mỗi phiếu/dòng phải trả sinh chứng từ riêng, hợp khi ngày trả lương chính thức và trả đủ một lần cho cả đợt. (b) Trả từng phần bằng nút Thanh toán ở chi tiết phiếu: hợp khi tạm ứng lương trước kỳ trả, trả một đợt rồi trả sót đợt sau, hoặc trả riêng một nhân viên ngoài đợt chung. Mỗi lần trả là một chứng từ thanh toán lương gắn đúng phiếu đó; hệ thống cộng dồn các lần đã đối soát thật để hiện Đã thanh toán/còn lại ở header phiếu và cột Thanh toán ở danh sách, ví dụ phiếu 43.868.181 trả trước 34.722.499 thì hiện còn lại 9.145.682 và vẫn Đã duyệt, trả nốt đợt hai mới Đã trả. (c) Gắn lại tiền cũ bằng khối “Dư có chưa phân bổ” cuối tab Chứng từ liên quan: hợp khi trong hệ thống đang nằm sẵn khoản tiền đã ghi sổ còn dư của chính nhân viên (kỳ trước trả thừa, payment cũ bị gỡ đối soát sau khi sửa phiếu, Luồng H, hoặc chứng từ đã ghi sổ tay chưa đối soát), bấm Thêm từng hàng áp đúng min(dư tiền, còn phải trả theo từng tài khoản 334*), thừa ở lại cho phiếu sau cùng nhân viên. Nói theo chiều ngược lại cho rõ: một chứng từ thanh toán trả nhiều phiếu lương KHÔNG có đường tạo chính thức ở mục Chứng từ thanh toán (form thanh toán lương chỉ chọn một phiếu; đường gộp nhiều hoá đơn từ chối bút toán lương; trả hàng loạt cũng sinh một chứng từ riêng cho mỗi dòng phải trả 334*). Nhưng một chứng từ đã ghi sổ còn dư — trả thừa một phiếu, tạm ứng chưa gán phiếu nào, hoặc payment cũ bị gỡ đối soát — vẫn áp lần lượt sang các phiếu sau của cùng nhân viên tại đúng khối này trên từng phiếu: mỗi lần Thêm áp min(dư thanh toán, còn phải trả theo từng tài khoản 334*), phần thừa ở lại dòng Nợ 334* của chứng từ để đi tiếp phiếu sau, không chảy sang nhân viên khác. Vì sao mỗi chứng từ chỉ gắn một phiếu dù trả được nhiều phiếu cùng lúc: lương là tiền trả cho từng nhân viên vào tài khoản riêng theo từng kỳ, gộp nhiều người/kỳ vào một chứng từ sẽ trộn nghĩa vụ và mất truy vết “ai đã nhận bao nhiêu của kỳ nào”, trả hàng loạt đã lo phần nhiều phiếu cùng lúc bằng thao tác chọn nhiều, nhưng chứng từ tiền vẫn tách riêng từng phiếu/dòng phải trả. Ngược chiều, một phiếu trả bằng nhiều chứng từ là luồng chuẩn ở cả hệ thống tham chiếu đã đối chiếu trực tiếp (hai khoản trả một phần cộng dồn đóng trọn một bút toán lương, trả thừa bị chặn), đừng nhầm “mỗi chứng từ một phiếu” với “mỗi phiếu chỉ một chứng từ”.' },
+      { title: '7. Kiểm chứng kế toán', detail: 'Xem các chứng từ thanh toán vừa sinh ở Chứng từ thanh toán, từ đó bấm mở bút toán thanh toán sang trang Bút toán để kiểm tra dòng hạch toán; đối chiếu tổng chi lương qua Sổ cái. Cuối cùng, bút toán lương (SLR) sinh khi tính/xác nhận phiếu và các bút toán thanh toán đã ghi sổ cùng nằm trên Sổ sách cuối kỳ như hoá đơn (Sổ cái chung, Bảng cân đối thử, Bảng cân đối kế toán, Kết quả kinh doanh B02) — chi phí lương và phải trả 334* còn mở đều đọc được ở đó khi chốt kỳ. Lưu ý các ô dạng “#số” trên chi tiết phiếu lương chỉ để đối chiếu, không bấm mở trực tiếp được. Muốn biết một kỳ đã trả cho nhân viên đủ hay chưa, đọc dòng “Trạng thái thanh toán:” ở header phiếu và cột Thanh toán ở danh sách (đều suy từ đối soát thật còn sống), không cần cộng tay các chứng từ.' }
     ] as DocWorkflowStep[],
-    diagram: [
-      { title: 'Hồ sơ nhân viên', caption: 'bốn tab gắn phòng, lịch, lương, cấu trúc', branch: 'Thiếu đầu mối nào là phiếu thiếu/thiếu dòng đó' },
-      { title: 'Bộ máy tính lương', caption: 'Cấu trúc + quy tắc theo thứ tự + sổ lương' },
-      { title: 'Công trong kỳ', caption: 'Ca đã xác nhận + đơn nghỉ đã duyệt' },
-      { title: 'Phiếu lương', caption: 'Ngày công · Tính lương · Nhập liệu', branch: 'Chi tiết chỉ đọc: sửa nguồn rồi lập lại' },
-      { title: 'Trả lương hàng loạt', caption: 'Chọn phiếu → sổ tiền mặt/ngân hàng + ngày thanh toán' },
-      { title: 'Trả từng phần / gắn tiền cũ', caption: 'Nút Thanh toán ở Phiếu lương từng phiếu · khối Dư có chưa phân bổ', branch: 'Nhiều chứng từ cộng dồn một phiếu; mỗi chứng từ vẫn đúng một phiếu' },
-      { title: 'Chứng từ thanh toán', caption: 'một payment move tổng, hạch toán qua sổ lương của cấu trúc; đối soát từng dòng phải trả' },
-      { title: 'Đã trả (paid)', caption: 'Đối chiếu ở Chứng từ thanh toán, Bút toán (journal entries) và Sổ cái' }
+    diagramStages: [
+      {
+        tracks: [
+          [
+            {
+              title: 'Hồ sơ nhân viên',
+              caption: 'bốn tab: Công việc · Lương & Hợp đồng (mức lương giờ/tháng, cấu trúc) · Chấm công & Nghỉ phép (lịch làm việc)',
+              branch: 'Phiên bản lương của kỳ quyết định lấy ca thật hay giờ chuẩn lịch (cờ trên hồ sơ chỉ là mặc định dự phòng); quy tắc thời gian là cấu hình hệ thống theo thứ/ngày lễ, chưa có trang riêng'
+            }
+          ]
+        ]
+      },
+      {
+        label: 'Hai nguồn giờ thực tế của kỳ — ghi nhận trước, phân loại sau',
+        trackLabels: ['Nguồn làm việc', 'Nguồn vắng mặt'],
+        tracks: [
+          [
+            {
+              title: 'Chấm công đã đóng ca trong kỳ',
+              caption: 'giờ vào/ra thực tế của kỳ · nghỉ giữa ca — chuẩn vận hành: xác nhận theo ngày trước khi lập phiếu',
+              branch: 'Lịch không sinh ra ca: lịch chỉ cho giờ chuẩn đã điều chỉnh của ngày để đối chiếu phần thiếu/vượt; ca đang mở chưa giờ ra thì chưa có giờ để tính'
+            }
+          ],
+          [
+            {
+              title: 'Đơn nghỉ đã duyệt',
+              caption: 'đơn nghỉ đã duyệt tới cuối trong kỳ theo loại nghỉ đã chọn',
+              branch: 'Duyệt xong sinh dòng nghỉ lịch cá nhân để trừ giờ chuẩn ngày và tổng hợp ngày công đọc ưu tiên; thời lượng tính theo lịch; đơn chờ duyệt chưa có dòng nghỉ, đơn bị huỷ/đưa về chờ duyệt trước khi lập phiếu thì không vào phiếu'
+            }
+          ]
+        ]
+      },
+      {
+        label: 'Áp khung thời gian lên hai nguồn giờ — cả ba cùng tác động',
+        tracks: [
+          [
+            {
+              title: 'Lịch làm việc · Loại thời gian · Quy tắc thời gian',
+              caption: 'lịch: giờ chuẩn ngày/kỳ để đối chiếu và quy đổi đơn giá giờ · loại: loại công của ca/dòng nghỉ, tỷ lệ trả, amount_rate · time rule: tách giờ vượt chuẩn thành tăng ca',
+              branch: 'Time rule khớp đầu tiên theo thứ/ngày lễ, trừ tolerance; chạy khi xác nhận ca (chỉ ca đã xác nhận đã đóng — vật chất hoá khoảng working_time), khi đọc chấm công (dry-run) và khi tổng hợp ca chưa phân loại (ưu tiên đoạn đã vật chất hoá trước); không khớp rule nào thì tách theo giờ chuẩn cũ; không áp cho đơn nghỉ do người dùng tạo'
+            }
+          ]
+        ]
+      },
+      {
+        label: 'Tổng hợp ngày công của kỳ và tính tiền ngày công',
+        tracks: [
+          [
+            {
+              title: 'Ngày công của kỳ + tiền ngày công (paidAmount)',
+              caption: 'gom theo từng loại thời gian: số giờ · số ngày · thành tiền — tổng thành tiền là paidAmount, ghi vào basic_wage trên phiếu và là gốc của hạng mục BASIC',
+              branch: 'Thành tiền = giờ × đơn giá giờ (lương tháng hồ sơ ÷ tổng giờ chuẩn thô của kỳ, hoặc lương giờ) × amount_rate × hệ số premium; gồm ngày lễ toàn công ty khi ngày đó không có ca/đơn nghỉ cụ thể hơn; nhân viên theo lịch lấy giờ chuẩn lịch thay ca thật'
+            }
+          ]
+        ]
+      },
+      {
+        label: 'Pha 2 — Đưa tiền ngày công vào bộ máy tính lương',
+        tracks: [
+          [
+            {
+              title: 'Bộ máy tính lương',
+              caption: 'cấu trúc lương gắn trên hồ sơ chạy quy tắc theo sequence trên paidAmount, khoản nhập liệu và tham số quy tắc · sổ nhật ký lương',
+              branch: 'paidAmount chỉ thành dòng BASIC khi cấu trúc có quy tắc BASIC đọc nó và điều kiện đạt — thiếu/không đạt thì không có dòng BASIC dù basic_wage vẫn ghi tổng ngày công'
+            },
+            {
+              title: 'Phiếu lương',
+              caption: 'BASIC · phụ cấp · GROSS · khấu trừ · NET — Ngày công · Tính lương · Nhập liệu',
+              branch: 'Chi tiết chỉ đọc: sửa ở nguồn; phiếu Nháp bấm Tính lại, phiếu đã Xác nhận muốn sửa phải Đưa về nháp trước'
+            }
+          ]
+        ]
+      },
+      {
+        label: 'Phiếu đã xác nhận còn phải trả',
+        tracks: [
+          [
+            {
+              title: 'Trả lương & Đã trả',
+              caption: 'hàng loạt · từng phần nhiều lần · gắn tiền dư cũ — đối soát vào dòng phải trả 334*, đóng trọn mới chuyển Đã trả',
+              branch: 'Một phiếu trả dần bằng nhiều chứng từ như BILL; form chính thức chỉ gắn một phiếu/chứng từ, nhưng số dư của một chứng từ vẫn áp tiếp sang phiếu sau của cùng nhân viên tại khối “Dư có chưa phân bổ” trên từng phiếu'
+            }
+          ]
+        ]
+      },
+      { tracks: [[{ title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh (B02)', branch: 'Bút toán lương SLR và bút toán thanh toán đã ghi sổ nằm trên sổ cái như hoá đơn' }]] }
     ],
-    diagramNote: 'Phiếu lương không chứa dữ liệu tự thân: nó chạy trên hồ sơ, cấu trúc/quy tắc, lịch, chấm công đã xác nhận và đơn nghỉ đã duyệt, năm nguồn này dựng theo Luồng F.'
+    diagramNote: 'Đọc theo đúng nhân quả: chấm công (giờ vào/ra thật) và đơn nghỉ đã duyệt là hai nguồn giờ thực tế — lịch làm việc, loại thời gian và quy tắc thời gian không sinh ra chúng, mà là khung áp lên cả hai khi tổng hợp ngày công của kỳ (lịch cho giờ chuẩn ngày/kỳ, loại thời gian cho loại công/tỷ lệ trả/amount_rate, time rule tách riêng phần vượt giờ chuẩn của ca thành tăng ca — khớp đầu tiên theo thứ/ngày lễ sau tolerance, chạy lúc xác nhận ca, đọc chấm công và tổng hợp ca chưa phân loại, không áp cho đơn nghỉ của người dùng). Ngay trong pha ngày công, hệ thống tính tiền từng dòng ngày công từ đơn giá giờ suy từ mức lương trên hồ sơ; tổng tiền ngày công (paidAmount, ghi vào basic_wage trên phiếu) là gốc của hạng mục BASIC. Với nhân viên không tính theo chấm công, ngày công thường thay bằng giờ chuẩn lịch của từng ngày làm việc (loại trừ ngày nghỉ đã duyệt/ngày lễ toàn công ty — hai nhóm này sinh dòng riêng). Lưu ý kỹ thuật: tầng tổng hợp ngày công đọc giờ của các ca đã đóng trong kỳ (ca đang mở = 0 giờ); riêng bước vật chất hoá tăng ca của time rule chỉ chạy trên ca đã xác nhận đã đóng — vì vậy chuẩn vận hành vẫn là xác nhận ca theo ngày trước khi lập phiếu. Pha sau mới đưa paidAmount đó vào cấu trúc/quy tắc gắn trên hồ sơ chạy theo sequence — dòng BASIC trên phiếu là quy tắc trong cấu trúc đọc paidAmount chứ không phải phép tính riêng đứng trước cấu trúc. Thanh toán phiếu lương đi đúng cơ chế đối soát vào dòng 334* như thanh toán BILL: một phiếu trả dần bằng nhiều chứng từ; còn một chứng từ trả nhiều phiếu không có đường tạo gộp chính thức ở form thanh toán mà chỉ áp lần lượt qua khối “Dư có chưa phân bổ” trên từng phiếu của cùng nhân viên. Bút toán lương và bút toán thanh toán đã ghi sổ cuối cùng nằm trên Sổ sách cuối kỳ như hoá đơn. Thiếu nguồn, khung hay quy tắc nào thì phiếu thiếu hoặc sai đúng phần đó; chuẩn bị nguồn theo Luồng F.'
   },
   {
     anchor: 'luong-chuan-bi-du-lieu-nhan-su',
@@ -2077,15 +2247,15 @@ export const DOC_WORKFLOWS: DocWorkflow[] = [
     summary: 'Thứ tự dựng các dữ liệu nền để từ kỳ đầu tiên, chấm công có giờ chuẩn, đơn nghỉ có số dư và phiếu lương có đủ dòng tiền. Các trang này phụ thuộc nhau theo chiều dọc: trang trên làm xong mới gắn được trang dưới, làm ngược thứ tự là ô chọn trống và phải quay lại từ đầu.',
     steps: [
       { title: '1. Cơ cấu tổ chức', detail: 'Dựng cây Phòng ban từ phòng gốc xuống phòng nhỏ (mỗi phòng gắn quản lý là nhân viên sẽ có hồ sơ ở bước 3), tạo các Loại nhân viên và Vị trí công việc (gắn phòng ban cùng công ty).' },
-      { title: '2. Khung thời gian', detail: 'Tạo Lịch làm việc cho từng khung giờ (mỗi dòng gắn một Loại thời gian) và khai báo các Loại thời gian: làm việc thường/tăng ca cho chấm công, các loại nghỉ, với loại nghỉ thì bật “Chọn được khi tạo đơn nghỉ” và khai kiểu duyệt/yêu cầu phân bổ ở tab Ngày nghỉ.' },
-      { title: '3. Hồ sơ từng nhân viên', detail: 'Tạo hồ sơ cho từng người và gắn đủ bốn đầu mối: phòng ban/vị trí/loại ở tab Công việc, lịch làm việc ở tab Chấm công & Nghỉ phép, mức lương và cấu trúc lương ở tab Lương & Hợp đồng (cấu trúc dựng ở bước 5, gắn sau khi dựng xong cũng được).' },
+      { title: '2. Khung thời gian', detail: 'Tạo Lịch làm việc cho từng khung giờ (mỗi dòng có thể gắn một Loại thời gian) và khai báo các Loại thời gian: làm việc thường/tăng ca cho chấm công, các loại nghỉ, với loại nghỉ thì bật “Chọn được khi tạo đơn nghỉ” và khai kiểu duyệt/yêu cầu phân bổ ở tab Ngày nghỉ. Quy tắc thời gian (hr.time.rule — tách giờ vượt chuẩn của ca thành tăng ca theo thứ/ngày lễ) là cấu hình hệ thống ở dữ liệu nền, hiện chưa có trang riêng trên giao diện.' },
+      { title: '3. Hồ sơ từng nhân viên', detail: 'Tạo hồ sơ cho từng người và gắn đủ bốn đầu mối: phòng ban/vị trí/loại ở tab Công việc, lịch làm việc ở tab Chấm công & Nghỉ phép, mức lương, cấu trúc lương và cờ “Tính lương theo chấm công” ở tab Lương & Hợp đồng (cấu trúc dựng ở bước 5, gắn sau khi dựng xong cũng được; cờ này quyết định kỳ lương lấy ca thật hay giờ chuẩn lịch).' },
       { title: '4. Hạn mức nghỉ ban đầu', detail: 'Với mỗi loại nghỉ yêu cầu phân bổ, tạo Phân bổ ngày nghỉ cho nhân viên và duyệt tới Đã duyệt, đây là quỹ để các đơn nghỉ đầu tiên duyệt được. Loại không yêu cầu phân bổ bỏ qua bước này.' },
       { title: '5. Bộ máy tính lương', detail: 'Dựng theo thứ tự phụ thuộc: Nhóm quy tắc lương → Cấu trúc lương (chọn loại cấu trúc, sổ nhật ký lương, giới hạn loại nhân viên nếu cần) → Quy tắc lương gắn vào cấu trúc ở tab Quy tắc lương của chính cấu trúc đó. Tài khoản/đối tác/tag cho dòng hạch toán lấy từ Hệ thống tài khoản và dữ liệu nền đối tác.' },
       { title: '6. Gắn cấu trúc vào hồ sơ rồi chạy thử một kỳ', detail: 'Quay lại hồ sơ nhân viên gắn cấu trúc vừa dựng ở tab Lương & Hợp đồng. Chạy thử: một tháng chấm công đã xác nhận → lập một phiếu lương → đối chiếu đủ các tab Ngày công/Tính lương/Nhập liệu rồi mới mở cho toàn bộ nhân viên. Thiếu dòng nào thì quay lại đúng trang nguồn ở các bước trên (thiếu ngày công → Chấm công, thiếu khoản tiền → Quy tắc lương/Cấu trúc lương, thiếu dòng nghỉ → Ngày nghỉ (danh sách + chi tiết)).' }
     ] as DocWorkflowStep[],
     diagram: [
       { title: 'Cơ cấu tổ chức', caption: 'Phòng ban cây · Loại nhân viên · Vị trí' },
-      { title: 'Khung thời gian', caption: 'Lịch làm việc · Loại thời gian', branch: 'Loại nghỉ bật “Chọn được khi tạo đơn nghỉ” ở tab Ngày nghỉ' },
+      { title: 'Khung thời gian', caption: 'Lịch làm việc · Loại thời gian · Quy tắc thời gian (cấu hình hệ thống)', branch: 'Loại nghỉ bật “Chọn được khi tạo đơn nghỉ” ở tab Ngày nghỉ' },
       { title: 'Hồ sơ nhân viên', caption: 'gắn phòng/vị trí/loại + lịch làm việc' },
       { title: 'Quỹ nghỉ ban đầu', caption: 'Phân bổ đã duyệt', branch: 'Chỉ phân bổ Đã duyệt mới vào số dư để duyệt đơn' },
       { title: 'Bộ máy tính lương', caption: 'Nhóm → Cấu trúc → Quy tắc · Tài khoản · Sổ lương' },
@@ -2159,10 +2329,10 @@ export const DOC_WORKFLOWS: DocWorkflow[] = [
   },
   {
     anchor: 'luong-sua-sai-da-thanh-toan',
-    title: 'Luồng H, Sửa sai sau khi đã thanh toán: đưa về nháp → sửa/tính lại → Đối soát lại hoặc Thanh toán mới',
+    title: 'Luồng H, Sửa sai sau khi đã thanh toán: đưa về nháp → sửa/tính lại → Gắn lại tại khối Dư chưa phân bổ hoặc Thanh toán mới',
     icon: 'tabler-arrow-back-up',
     summary:
-      'Tình huống khó nhất của hệ thống: phiếu lương/hoá đơn đã trả tiền rồi phát hiện sai phải sửa. ERP cải tiến hơn hệ thống tham chiếu ở chỗ mọi bước đều tường minh: trạng thái thanh toán luôn suy từ đối soát thật còn sống (không có cờ “đã trả” đặt tay độc lập với bút toán), và Xác nhận/Ghi sổ lại luôn dừng ở Đã duyệt/Đã ghi sổ, không có bước ngầm “xác nhận xong tự nhảy về Đã trả/Đã thanh toán”. Muốn về Đã trả/Đã thanh toán phải gắn lại tiền bằng một trong hai lựa chọn rõ ràng: Đối soát lại thanh toán cũ đã bị gỡ, hoặc Thanh toán mới. Luồng này áp dụng đối xứng cho phiếu lương và hoá đơn INV/BILL, qua Chứng từ thanh toán và Đối soát.',
+      'Tình huống khó nhất của hệ thống: phiếu lương/hoá đơn đã trả tiền rồi phát hiện sai phải sửa. ERP cải tiến hơn hệ thống tham chiếu ở chỗ mọi bước đều tường minh: trạng thái thanh toán luôn suy từ đối soát thật còn sống (không có cờ “đã trả” đặt tay độc lập với bút toán), và Xác nhận/Ghi sổ lại luôn dừng ở Đã duyệt/Đã ghi sổ, không có bước ngầm “xác nhận xong tự nhảy về Đã trả/Đã thanh toán”. Muốn về Đã trả/Đã thanh toán phải gắn lại tiền bằng một trong hai lựa chọn rõ ràng: bấm Thêm trong khối “Dư có/Dư nợ chưa phân bổ” ngay trên trang hoá đơn/phiếu để dùng lại khoản cũ đã bị gỡ, hoặc Thanh toán mới. Luồng này áp dụng đối xứng cho phiếu lương và hoá đơn INV/BILL, qua Chứng từ thanh toán.',
     steps: [
       {
         title: '1. Phân biệt hai lớp trạng thái, điểm gốc của mọi nhầm lẫn',
@@ -2185,14 +2355,14 @@ export const DOC_WORKFLOWS: DocWorkflow[] = [
           'Bấm Xác nhận (phiếu lương) hoặc Ghi sổ (hoá đơn): phiếu về Đã duyệt kèm bút toán lương được ghi sổ nếu đang nháp; hoá đơn về Đã ghi sổ và được cấp/giữ số chứng từ. Cột Thanh toán / dải băng lúc này hiện đúng phần đã đối soát còn sống (thường là Chưa trả sau khi đã gỡ ở bước 2), đây là hành vi ĐÚNG chứ không phải lỗi, dù khoản tiền cũ vẫn nằm nguyên ở Chứng từ thanh toán. Trả một phần cố ý không thành trạng thái vòng đời mới: phiếu trả một phần vẫn là Đã duyệt ở wordmark, phần đã trả thể hiện ở lớp thanh toán suy (Trả một phần + Đã trả/Còn phải trả); hoá đơn trả một phần vẫn Đã ghi sổ với dải băng cam. Muốn chứng từ sang Đã trả/Đã thanh toán phải đi tiếp bước 5 hoặc 6, không có lối tắt “xác nhận xong tự thành Đã trả” như cờ đặt tay ở hệ thống tham chiếu.'
       } as DocWorkflowStep,
       {
-        title: '5. Lựa chọn 1, Đối soát lại với thanh toán cũ đã gỡ (dùng lại khoản tiền cũ)',
+        title: '5. Lựa chọn 1, Gắn lại khoản cũ tại khối Dư chưa phân bổ (dùng lại khoản tiền cũ)',
         detail:
-          'Riêng phiếu lương, thanh toán cũ đủ điều kiện được gắn lại ngay trên chi tiết phiếu bằng khối “Dư có chưa phân bổ” ở cuối-góc phải tab Chứng từ liên quan: chỉ hiện khi phiếu đã xác nhận còn phải trả và đang có ứng viên (chứng từ đã ghi sổ, cùng tài khoản 334* còn phải trả, còn dư chưa phân bổ), bấm Thêm từng hàng để đối soát tại chỗ (số áp = min(dư thanh toán, còn phải trả theo từng tài khoản); phiếu đóng trọn hoặc hết ứng viên thì khối và thông báo trong khối tự ẩn). Hoá đơn/bill cũng gắn lại ngay trên trang hoá đơn bằng khối cùng tên dưới tổng cộng ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán, không qua màn hình này). Màn Đối soát vẫn dùng cho các cặp dòng còn mở khác (đường trực tiếp ?payslipId=/?invoiceId= vẫn hoạt động): tích hai dòng → Đối soát → xác nhận. Đối soát đóng trọn phần phải trả thì phiếu chuyển Đã trả kèm ngày trả, hoặc hoá đơn chuyển Đã thanh toán; đối soát một phần thì vẫn Đã duyệt/Đã ghi sổ với tiến độ Trả một phần giảm đúng số vừa gắn. Rào cùng-đối-tác được mở riêng cho cặp thanh toán lương ↔ phiếu lương đã liên kết (dòng 334* trên SLR thường không mang đối tác trong khi dòng thanh toán mang đối tác nhân viên); cặp phía thanh toán vượt phía hoá đơn vẫn bị chặn kèm lý do. Đây là đường nên dùng trước khi tạo thêm chứng từ tiền mới.'
+          'Riêng phiếu lương, thanh toán cũ đủ điều kiện được gắn lại ngay trên chi tiết phiếu bằng khối “Dư có chưa phân bổ” ở cuối-góc phải tab Chứng từ liên quan: chỉ hiện khi phiếu đã xác nhận còn phải trả và đang có ứng viên (chứng từ đã ghi sổ, cùng tài khoản 334* còn phải trả, còn dư chưa phân bổ), bấm Thêm từng hàng để đối soát tại chỗ (số áp = min(dư thanh toán, còn phải trả theo từng tài khoản); phiếu đóng trọn hoặc hết ứng viên thì khối và thông báo trong khối tự ẩn). Hoá đơn/bill cũng gắn lại ngay trên trang hoá đơn bằng khối cùng tên dưới tổng cộng ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán, không qua màn hình này). Màn Đối soát tay chỉ còn là đường dự phòng cho các cặp dòng còn mở khác ngoài khối dư (đường trực tiếp ?payslipId=/?invoiceId= vẫn hoạt động): tích hai dòng → Đối soát → xác nhận — đường này không được khuyến khích dùng thay khối Thêm ở trên, và khi dùng phải kiểm tra chính xác khoản thanh toán định gắn. Đối soát đóng trọn phần phải trả thì phiếu chuyển Đã trả kèm ngày trả, hoặc hoá đơn chuyển Đã thanh toán; đối soát một phần thì vẫn Đã duyệt/Đã ghi sổ với tiến độ Trả một phần giảm đúng số vừa gắn. Rào cùng-đối-tác được mở riêng cho cặp thanh toán lương ↔ phiếu lương đã liên kết (dòng 334* trên SLR thường không mang đối tác trong khi dòng thanh toán mang đối tác nhân viên); cặp phía thanh toán vượt phía hoá đơn vẫn bị chặn kèm lý do. Đây là đường nên dùng trước khi tạo thêm chứng từ tiền mới.'
       } as DocWorkflowStep,
       {
         title: '6. Lựa chọn 2, Thanh toán mới (bỏ qua hoặc không còn dùng khoản cũ)',
         detail:
-          'Bấm Thanh toán ở chi tiết phiếu/hoá đơn để mở form tạo chứng từ thanh toán đã chọn sẵn chứng từ đích (số tiền điền sẵn bằng phần còn phải trả/còn nợ), sửa xuống nếu chỉ trả một phần, chọn sổ ngân hàng/tiền mặt và ngày tiền rồi “Đăng ký và ghi sổ” để ghi sổ + đối soát một bước, hoặc Lưu nháp rồi Ghi sổ sau (lưu ý: ghi sổ nháp thủ công không tự đối soát, phải đối soát bù). Nếu không dùng khoản cũ nữa: xoá chứng từ đã gỡ đối soát đó (nút thùng rác chỉ hiện khi không còn đối soát sống, xoá kèm bút toán thanh toán của nó) rồi tạo khoản mới, tránh để tồn đọng dòng công nợ 334*/131/331 của thanh toán cũ chưa đối soát bên cạnh thanh toán mới, vì các dòng tồn này sẽ hiện ở màn Đối soát như nợ treo khó phân biệt. Trả lương hàng loạt từ danh sách là đường thứ ba nhưng luôn trả trọn phần còn lại của từng phiếu, không trả một phần theo số tự nhập.'
+          'Bấm Thanh toán ở chi tiết phiếu/hoá đơn để mở form tạo chứng từ thanh toán đã chọn sẵn chứng từ đích (số tiền điền sẵn bằng phần còn phải trả/còn nợ), sửa xuống nếu chỉ trả một phần, chọn sổ ngân hàng/tiền mặt và ngày tiền rồi “Đăng ký và ghi sổ” để ghi sổ + đối soát một bước, hoặc Lưu nháp rồi Ghi sổ sau (lưu ý: ghi sổ nháp thủ công không tự đối soát — gắn lại tại khối “Dư có/Dư nợ chưa phân bổ” trên trang hoá đơn/phiếu bằng nút Thêm, đó là đường chuẩn cho các khoản này; màn Đối soát tay chỉ là đường dự phòng cho cặp dòng khác). Nếu không dùng khoản cũ nữa: xoá chứng từ đã gỡ đối soát đó (nút thùng rác chỉ hiện khi không còn đối soát sống, xoá kèm bút toán thanh toán của nó) rồi tạo khoản mới, tránh để tồn đọng dòng công nợ 334*/131/331 của thanh toán cũ chưa đối soát bên cạnh thanh toán mới, vì các dòng tồn này sẽ hiện ở màn Đối soát như nợ treo khó phân biệt. Trả lương hàng loạt từ danh sách là đường thứ ba nhưng luôn trả trọn phần còn lại của từng phiếu, không trả một phần theo số tự nhập.'
       } as DocWorkflowStep,
       {
         title: '7. Vì sao hoá đơn gộp được nhiều hoá đơn trong một chứng từ, còn phiếu lương thì mỗi chứng từ chỉ gắn một phiếu, và cả hai đều trả dần được',
@@ -2202,7 +2372,7 @@ export const DOC_WORKFLOWS: DocWorkflow[] = [
       {
         title: '8. Ba đường phụ dễ nhầm, gỡ đối soát không chỉ xảy ra khi đưa về nháp',
         detail:
-          '(a) Sửa số liệu nhạy cảm (tài khoản/số tiền/ngày) trên dòng đã đối soát của một bút toán thanh toán: hệ thống gỡ đối soát của chính bút toán đó trước khi ghi, hoá đơn/phiếu đối tác tụt trạng thái thanh toán tương ứng, ghi sổ lại về giá cũ cũng không tự gắn lại, phải đối soát tay lại. Chỉ sửa diễn giải/đối tác/ngày đáo hạn thì đối soát giữ nguyên. (b) Huỷ phiếu lương (chỉ từ Nháp) hoặc huỷ bút toán: gỡ mọi đối soát chạm chứng từ, kể cả đối soát khấu trừ nội bộ trong SLR, nên phiếu đã huỷ không “sống lại” bằng Xác nhận được (đó là lý do Đã huỷ ở phiếu lương là cuối, chỉ còn Xoá). (c) Chứng từ thanh toán bị gỡ đối soát vẫn Đã ghi sổ ở lớp vòng đời: phân biệt khoản đã gỡ bằng cột Đối soát/banner ở Chứng từ thanh toán chứ không bằng nhãn trạng thái. Khi không chắc tiền đã gắn thật hay chưa, đọc ba nơi: cột Thanh toán/dải băng ở chứng từ nợ, bảng Thanh toán liên quan (chỉ liệt kê khoản đang đối soát thật), và cột Đối soát ở Chứng từ thanh toán.'
+          '(a) Sửa số liệu nhạy cảm (tài khoản/số tiền/ngày) trên dòng đã đối soát của một bút toán thanh toán: hệ thống gỡ đối soát của chính bút toán đó trước khi ghi, hoá đơn/phiếu đối tác tụt trạng thái thanh toán tương ứng, ghi sổ lại về giá cũ cũng không tự gắn lại — gắn lại tại khối “Dư có/Dư nợ chưa phân bổ” trên trang hoá đơn/phiếu bằng nút Thêm là đủ, không cần màn Đối soát tay. Chỉ sửa diễn giải/đối tác/ngày đáo hạn thì đối soát giữ nguyên. (b) Huỷ phiếu lương (chỉ từ Nháp) hoặc huỷ bút toán: gỡ mọi đối soát chạm chứng từ, kể cả đối soát khấu trừ nội bộ trong SLR, nên phiếu đã huỷ không “sống lại” bằng Xác nhận được (đó là lý do Đã huỷ ở phiếu lương là cuối, chỉ còn Xoá). (c) Chứng từ thanh toán bị gỡ đối soát vẫn Đã ghi sổ ở lớp vòng đời: phân biệt khoản đã gỡ bằng cột Đối soát/banner ở Chứng từ thanh toán chứ không bằng nhãn trạng thái. Khi không chắc tiền đã gắn thật hay chưa, đọc ba nơi: cột Thanh toán/dải băng ở chứng từ nợ, bảng Thanh toán liên quan (chỉ liệt kê khoản đang đối soát thật), và cột Đối soát ở Chứng từ thanh toán.'
       } as DocWorkflowStep
     ],
     diagram: [
@@ -2211,11 +2381,11 @@ export const DOC_WORKFLOWS: DocWorkflow[] = [
       { title: 'Đưa về nháp', caption: 'gỡ đối soát thanh toán', branch: 'Chứng từ thanh toán giữ nguyên, hiện “Đã gỡ đối soát” ' },
       { title: 'Sửa nguồn + Tính lại / sửa dòng', caption: 'Chấm công/Quy tắc lương rồi Tính lại (phiếu) · tab Chi tiết hoá đơn (INV/BILL)' },
       { title: 'Xác nhận / Ghi sổ lại', caption: 'Luôn về Đã duyệt / Đã ghi sổ', branch: 'Không tự về Đã trả, chưa gắn tiền thì là Chưa trả' },
-      { title: 'Đối soát lại (khoản cũ)', caption: 'Đối soát lọc sẵn ứng viên', branch: 'Chỉ hiện khi có thanh toán cũ đủ điều kiện' },
+      { title: 'Gắn lại tại khối Dư chưa phân bổ', caption: 'Bấm Thêm từng khoản cũ ngay trên hoá đơn/phiếu', branch: 'Chỉ hiện khi có thanh toán cũ đủ điều kiện — màn Đối soát tay chỉ dự phòng cho cặp dòng khác' },
       { title: 'Thanh toán mới', caption: 'Chứng từ thanh toán chọn sẵn chứng từ đích', branch: 'Trả một phần nhiều lần; xoá khoản cũ đã gỡ nếu bỏ' },
       { title: 'Đóng trọn mới về Đã trả', caption: 'Một phần giữ Đã duyệt/ghi sổ, lớp thanh toán hiện Trả một phần' }
     ],
-    diagramNote: 'Điểm minh bạch của ERP: tiền chỉ tính là đã trả khi đối soát thật còn sống gắn nó vào chứng từ nợ. Xác nhận/Ghi sổ không bao giờ tự gắn tiền, gắn lại cũ bằng Đối soát, tạo mới bằng Thanh toán, hai lựa chọn tách bạch trên chính chứng từ.'
+    diagramNote: 'Điểm minh bạch của ERP: tiền chỉ tính là đã trả khi đối soát thật còn sống gắn nó vào chứng từ nợ. Xác nhận/Ghi sổ không bao giờ tự gắn tiền, gắn lại cũ tại khối Dư chưa phân bổ trên chính chứng từ, tạo mới bằng Thanh toán, hai lựa chọn tách bạch trên chính chứng từ.'
   },
   {
     anchor: 'luong-dinh-gia-kho-closing',
@@ -2537,10 +2707,10 @@ export const GLOSSARY: { term: string; meaning: string }[] = [
   { term: 'Lưu trữ', meaning: 'Ngừng dùng một bản ghi bằng thùng rác ở trang danh mục mà không xoá hẳn: bản ghi ẩn khỏi mặc định và khỏi các ô chọn chứng từ mới, bật xem đã lưu trữ là thấy lại, lịch sử chứng từ cũ vẫn nguyên vẹn. Ở danh sách, trạng thái lưu trữ hiện là “false” còn đang dùng là “true”.' },
   { term: 'Wordmark trạng thái', meaning: 'Thanh/khối hiển thị trạng thái kiểu Odoo: ở chi tiết là thanh nhiều đoạn cho thấy vị trí vòng đời hiện tại; ở danh sách là một khối chữ nhật nhỏ ôm sát nhãn trạng thái của dòng.' },
   { term: 'Ghi sổ (post) / Đưa về nháp (draft)', meaning: 'Ghi sổ là khoá chứng từ thành sổ chính thức và cấp số. Đưa về nháp mở lại để sửa, nhưng xử lý đối soát khác nhau theo loại chứng từ: với hoá đơn INV/BILL và phiếu lương, đối soát với chứng từ thanh toán liên quan bị gỡ trước khi về nháp (chứng từ thanh toán giữ nguyên, còn liên kết để Đối soát lại sau khi ghi sổ/xác nhận lại); với bút toán tay/bút toán thanh toán ở trang Bút toán, đối soát cũ vẫn giữ cho tới khi sửa số liệu nhạy cảm (tài khoản/số tiền/ngày) trên dòng đã đối soát. Ghi sổ/xác nhận lại không bao giờ tự gắn lại đối soát, xem Luồng H.' },
-  { term: 'Tính lại phiếu lương (Compute)', meaning: 'Nút máy tính ở chi tiết phiếu lương NHÁP: hệ thống sinh lại ngày công, dòng lương và bút toán lương nháp theo chấm công/hồ sơ hiện tại. Chỉ áp dụng khi phiếu Nháp và bút toán lương chưa ghi sổ/chưa đối soát ra ngoài; phiếu Đã duyệt/Đã trả phải Đưa về nháp trước. Tính lại không tự xác nhận phiếu, sau đó vẫn phải Xác nhận (về Đã duyệt), rồi gắn tiền bằng Đối soát/Thanh toán mới về Đã trả. Xem Luồng H.' },
+  { term: 'Tính lại phiếu lương (Compute)', meaning: 'Nút máy tính ở chi tiết phiếu lương NHÁP: hệ thống sinh lại ngày công, dòng lương và bút toán lương nháp theo chấm công/hồ sơ hiện tại. Chỉ áp dụng khi phiếu Nháp và bút toán lương chưa ghi sổ/chưa đối soát ra ngoài; phiếu Đã duyệt/Đã trả phải Đưa về nháp trước. Tính lại không tự xác nhận phiếu, sau đó vẫn phải Xác nhận (về Đã duyệt), rồi gắn tiền bằng khối Dư chưa phân bổ/Thanh toán mới về Đã trả. Xem Luồng H.' },
   { term: 'Đã duyệt (validated) ≠ Đã trả (paid)', meaning: 'Trên phiếu lương là hai lớp khác nhau: Đã duyệt là vòng đời chứng từ (đủ điều kiện trả, bút toán lương đã ghi sổ); Đã trả là lớp thanh toán khi dòng phải trả 334* đã được đối soát đóng trọn bằng chứng từ thanh toán lương. Phiếu trả một phần vẫn là Đã duyệt ở wordmark, cột Thanh toán hiện “Trả một phần”. Xác nhận phiếu không tự nhảy Đã trả dù còn sót đối soát cũ, xem Luồng H.' },
   { term: 'Trạng thái thanh toán suy từ đối soát', meaning: 'Cách ERP xác định Chưa thanh toán/Thanh toán một phần/Đã thanh toán: suy tại thời điểm đọc từ các đối soát thật còn sống trên dòng phải thu/phải trả (hoá đơn) hoặc 334* (phiếu lương), không tin một cờ “đã trả” đặt tay độc lập. Hệ quả: có tiền mà chưa đối soát vẫn là chưa thanh toán; gỡ đối soát thì tụt về chưa/một phần ngay; ghi sổ/xác nhận lại không tự gắn tiền. Khác hệ thống tham chiếu là trạng thái thanh toán là trường riêng có thể lệch với bút toán, ở ERP ba nơi (dải băng hoá đơn, cột Thanh toán của phiếu, bảng Thanh toán liên quan) luôn khớp chứng từ kế toán.' },
-  { term: 'Đã gỡ đối soát', meaning: 'Trạng thái của chứng từ thanh toán đã ghi sổ nhưng các đối soát với hoá đơn/phiếu của nó đã bị gỡ (thường sau khi hoá đơn/phiếu đưa về nháp, hoặc khi sửa số liệu nhạy cảm trên bút toán thanh toán). Chứng từ vẫn tồn tại và còn liên kết với chứng từ nợ để Đối soát lại: đường ngắn là nút Thêm trong khối dư chưa phân bổ ngay trên trang hoá đơn/phiếu đích sau khi ghi sổ/xác nhận lại, đường tay là màn Đối soát; ở Chứng từ thanh toán hiện nhãn “Đã gỡ đối soát” kèm nút Xoá khi không còn đối soát sống. Đừng nhầm với Đã huỷ: tiền vẫn trong sổ, chỉ là chưa gắn vào nợ nào, khoản đã gỡ đủ điều kiện sẽ tự hiện lại ở khối dư của đúng chứng từ đích đó để bấm Thêm dùng lại, hoặc xoá hẳn nếu bỏ hẳn.' },
+  { term: 'Đã gỡ đối soát', meaning: 'Trạng thái của chứng từ thanh toán đã ghi sổ nhưng các đối soát với hoá đơn/phiếu của nó đã bị gỡ (thường sau khi hoá đơn/phiếu đưa về nháp, hoặc khi sửa số liệu nhạy cảm trên bút toán thanh toán). Chứng từ vẫn tồn tại và còn liên kết với chứng từ nợ để Đối soát lại: đường chuẩn là nút Thêm trong khối dư chưa phân bổ ngay trên trang hoá đơn/phiếu đích sau khi ghi sổ/xác nhận lại, màn Đối soát tay chỉ là đường dự phòng cho cặp dòng khác; ở Chứng từ thanh toán hiện nhãn “Đã gỡ đối soát” kèm nút Xoá khi không còn đối soát sống. Đừng nhầm với Đã huỷ: tiền vẫn trong sổ, chỉ là chưa gắn vào nợ nào, khoản đã gỡ đủ điều kiện sẽ tự hiện lại ở khối dư của đúng chứng từ đích đó để bấm Thêm dùng lại, hoặc xoá hẳn nếu bỏ hẳn.' },
   { term: 'Định giá tồn kho periodic / real_time', meaning: 'Hai chế độ ghi giá trị tồn kho vào tài khoản 152 đặt theo Danh mục sản phẩm: periodic (định kỳ cuối kỳ), nhập/bán không sinh dòng 152/COGS giữa kỳ, hoá đơn mua ghi chi phí 632, 152 chỉ về đúng tồn thật sau closing; real_time (theo thời gian thực), hoá đơn mua ghi Nợ 152 ngay, hoá đơn bán sinh COGS Nợ 632/Có 152 lúc Ghi sổ. Tồn kho SỐ LƯỢNG ở cả hai chế độ chỉ đổi qua phiếu nhập/giao đã xác nhận, không qua hoá đơn. Xem Luồng I.' },
   { term: 'COGS (giá vốn hàng bán)', meaning: 'Cặp dòng giá vốn trên hoá đơn bán real_time lúc ghi sổ: Nợ 632/Có 152 với lượng theo hoá đơn. Ở nháp chưa có COGS; nhánh periodic không có COGS trên hoá đơn mà giá vốn hội tụ qua closing cuối kỳ. Đưa hoá đơn về nháp xoá COGS; chứng từ hoàn trả đảo chiều COGS lúc ghi sổ.' },
   { term: 'Closing tồn kho / Bút toán chốt STJ', meaning: 'Bước cuối kỳ so giá trị tồn thật (tồn × giá vốn) với số dư đã ghi sổ trên 152 theo từng tài khoản và sinh bút toán chốt STJ hai dòng đúng phần chênh (thường Nợ 152/Có 632), đã ghi sổ và kiểm tra được ở Bút toán. Trên ERP hiện chưa có nút trên giao diện, quản trị chạy đường chốt kỳ phía máy chủ (dryRun xem trước) theo Luồng I; chạy lại cùng ngày chênh bằng 0 nên không sinh bút toán trùng. Closing là đối chiếu cuối kỳ, không phải khoá dữ liệu.' },
@@ -2597,12 +2767,12 @@ export const TROUBLESHOOTING: { question: string; answer: string }[] = [
   {
     question: 'Chứng từ thanh toán đã có tiền nhưng hoá đơn vẫn “chưa thanh toán”?',
     answer:
-      'Trạng thái thanh toán chỉ suy từ đối soát thật. Nếu chứng từ thanh toán mới ở nháp hoặc đã ghi sổ nhưng chưa đối soát với hoá đơn, hoá đơn vẫn còn nợ đủ. Hãy dùng Đối soát chọn cặp dòng tương ứng, hoặc tạo chứng từ bằng đường “Đăng ký và ghi sổ” để đối soát ngay.'
+      'Trạng thái thanh toán chỉ suy từ đối soát thật. Nếu chứng từ thanh toán mới ở nháp hoặc đã ghi sổ nhưng chưa đối soát với hoá đơn, hoá đơn vẫn còn nợ đủ. Hãy bấm Thêm trong khối “Dư có/Dư nợ chưa phân bổ” ngay trên hoá đơn/phiếu để gắn lại khoản đã ghi sổ đó, hoặc tạo chứng từ ngay từ đầu bằng đường “Đăng ký và ghi sổ” để đối soát ngay; màn Đối soát tay chỉ còn là đường dự phòng cho cặp dòng khác.'
   },
   {
     question: 'Sửa bút toán thanh toán xong, hoá đơn tự nhiên tụt từ “đã thanh toán” xuống?',
     answer:
-      'Đúng thiết kế: sửa số liệu nhạy cảm (tài khoản/số tiền/ngày) trên dòng đã đối soát sẽ gỡ đối soát trước khi ghi, hoá đơn tính lại theo phần đối soát còn lại. Ghi sổ lại (kể cả trả về giá cũ) không tự đối soát, cần đối soát tay lại. Chỉ sửa diễn giải/đối tác/ngày đáo hạn thì đối soát giữ nguyên.'
+      'Đúng thiết kế: sửa số liệu nhạy cảm (tài khoản/số tiền/ngày) trên dòng đã đối soát sẽ gỡ đối soát trước khi ghi, hoá đơn tính lại theo phần đối soát còn lại. Ghi sổ lại (kể cả trả về giá cũ) không tự đối soát — gắn lại tại khối “Dư có/Dư nợ chưa phân bổ” trên trang hoá đơn/phiếu bằng nút Thêm là đủ, không cần màn Đối soát tay. Chỉ sửa diễn giải/đối tác/ngày đáo hạn thì đối soát giữ nguyên.'
   },
   {
     question: 'Danh sách trống sau khi xoá dòng cuối của trang?',
@@ -2652,7 +2822,7 @@ export const TROUBLESHOOTING: { question: string; answer: string }[] = [
   {
     question: 'Phiếu lương trống ngày công, thiếu dòng lương hoặc tổng bằng 0?',
     answer:
-      'Phiếu lương là kết quả chạy nhiều nguồn dữ liệu nền nên hãy rà soát ngược theo chuỗi: (1) Ngày công = ca đã xác nhận ở Chấm công, ca còn nháp chưa vào phiếu; (2) Dòng nghỉ = đơn Đã duyệt ở Ngày nghỉ/Tổng quan, đơn chờ duyệt chưa có dòng nghỉ; (3) Dòng tiền = quy tắc của Cấu trúc lương gắn trên hồ sơ nhân viên (→ Cấu trúc lương → Quy tắc lương), thiếu quy tắc trong cấu trúc hoặc quy tắc chưa thuộc đúng cấu trúc là thiếu đúng dòng đó; (4) Số dư phân bổ chỉ ảnh hưởng bước duyệt đơn nghỉ chứ không trực tiếp sửa phiếu. Sửa ở đúng trang nguồn rồi lập lại phiếu của kỳ chưa chốt thay vì sửa tay trên phiếu (chi tiết phiếu chỉ đọc). Xem Luồng C và Luồng F trong tài liệu này.'
+      'Phiếu lương là kết quả chạy nhiều nguồn dữ liệu nền nên hãy rà soát ngược theo chuỗi: (1) Ngày công = giờ của các ca đã đóng trong kỳ ở Chấm công (chuẩn vận hành: xác nhận theo ngày trước khi lập phiếu; ca đang mở chưa giờ ra = 0 giờ), phần tăng ca tách theo quy tắc thời gian (hr.time.rule); (2) Dòng nghỉ = đơn Đã duyệt ở Ngày nghỉ/Tổng quan, đơn chờ duyệt chưa có dòng nghỉ; (3) Dòng tiền = quy tắc của Cấu trúc lương gắn trên hồ sơ nhân viên (→ Cấu trúc lương → Quy tắc lương), thiếu quy tắc trong cấu trúc hoặc quy tắc chưa thuộc đúng cấu trúc là thiếu đúng dòng đó; (4) Số dư phân bổ chỉ ảnh hưởng bước duyệt đơn nghỉ chứ không trực tiếp sửa phiếu. Sửa ở đúng trang nguồn rồi lập lại phiếu của kỳ chưa chốt thay vì sửa tay trên phiếu (chi tiết phiếu chỉ đọc). Xem Luồng C và Luồng F trong tài liệu này.'
   },
   {
     question: 'Không chọn được Loại nghỉ / Loại phân bổ trong form tạo đơn nghỉ?',

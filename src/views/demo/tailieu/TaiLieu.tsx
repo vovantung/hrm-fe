@@ -44,7 +44,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useTheme } from '@mui/material/styles'
+import { alpha, useTheme } from '@mui/material/styles'
 
 // Config Imports
 import themeConfig from '@configs/themeConfig'
@@ -68,6 +68,7 @@ import {
   SYSTEM_SCOPE_GROUPS,
   TROUBLESHOOTING,
   type DocDiagramNode,
+  type DocFlowStage,
   type DocFunction
 } from './docsData'
 import { DOC_TECH } from './docsTechData'
@@ -98,8 +99,8 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
     return [
       { id: 'tong-quan-he-thong', label: 'Tổng quan hệ thống' },
       { id: 'he-thong-xu-ly-nhung-nghiep-vu-gi', label: 'Hệ thống xử lý những nghiệp vụ gì' },
-      { id: 'ban-do-luong-chinh', label: 'Bản đồ luồng chính' },
-      { id: 'ket-luan-tong-quan', label: 'Hệ thống mang lại gì' },
+      { id: 'ban-do-luong-chinh', label: 'Sơ đồ các luồng xử lý chính' },
+      { id: 'ket-luan-tong-quan', label: 'Hiệu quả mang lại cho người dùng và doanh nghiệp' },
       { id: 'cac-phan-he-tren-menu', label: 'Các phân hệ chính' }
     ]
   }
@@ -107,7 +108,7 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
   if (sectionId === 'quy-uoc-chung') {
     return [
       { id: 'doc-danh-sach', label: 'Đọc danh sách chuẩn' },
-      { id: 'cach-he-thong-tinh-so', label: 'Cách hệ thống tính số, ai tính, trang nào cho ra kết quả' },
+      { id: 'cach-he-thong-tinh-so', label: 'Cách hệ thống tính số, ai tính, trang nào cho ra kết quả?' },
       { id: 'doc-ma-trang-thai', label: 'Đọc mã trạng thái ở danh sách' },
       { id: 'y-nghia-nut', label: 'Ý nghĩa các nút' }
     ]
@@ -116,7 +117,9 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
   const workflow = DOC_WORKFLOWS.find(w => w.anchor === sectionId)
 
   if (workflow) {
-    return workflow.diagram && workflow.diagram.length > 0 ? [{ id: `${workflow.anchor}-so-do-nghiep-vu`, label: 'Sơ đồ nghiệp vụ' }] : []
+    return (workflow.diagramStages && workflow.diagramStages.length > 0) || (workflow.diagram && workflow.diagram.length > 0)
+      ? [{ id: `${workflow.anchor}-so-do-nghiep-vu`, label: 'Sơ đồ nghiệp vụ' }]
+      : []
   }
 
   const fn = DOC_FUNCTIONS.find(f => f.anchor === sectionId)
@@ -256,7 +259,7 @@ const BusinessDiagram = ({ nodes }: { nodes: DocDiagramNode[] }) => {
   const theme = useTheme()
 
   return (
-    <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', px: { xs: 1.75, sm: 2.25 }, py: 2.25, mt: 1.5 }}>
+    <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', px: { xs: 1.5, sm: 2 }, py: 2, mt: 1.5 }}>
       {nodes.map((node, index) => {
         const isLast = index === nodes.length - 1
 
@@ -281,28 +284,34 @@ const BusinessDiagram = ({ nodes }: { nodes: DocDiagramNode[] }) => {
               >
                 {index + 1}
               </Box>
-              {!isLast && <Box sx={{ width: 2, flex: 1, bgcolor: 'divider', my: 0.5 }} />}
+              {/* VI: Đường ray nối liền từ đáy badge này tới đỉnh badge sau (không khoảng hở my) để các bước liền mạch.
+                  EN: Rail runs solid from this badge's bottom to the next badge's top (no margin gap). */}
+              {!isLast && <Box sx={{ width: 2, flex: 1, bgcolor: 'divider' }} />}
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0, pb: isLast ? 0 : 2.75, pt: 0.25 }}>
-              <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.45, color: 'text.primary' }}>{node.title}</Typography>
+            <Box sx={{ flex: 1, minWidth: 0, pb: isLast ? 0 : 2.25, pt: 0.25 }}>
+              <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.45, color: 'text.primary', textAlign: 'justify', textJustify: 'inter-word' }}>{node.title}</Typography>
               {node.caption && (
-                <Typography sx={{ mt: 0.35, fontSize: '0.89rem', lineHeight: 1.6, color: 'text.secondary' }}>{node.caption}</Typography>
+                <Typography sx={{ mt: 0.25, fontSize: '0.89rem', lineHeight: 1.5, color: 'text.secondary', textAlign: 'justify', textJustify: 'inter-word' }}>
+                  {node.caption}
+                </Typography>
               )}
               {node.branch && (
                 <Box
                   component='span'
                   sx={{
                     display: 'inline-block',
-                    mt: 0.85,
-                    px: 1.1,
-                    py: 0.45,
+                    mt: 0.6,
+                    px: 0.95,
+                    py: 0.32,
                     border: '1px dashed',
                     borderColor: 'divider',
-                    borderRadius: 999,
+                    borderRadius: '4px',
                     bgcolor: 'action.hover',
                     fontSize: '0.82rem',
                     lineHeight: 1.45,
-                    color: 'text.secondary'
+                    color: 'text.secondary',
+                    textAlign: 'justify',
+                    textJustify: 'inter-word'
                   }}
                 >
                   ↳ {node.branch}
@@ -312,6 +321,782 @@ const BusinessDiagram = ({ nodes }: { nodes: DocDiagramNode[] }) => {
           </Box>
         )
       })}
+    </Box>
+  )
+}
+
+// VI: Sơ đồ rẽ nhánh kiểu sơ đồ trạng thái: điểm bắt đầu ở trên, mỗi bước là ô bo góc viền primary nền nhạt
+//     đánh số, nhãn chuyển đổi hiện dạng viên trên đường nối, giai đoạn hai cột rẽ bằng đường khuỷu từ cột
+//     trên; mặc định hai cột hội tụ về cột dưới, nhưng khi chỉ một trục đi tiếp (khai `continueTrack`) thì
+//     trục còn lại dừng bằng chấm cuối tại cột của mình còn trục đi tiếp bẻ về giữa — kết thúc bằng vòng
+//     tròn mục tiêu. Dùng cho các chuỗi có hai trục song song cùng gốc (vật lý kho ∥ sổ sách kế toán) để
+//     sơ đồ không gợi ý hai trục nối tiếp nhau. Trên màn hình hẹp hai cột xếp dọc theo thứ tự trục (trái
+//     trước, phải sau) nhưng nhãn trục và nhãn chuyển đổi vẫn giữ nguyên ý song song. Thuần trình bày từ
+//     dữ liệu (docsData `DocFlowStage`), không thêm thư viện vẽ sơ đồ.
+// EN: Branching state-style diagram: a start dot on top, each step a numbered rounded box with a primary
+//     outline on a pale fill, transition captions as pills on the connectors, two-column stages forked by
+//     elbow connectors from the column above; by default both columns converge back below, but when only
+//     one track continues (`continueTrack`) the other track ends with a terminal dot in its own column
+//     while the continuing track bends to the centre — ending in a target circle. Used for chains with
+//     two parallel tracks from one origin (physical warehouse ∥ ledger accounting) so the diagram never
+//     suggests the tracks are sequential. On narrow screens the two columns stack in track order (left
+//     first) while track and transition captions keep the parallel meaning. Pure presentation from
+//     docsData (`DocFlowStage`), no diagram library added.
+// VI: Cờ `fixedLayout` (chỉ các sơ đồ ở mục Tổng quan hệ thống): giữ cấu trúc hai cột ở bề rộng thiết kế
+//     và cuộn ngang trong khung — đúng cách sơ đồ Mermaid ở khối kỹ thuật (Bút toán) giữ hình dạng khi hẹp
+//     màn hình — thay vì xếp dọc lại làm các nút dịch vị trí. Toàn bộ sơ đồ còn thu/phóng được như một ảnh
+//     (SVG của Mermaid co theo khung nhìn tới mức tối thiểu 560px): bề rộng khung đo được sau khi gắn làm
+//     hệ số thu nhỏ tới mức đó, nút thu/phóng trên khung nhân thêm hệ số người dùng chọn.
+// EN: `fixedLayout` flag (Overview-section diagrams only): keeps the two-column structure at its design
+//     width inside a horizontal-scroll frame — exactly how the Mermaid diagrams in the technical block
+//     (Journal Entries) keep their shape on narrow screens — instead of restacking and moving the nodes.
+//     The whole diagram also scales like an image (Mermaid's SVG shrinks with the viewport down to its
+//     560px floor): the measured frame width becomes the shrink factor down to that floor, and the frame's
+//     zoom buttons multiply it by the reader's own factor.
+// VI: Đường nối dùng nét tối đậm như mũi tên trong sơ đồ Mermaid ở khối kỹ thuật (Bút toán) — `text.primary`
+//     thay primary nhạt ở opacity 0.55 trước đây — và mọi chỗ bẻ góc đều bo cong mềm theo `FLOW_CORNER_RADIUS`.
+// EN: Connectors use the dark bold stroke of the Mermaid arrows in the technical block (Journal Entries) —
+//     `text.primary` instead of the previous pale primary at 0.55 opacity — and every bend is softly rounded
+//     by `FLOW_CORNER_RADIUS`.
+const FlowConnectorLine = ({ height = 14 }: { height?: number }) => (
+  <Box sx={{ width: 2, height, bgcolor: 'text.primary', flexShrink: 0 }} />
+)
+
+const FlowArrowHead = () => (
+  <Box
+    component='span'
+    sx={{
+      width: 0,
+      height: 0,
+      borderLeft: '6px solid transparent',
+      borderRight: '6px solid transparent',
+      borderTop: '8px solid',
+      borderTopColor: 'text.primary',
+      flexShrink: 0
+    }}
+  />
+)
+
+// VI: Tâm cột thật của lưới giai đoạn (`gridTemplateColumns: 1fr 1fr…` với `gap` 8px ở sm+; riêng
+//     `fixedLayout` ở Tổng quan dùng `gap` 18px xem `FLOW_FIXED_TRACK_GAP`): cột không
+//     nằm đúng ở 25%/75% của tổng bề ngang mà lệch theo khe — tâm cột i = (i+0,5)/n bề ngang cộng độ lệch
+//     `gap × (i+0,5 − n/2)/n` (2 cột gap 8px: 25%−2px và 75%+2px). Mọi đường rơi của khối rẽ/hội tụ/đi tiếp tính
+//     theo công thức này để trúng đúng tâm ô phía trên (kể cả đường dọc liền dưới ô cuối cột), không còn
+//     các đoạn lệch vài px trông như vẽ thêm không khớp. Mọi khối nối đều kéo liền từ mép dưới của phần tử
+//     trên tới mép trên của phần tử dưới (đáy khối = đầu mũi tên/đáy đường rơi chạm mép ô, đỉnh khối =
+//     đường rơi chạm đáy ô) — caller không chèn thêm mt/my nào xen giữa các đoạn nối.
+// EN: Real track centres of the stage grid (`1fr 1fr…` columns with an 8px gap at sm+; `fixedLayout`
+//     Overview diagrams use an 18px gap, see `FLOW_FIXED_TRACK_GAP`): a column centre is
+//     not exactly at 25%/75% of the total width but shifted by the gap — centre i = (i+0.5)/n of the width
+//     plus `gap × (i+0.5 − n/2)/n` (two columns at 8px gap: 25%−2px and 75%+2px). Every drop of the fork/converge/
+//     continue blocks uses this formula so it lands exactly on the centre of the box above (including the
+//     solid line under a track's last box), with no few-pixel-offset extra segments. Every connector block
+//     spans edge to edge — from the element above's bottom edge to the element below's top edge (block
+//     bottom = arrow tip / drop end touching the box, block top = drops touching the box above) — callers
+//     add no mt/my gaps between connector pieces.
+// VI: Khe cột thật của lưới giai đoạn (`gap: 2` ở sm+ = 8px với spacing 4px/đơn vị của theme — trước đây
+//     khai 16px nên tâm cột tính lệch 2px so với tâm hộp thật, nhìn như mũi tên gãy ở khớp nối).
+//     `FLOW_FIXED_TRACK_GAP` là khe cột của sơ đồ Tổng quan (`fixedLayout`): nới thêm 10px cho thoáng mắt.
+// EN: Real stage-grid column gap (`gap: 2` at sm+ = 8px with the theme's 4px spacing unit — previously
+//     declared 16px, shifting computed centres 2px off the real box centres, so connectors looked kinked
+//     at the joints). `FLOW_FIXED_TRACK_GAP` is the column gap of `fixedLayout` Overview diagrams:
+//     widened by 10px for breathing room.
+const FLOW_TRACK_GAP = 8
+const FLOW_FIXED_TRACK_GAP = 18
+
+// VI: Mức thu/phóng chỉnh tay của sơ đồ `fixedLayout` (Tổng quan) và mức sàn hiệu dụng khi tự thu theo bề
+//     rộng khung — cùng mức 560px với `minWidth` của SVG Mermaid ở khối kỹ thuật, để sơ đồ chỉ cuộn ngang
+//     khi khung hẹp hơn mức sàn này.
+// EN: Manual zoom levels of `fixedLayout` diagrams (Overview) and the effective floor when auto-shrinking
+//     to the frame width — the same 560px as the Mermaid SVG `minWidth` in the technical block, so the
+//     diagram only scrolls sideways once the frame is narrower than that floor.
+const FLOW_ZOOM_PERCENTS = [60, 75, 90, 100, 110, 125, 150] as const
+const FLOW_ZOOM_DEFAULT_INDEX = 3
+const FLOW_FIT_MIN_WIDTH = 560
+
+// VI: Hình học khối nối rẽ/hội tụ/đi tiếp vẽ bằng SVG (một path mỗi nhánh, xem `roundedFlowPath`): cao
+//     44px khi có đầu mũi tên, 42px khi không — tăng từ 26/24px trước đây để khoảng cách dọc giữa các giai
+//     đoạn thoáng hơn và chỗ bẻ có đủ chỗ bo cong mềm. `FLOW_CONNECTOR_BUS_Y` là đường ngang chung,
+//     `FLOW_ARROW_HEIGHT` là chiều cao đầu mũi tên tính từ đáy khối.
+// EN: Geometry of the fork/converge/continue connector blocks drawn as SVG (one path per branch, see
+//     `roundedFlowPath`): 44px tall with an arrowhead, 42px without — up from 26/24px before, so the
+//     vertical spacing between stages breathes and bends have room to round softly.
+//     `FLOW_CONNECTOR_BUS_Y` is the shared horizontal bus, `FLOW_ARROW_HEIGHT` the arrowhead height
+//     measured up from the block bottom.
+const FLOW_CONNECTOR_WITH_ARROW_HEIGHT = 44
+const FLOW_CONNECTOR_NO_ARROW_HEIGHT = 42
+const FLOW_CONNECTOR_BUS_Y = 20
+const FLOW_CORNER_RADIUS = 12
+const FLOW_ARROW_HEIGHT = 8
+
+// VI: Tâm cột thật của lưới giai đoạn theo bề rộng thiết kế của khối svg.
+// EN: Real track centre of the stage grid in the svg block's design width.
+const flowTrackCenterX = (width: number, count: number, index: number, gap: number) =>
+  ((index + 0.5) / count) * width + (gap * (index + 0.5 - count / 2)) / count
+
+// VI: Đường liền từ (fromX, 0) rơi xuống thanh ngang y=`busY`, ngang sang (toX, busY) rồi rơi xuống `endY` —
+//     cả hai chỗ bẻ đều bo cong bằng cung bậc hai bán kính `FLOW_CORNER_RADIUS` (góc mềm như mũi tên Mermaid
+//     ở sơ đồ Bút toán) thay vì gãy vuông 90° của các mảnh div trước đây.
+// EN: One continuous path from (fromX, 0) down to the bus at y=`busY`, sideways to (toX, busY), then down
+//     to `endY` — both bends rounded with quadratic arcs of `FLOW_CORNER_RADIUS` (soft bends like the
+//     Mermaid arrows in the Journal Entries diagrams) instead of the sharp 90° joints of the old div pieces.
+const roundedFlowPath = (fromX: number, toX: number, endY: number) => {
+  const r = Math.max(0, Math.min(FLOW_CORNER_RADIUS, FLOW_CONNECTOR_BUS_Y, endY - FLOW_CONNECTOR_BUS_Y, Math.abs(toX - fromX) / 2))
+
+  if (!r || fromX === toX) return `M ${fromX} 0 V ${endY}`
+
+  const dir = Math.sign(toX - fromX)
+
+  return `M ${fromX} 0 V ${FLOW_CONNECTOR_BUS_Y - r} Q ${fromX} ${FLOW_CONNECTOR_BUS_Y} ${fromX + dir * r} ${FLOW_CONNECTOR_BUS_Y} H ${toX - dir * r} Q ${toX} ${FLOW_CONNECTOR_BUS_Y} ${toX} ${FLOW_CONNECTOR_BUS_Y + r} V ${endY}`
+}
+
+const FlowForkBlock = ({ maxWidth, count, gap = FLOW_TRACK_GAP }: { maxWidth: string | number; count: number; gap?: number }) => {
+  const theme = useTheme()
+  const width = typeof maxWidth === 'number' ? maxWidth : 850
+  const height = FLOW_CONNECTOR_WITH_ARROW_HEIGHT
+  const arrowBaseY = height - FLOW_ARROW_HEIGHT
+  const midX = width / 2
+  const lineColor = theme.palette.text.primary
+
+  // VI: Một path liền mỗi nhánh từ giữa đỉnh khối (chạm đáy ô/label trên) bo cong xuống thanh ngang rồi
+  //     vào tâm từng cột, đầu mũi tên chạm mép trên hàng ô dưới — thay các mảnh div gãy vuông trước đây.
+  // EN: One continuous path per branch from the block-top middle (touching the box/label above), softly
+  //     bending onto the bus and into each column centre, arrowhead tip touching the row below — replacing
+  //     the sharp-cornered div pieces.
+  return (
+    <Box sx={{ position: 'relative', height, width: '100%', maxWidth, mx: 'auto', flexShrink: 0 }}>
+      <svg viewBox={`0 0 ${width} ${height}`} width='100%' height={height} preserveAspectRatio='none' style={{ display: 'block' }} aria-hidden='true'>
+        {Array.from({ length: count }, (_, i) => {
+          const colX = flowTrackCenterX(width, count, i, gap)
+
+          return (
+            <g key={i}>
+              <path d={roundedFlowPath(midX, colX, arrowBaseY)} stroke={lineColor} strokeWidth={2} fill='none' vectorEffect='non-scaling-stroke' />
+              <polygon points={`${colX - 6},${arrowBaseY} ${colX + 6},${arrowBaseY} ${colX},${height}`} fill={lineColor} />
+            </g>
+          )
+        })}
+      </svg>
+    </Box>
+  )
+}
+
+const FlowConvergeBlock = ({ maxWidth, count, withArrow, gap = FLOW_TRACK_GAP }: { maxWidth: string | number; count: number; withArrow: boolean; gap?: number }) => {
+  const theme = useTheme()
+  const width = typeof maxWidth === 'number' ? maxWidth : 850
+  const height = withArrow ? FLOW_CONNECTOR_WITH_ARROW_HEIGHT : FLOW_CONNECTOR_NO_ARROW_HEIGHT
+  const arrowBaseY = height - FLOW_ARROW_HEIGHT
+  const endY = withArrow ? arrowBaseY : height
+  const midX = width / 2
+  const lineColor = theme.palette.text.primary
+
+  // VI: Một path liền mỗi cột từ tâm cột thật bo cong sang giữa rồi rơi xuống giữa — có mũi tên khi giai
+  //     đoạn tới là một cột không nhãn (đầu nhọn chạm mép ô dưới), không mũi tên thì đường giữa kết thúc
+  //     đúng đáy khối, chạm mép trên của nhãn giai đoạn/khối rẽ ngay dưới.
+  // EN: One continuous path per column from its real centre, softly bending to the middle and dropping
+  //     down the centre — with an arrowhead when the next stage is a single unlabelled column (tip touching
+  //     the box below), without one the centre drop ends flush at the block bottom, touching the stage
+  //     label/fork block right below.
+  return (
+    <Box sx={{ position: 'relative', height, width: '100%', maxWidth, mx: 'auto', flexShrink: 0 }}>
+      <svg viewBox={`0 0 ${width} ${height}`} width='100%' height={height} preserveAspectRatio='none' style={{ display: 'block' }} aria-hidden='true'>
+        {Array.from({ length: count }, (_, i) => (
+          <path key={i} d={roundedFlowPath(flowTrackCenterX(width, count, i, gap), midX, endY)} stroke={lineColor} strokeWidth={2} fill='none' vectorEffect='non-scaling-stroke' />
+        ))}
+        {withArrow && <polygon points={`${midX - 6},${arrowBaseY} ${midX + 6},${arrowBaseY} ${midX},${height}`} fill={lineColor} />}
+      </svg>
+    </Box>
+  )
+}
+
+// VI: Đường nối "chỉ một trục đi tiếp": trục được chọn rơi từ tâm cột xuống, bẻ ngang về giữa rồi đi tiếp;
+//     các trục còn lại dừng hẳn tại cột của mình bằng vạch ngắn và chấm cuối đậm, cách hẳn đường ngang của
+//     trục đi tiếp — dùng khi một trục kết thúc mà không nối sang giai đoạn sau (vd phiếu nhập/giao kho kết
+//     thúc ở tồn kho, thu/trả tiền chỉ đi từ hoá đơn đã ghi sổ của trục sổ sách). Chấm cuối cố ý rõ và tối
+//     để người đọc thấy trục đã dừng chứ không phải đường nối bị đứt hay hội tụ ngầm.
+// EN: "Only one track continues" connector: the chosen track drops from its column centre, bends sideways
+//     to the centre and continues; the other tracks stop dead in their own column with a short stub and a
+//     bold terminal dot, clearly clear of the continuing track's horizontal — used when a track ends
+//     without feeding the next stage (e.g. warehouse receipts/deliveries stop at stock, while payment/
+//     collection stems only from the posted invoice). The terminal dot is deliberately visible and dark so
+//     readers see the track ended, not a broken or covertly converging connector.
+const FlowContinueBlock = ({
+  maxWidth,
+  count,
+  continueIndex,
+  withArrow,
+  gap = FLOW_TRACK_GAP
+}: {
+  maxWidth: string | number
+  count: number
+  continueIndex: number
+  withArrow: boolean
+  gap?: number
+}) => {
+  const theme = useTheme()
+
+  // VI: Vẽ lại toàn bộ đường đi tiếp bằng MỘT svg (một path liền từ tâm cột đi tiếp xuống thanh ngang rồi
+  //     về giữa, đầu mũi tên một polygon) thay các mảnh div rời trước đây: các mảnh rời cộng hằng số tâm
+  //     cột sai 2px và khớp nối rời nhau ở hệ số thu/phóng không nguyên nên nhìn như mũi tên gãy ở chỗ bẻ.
+  //     Toạ độ tính theo bề rộng thiết kế của khối (`viewBox`), `preserveAspectRatio="none"` giãn theo bề
+  //     rộng thật đang hiển thị nên tâm cột vẫn trúng tâm hộp; `non-scaling-stroke` giữ nét 2px.
+  // EN: The whole continuing path is redrawn as ONE svg (a single path from the continuing column centre
+  //     down to the bus and into the middle, one polygon arrowhead) instead of separate div pieces: the
+  //     pieces used a centre constant off by 2px and their seams showed at fractional zoom factors, so
+  //     the arrow looked broken at the bend. Coordinates use the block's design width (`viewBox`) with
+  //     `preserveAspectRatio="none"` stretching to the real displayed width, so centres still land on the
+  //     boxes; `non-scaling-stroke` keeps the 2px stroke.
+  const width = typeof maxWidth === 'number' ? maxWidth : 850
+  const height = withArrow ? FLOW_CONNECTOR_WITH_ARROW_HEIGHT : FLOW_CONNECTOR_NO_ARROW_HEIGHT
+  const arrowBaseY = height - FLOW_ARROW_HEIGHT
+  const endY = withArrow ? arrowBaseY : height
+  const fromX = flowTrackCenterX(width, count, continueIndex, gap)
+  const midX = width / 2
+  const lineColor = theme.palette.text.primary
+
+  return (
+    <Box sx={{ position: 'relative', height, width: '100%', maxWidth, mx: 'auto', flexShrink: 0, mt: -1 }}>
+      <svg viewBox={`0 0 ${width} ${height}`} width='100%' height={height} preserveAspectRatio='none' style={{ display: 'block' }} aria-hidden='true'>
+        {Array.from({ length: count }, (_, i) =>
+          i === continueIndex ? null : (
+            <g key={i}>
+              <path d={`M ${flowTrackCenterX(width, count, i, gap)} 0 V 12`} stroke={lineColor} strokeWidth={2} fill='none' vectorEffect='non-scaling-stroke' />
+              <circle cx={flowTrackCenterX(width, count, i, gap)} cy={16.5} r={4.5} fill={lineColor} />
+            </g>
+          )
+        )}
+        <path d={roundedFlowPath(fromX, midX, endY)} stroke={lineColor} strokeWidth={2} fill='none' vectorEffect='non-scaling-stroke' />
+        {withArrow && <polygon points={`${midX - 6},${arrowBaseY} ${midX + 6},${arrowBaseY} ${midX},${height}`} fill={lineColor} />}
+      </svg>
+    </Box>
+  )
+}
+
+const FlowNodeBox = ({ node, num, isLast }: { node: DocDiagramNode; num: string; isLast: boolean }) => {
+  const theme = useTheme()
+
+  // VI: Chữ mô tả trong node màu #111 ở nền sáng, trắng tuyền #fff ở nền tối theo yêu cầu người dùng
+  //     (trước đây dùng `text.secondary` xám nhạt, rồi #000 trước khi đổi sang #111).
+  // EN: Node description text is #111 in light mode and pure white #fff in dark mode per user request
+  //     (previously the grey `text.secondary`, then #000 before switching to #111).
+  const descriptionColor = theme.palette.mode === 'dark' ? '#fff' : '#111'
+
+  return (
+    <Box
+      sx={{
+        // VI: Mọi ô ôm sát nội dung cả hai chiều và căn giữa cột (`fit-content`/`auto`, trần `maxWidth 100%` của cột)
+        //     — bước mô tả ngắn (Báo giá, Thu tiền, BILL đã ghi sổ…) không kéo hộp rộng hết cột hay bị giãn cao
+        //     bằng ô đối diện ở cột song song (trước đây ô cuối cột song song giữ height 100% nên hộp chữ ngắn
+        //     phình cao theo cột cao hơn, khoảng trống nằm trong khung viền); mô tả dài vẫn bị trần cột và xuống
+        //     dòng theo chiều dọc. Trần bề ngang nằm ở giai đoạn (`stageWidth`: song song 740px, riêng
+        //     `fixedLayout` ở Tổng quan 850px với khe cột 18px, một cột 500px,
+        //     căn giữa — ưu tiên chiều dọc hơn kéo rộng) nên ô dài không kéo sơ đồ rộng mãi ra mà xuống dòng;
+        //     padding ô và viên mô tả phụ cũng thu nhỏ cho khung sát chữ, chữ trong ô canh đều hai mép.
+        //     Đường hội tụ/đi tiếp phía dưới giai đoạn vẫn đặt theo tâm cột; dưới ô cuối mỗi cột song song có
+        //     đường dọc liền từ đáy ô xuống baseline giai đoạn (xem `BranchFlowDiagram`) nên trục đi tiếp
+        //     (vd INV/BILL đã ghi sổ → Thu/Trả tiền) không bị đứt khi ô cuối ngắn hơn cột đối diện.
+        // EN: Every box hugs its content in both dimensions and centres in its column (`fit-content`/`auto`, capped
+        //     at the column's `maxWidth 100%`) — short-caption steps (Quote, Collect payment, Posted BILL…) no longer
+        //     stretch across the column or grow tall to match a taller parallel-track mate (previously the last box
+        //     of a parallel track kept height 100%, so a short-text box ballooned to the taller column with the slack
+        //     inside its border); long captions still cap at the column width and wrap downwards. The width ceiling
+        //     lives on the stage (`stageWidth`: 740px parallel, 850px with an 18px column gap for `fixedLayout`
+        //     Overview diagrams, 500px single column, centred — vertical over wide) so
+        //     long boxes wrap instead of stretching the diagram wider; box padding and the side-note pill stay tight
+        //     so frames sit close to their text, and the text inside a box is justified. The converge/continue
+        //     connector below a stage still sits at the column centres; under the last box of each parallel track a
+        //     solid vertical line runs from the box bottom to the stage baseline (see `BranchFlowDiagram`), so the
+        //     continuing track (e.g. posted INV/BILL → Collect/Pay) is never broken when its last box is shorter
+        //     than the opposite column.
+        width: 'fit-content',
+        maxWidth: '100%',
+        alignSelf: 'center',
+        height: 'auto',
+
+        // VI: Viền ô đậm như nét mũi tên nối (2px `text.primary`) theo yêu cầu người dùng; màu nền nhạt của
+        //     ô cuối vẫn xanh lá để phân biệt điểm kết thúc.
+        // EN: Box outline bold like the connector strokes (2px `text.primary`) per user request; the last
+        //     box keeps its pale green fill to mark the finish.
+        border: '2px solid',
+        borderColor: 'text.primary',
+        bgcolor: alpha(isLast ? theme.palette.success.main : theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.2 : 0.08),
+        borderRadius: '6px',
+
+        // VI: Lề ngang trong hộp 10px mỗi bên (mức 4px trước đây cộng thêm 6px theo yêu cầu người dùng; trước
+        //     nữa px 1.25 cộng cột badge khiến chữ cách mép trái ~34px). Hàng chữ số + tiêu đề ở trên, phần mô
+        //     tả và viên nhánh phụ xuống dòng trọn bề ngang hộp ở dưới nên chữ của chúng cách mép trái/phải
+        //     đúng khoảng đệm này.
+        // EN: 10px inline padding inside the box (the previous 4px plus another 6px per user request; before
+        //     that, px 1.25 plus the badge column put text ~34px from the left edge). The number+title row
+        //     stays on top; the caption and side pill below span the full box width, so their text sits
+        //     exactly this padding from both edges.
+        px: '10px',
+        py: 0.9
+      }}
+    >
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+        <Box
+          component='span'
+          sx={{
+            minWidth: 24,
+            height: 24,
+            px: num.length > 1 ? 0.7 : 0,
+            borderRadius: '4px',
+            flexShrink: 0,
+            mt: 0.15,
+            bgcolor: isLast ? 'success.main' : 'primary.main',
+            color: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: num.length > 2 ? '0.72rem' : '0.78rem',
+            fontWeight: 800
+          }}
+        >
+          {num}
+        </Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.35, color: 'text.primary', textAlign: 'justify', textJustify: 'inter-word' }}>{node.title}</Typography>
+        </Box>
+      </Box>
+      {node.caption && (
+        <Typography sx={{ mt: 0.35, fontSize: '0.89rem', lineHeight: 1.5, color: descriptionColor, textAlign: 'justify', textJustify: 'inter-word' }}>
+          {node.caption}
+        </Typography>
+      )}
+      {node.branch && (
+        <Box
+          component='span'
+          sx={{
+            display: 'inline-block',
+            mt: 0.6,
+            px: '4px',
+            py: 0.32,
+            border: '1px dashed',
+            borderColor: 'divider',
+            borderRadius: '4px',
+            bgcolor: 'action.hover',
+            fontSize: '0.82rem',
+            lineHeight: 1.45,
+            color: descriptionColor,
+            textAlign: 'justify',
+            textJustify: 'inter-word'
+          }}
+        >
+          ↳ {node.branch}
+        </Box>
+      )}
+    </Box>
+  )
+}
+
+const BranchFlowDiagram = ({ stages, fixedLayout = false }: { stages: DocFlowStage[]; fixedLayout?: boolean }) => {
+  // VI: Nhãn nút đánh số TUẦN TỰ 1, 2, 3… khắp sơ đồ theo thứ tự duyệt giai đoạn → trục (cột trái chạy
+  //     trên xuống hết rồi mới sang cột phải) → nút trong trục — đúng thứ tự đọc khi hai cột xếp dọc ở màn
+  //     hẹp. Số tuần tự chỉ là thứ tự đếm nút, không còn mã hoá trục như cách cũ 3A/3B/3A.1 (đã bỏ theo góp
+  //     ý 2026-12-30): ý nghĩa song song vẫn do đường rẽ, nhãn trục trên đầu cột, nhãn giai đoạn “hai trục
+  //     chạy song song” và chấm cuối trục không đi tiếp (`continueTrack`) truyền tải — vd chuỗi mua/bán:
+  //     1 Yêu cầu báo giá/Báo giá, 2 Đơn đã xác nhận, 3 Phiếu nhập/giao, 4 Xác nhận phiếu, 5 BILL/INV,
+  //     6 Trả/Thu tiền (chỉ đi từ 5 khi đã ghi sổ), 7 Sổ sách.
+  // EN: Node labels are a plain SEQUENCE 1, 2, 3… across the whole diagram in stage → track (left column
+  //     top-to-bottom first, then the right column) → node order — exactly the reading order when the two
+  //     columns stack on narrow screens. The sequence is only a node counter and no longer encodes the track
+  //     as the old 3A/3B/3A.1 scheme did (removed per 2026-12-30 feedback): the parallel meaning is still
+  //     carried by the fork connectors, the track labels atop each column, the “two parallel tracks” stage
+  //     caption and the terminal dot of a non-continuing track (`continueTrack`) — e.g. purchase/sale chain:
+  //     1 RFQ/Quote, 2 Confirmed order, 3 Receipt/Delivery, 4 Confirm receipt/delivery, 5 BILL/INV,
+  //     6 Pay/Collect (from 5 only once posted), 7 Books.
+  const nodeLabels: string[][][] = []
+  let nextLabel = 1
+
+  stages.forEach(stage => {
+    const stageLabels: string[][] = []
+
+    stage.tracks.forEach(track => {
+      const trackLabelsArr: string[] = []
+
+      track.forEach(() => {
+        trackLabelsArr.push(`${nextLabel}`)
+        nextLabel += 1
+      })
+      stageLabels.push(trackLabelsArr)
+    })
+    nodeLabels.push(stageLabels)
+  })
+
+  // VI: Trần bề ngang của giai đoạn căn giữa — ưu tiên dọc hơn kéo rộng: song song tối đa 740px, một cột
+  //     500px (đã tăng thêm 50px theo góp ý 2026-12-30), nên trên màn rộng sơ đồ không giãn theo chiều ngang
+  //     mà chữ xuống dòng, hộp ôm sát chữ hơn và sơ đồ gọn theo chiều dọc. Riêng `fixedLayout` ở Tổng quan,
+  //     giai đoạn song song nới lên 850px và khe cột 18px (tổng ngang +110px so với 740px/khe 8px, trong đó
+  //     khe giữa hai node +10px; 850px gồm đợt đầu nới lên 800px và đợt này thêm 50px nữa) theo yêu cầu người
+  //     dùng để các node không dính nhau. Khối rẽ/hội tụ/đi tiếp
+  //     dùng cùng trần này (căn giữa) để tâm cột theo % luôn khớp tâm thật của ô.
+  // EN: Centred width ceiling per stage — vertical over wide: at most 740px for parallel stages, 500px for
+  //     single-column ones (widened by another 50px per 2026-12-30 feedback), so on wide screens the diagram
+  //     stops stretching sideways, boxes hug their text tighter and the diagram stays compact vertically.
+  //     `fixedLayout` Overview diagrams widen parallel stages to 850px with an 18px column gap (+110px total
+  //     versus 740px/8px, of which +10px between the node boxes; 850px includes the earlier widening to 800px
+  //     plus another 50px now) per user request so nodes no longer touch.
+  //     Fork/converge/continue blocks share this ceiling (centred) so their percentage column centres always
+  //     match the boxes' real centres.
+  const trackGap = fixedLayout ? FLOW_FIXED_TRACK_GAP : FLOW_TRACK_GAP
+  const stageWidth = (stage: DocFlowStage) => (stage.tracks.length > 1 ? (fixedLayout ? 850 : 740) : 500)
+
+  // VI: Bề rộng thiết kế cố định khi `fixedLayout`: rộng nhất trong các giai đoạn (850px khi có giai đoạn hai
+  //     cột như mọi sơ đồ Tổng quan), mọi khối con (điểm đầu/cuối và từng giai đoạn) giữ bề rộng tối thiểu này
+  //     nên tâm cột và đường nối không dịch khi khung hẹp hơn — phần tràn cuộn ngang trong khung ở dưới, như
+  //     `ProcessDiagramView` giữ SVG ở kích thước gốc (`maxWidth: 'none'`, `minWidth: 560`) thay vì ép vừa màn.
+  // EN: Fixed design width under `fixedLayout`: the widest stage (850px when a two-column stage exists, as in
+  //     every Overview diagram); every child block (start/end dot and each stage) keeps this minimum width so
+  //     column centres and connectors never shift when the frame is narrower — the overflow scrolls sideways
+  //     inside the frame, like `ProcessDiagramView` keeping its SVG at natural size instead of squeezing it.
+  const diagramMinWidth = stages.reduce((max, stage) => Math.max(max, stageWidth(stage)), 0)
+  const desktopConnectorDisplay = fixedLayout ? 'block' : ({ xs: 'none', sm: 'block' } as const)
+  const stackedConnectorDisplay = fixedLayout ? 'none' : ({ xs: 'flex', sm: 'none' } as const)
+
+  // VI: Hệ số thu/phóng toàn sơ đồ khi `fixedLayout`: hệ số tự thu theo bề rộng khung đo được (chỉ giảm,
+  //     không dưới mức sàn 560px hiệu dụng — như SVG `width:100%` + `minWidth:560` của Mermaid) nhân hệ số
+  //     nút thu/phóng. Đo ở effect sau khi gắn (khởi tạo 1 ở cả server lẫn client đầu nên không lệch
+  //     hydration; sơ đồ nằm dưới đầu trang nên không thấy nhấp nháy). CSS `zoom` áp lên khung canvas rộng
+  //     đúng bề rộng thiết kế nên mọi kích thước/cỡ chữ co giãn theo hệ số như một ảnh, không đổi cách chữ
+  //     xuống dòng hay vị trí nút.
+  // EN: Whole-diagram scale under `fixedLayout`: the auto-shrink factor from the measured frame width (shrink
+  //     only, never below the 560px effective floor — like Mermaid's `width:100%` + `minWidth:560` SVG)
+  //     times the zoom-button factor. Measured in a post-mount effect (initialised to 1 on both server and
+  //     first client render, so no hydration mismatch; the diagrams sit below the fold, so no flash).
+  //     CSS `zoom` on the design-width canvas frame scales every size/font by the factor like an image,
+  //     without changing text wrapping or node positions.
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [fitScale, setFitScale] = useState(1)
+  const [zoomIndex, setZoomIndex] = useState(FLOW_ZOOM_DEFAULT_INDEX)
+
+  useEffect(() => {
+    if (!fixedLayout) return
+
+    const frame = frameRef.current
+
+    if (!frame) return
+
+    const update = () => {
+      const styles = window.getComputedStyle(frame)
+      const available = frame.clientWidth - parseFloat(styles.paddingLeft || '0') - parseFloat(styles.paddingRight || '0')
+
+      if (available > 0 && diagramMinWidth > 0) {
+        setFitScale(Math.min(1, Math.max(FLOW_FIT_MIN_WIDTH / diagramMinWidth, available / diagramMinWidth)))
+      }
+    }
+
+    update()
+
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+
+    observer?.observe(frame)
+    window.addEventListener('resize', update)
+
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [fixedLayout, diagramMinWidth])
+
+  const effectiveScale = fitScale * (FLOW_ZOOM_PERCENTS[zoomIndex] / 100)
+  const effectivePercent = Math.round(effectiveScale * 100)
+
+  const zoomButtonSx = {
+    width: 32,
+    height: 32,
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: 1,
+    bgcolor: 'background.paper',
+    color: 'text.primary'
+  } as const
+
+  return (
+    <Box
+      ref={frameRef}
+      sx={{
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2,
+        bgcolor: 'background.paper',
+        px: fixedLayout ? 2 : { xs: 1.5, sm: 2 },
+        py: 2,
+        mt: 1.5,
+        overflowX: fixedLayout ? 'auto' : undefined
+      }}
+    >
+      {fixedLayout && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5, mb: 1 }}>
+          <IconButton
+            size='small'
+            title='Thu nhỏ sơ đồ'
+            aria-label='Thu nhỏ sơ đồ'
+            disabled={zoomIndex === 0}
+            onClick={() => setZoomIndex(index => Math.max(0, index - 1))}
+            sx={zoomButtonSx}
+          >
+            <i className='tabler-zoom-out' style={{ fontSize: 17 }} />
+          </IconButton>
+          <IconButton
+            size='small'
+            title='Đặt lại kích thước sơ đồ'
+            aria-label='Đặt lại kích thước sơ đồ'
+            disabled={zoomIndex === FLOW_ZOOM_DEFAULT_INDEX}
+            onClick={() => setZoomIndex(FLOW_ZOOM_DEFAULT_INDEX)}
+            sx={{ ...zoomButtonSx, width: 'auto', px: 0.75, fontSize: '0.78rem', fontWeight: 700 }}
+          >
+            {effectivePercent}%
+          </IconButton>
+          <IconButton
+            size='small'
+            title='Phóng to sơ đồ'
+            aria-label='Phóng to sơ đồ'
+            disabled={zoomIndex === FLOW_ZOOM_PERCENTS.length - 1}
+            onClick={() => setZoomIndex(index => Math.min(FLOW_ZOOM_PERCENTS.length - 1, index + 1))}
+            sx={zoomButtonSx}
+          >
+            <i className='tabler-zoom-in' style={{ fontSize: 17 }} />
+          </IconButton>
+        </Box>
+      )}
+      <Box sx={{ width: fixedLayout ? diagramMinWidth : undefined, mx: fixedLayout ? 'auto' : undefined, zoom: fixedLayout ? effectiveScale : undefined }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: fixedLayout ? diagramMinWidth : undefined }}>
+        <Box sx={{ width: 11, height: 11, borderRadius: '50%', bgcolor: 'text.primary', flexShrink: 0 }} />
+        <FlowConnectorLine height={18} />
+        <FlowArrowHead />
+      </Box>
+      {stages.map((stage, stageIndex) => {
+        const prev = stageIndex > 0 ? stages[stageIndex - 1] : null
+
+        return (
+          <Box key={stageIndex} sx={{ minWidth: fixedLayout ? diagramMinWidth : undefined }}>
+            {prev && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                {/* VI: Chuỗi chuyển tiếp vẽ lại liền mép, mỗi trường hợp đúng MỘT đường và tối đa MỘT mũi tên
+                    chạm mép ô đích — không còn đoạn thừa hay khoảng hở mt/my xen giữa các mảnh nối:
+                    [khối từ giai đoạn trên] → [nhãn giai đoạn nếu có, chạm cả hai đầu đường] →
+                    [khối tới giai đoạn này]. Ở sm+ khối hội tụ/đi tiếp mang mũi tên khi giai đoạn tới là một
+                    cột không nhãn; có nhãn thì khối kết thúc đúng đáy, nhãn chạm tiếp, rồi đoạn dưới nhãn mang
+                    mũi tên (một cột) hoặc khối rẽ (nhiều cột, đỉnh khối rẽ chạm đáy nhãn). Ở xs hai cột xếp dọc
+                    nên thay các khối % bằng đường giữa đơn giản: đoạn trên nhãn (hoặc trọn đoạn khi không nhãn)
+                    rồi đoạn dưới + mũi tên. Chuyển đổi bằng CSS (display theo breakpoint) chứ không đọc bề rộng
+                    bằng JS để cây DOM server/client luôn khớp, không lỗi hydration ở màn hình hẹp.
+                    EN: The transition chain is redrawn edge to edge — exactly ONE path and at most ONE
+                    arrowhead per case, its tip touching the target box, with no spare segments and no mt/my
+                    gaps between pieces: [block from the previous stage] → [stage label if any, touching both
+                    line ends] → [block into this stage]. At sm+ the converge/continue block carries the
+                    arrowhead when the next stage is a single unlabelled column; with a label the block ends
+                    flush, the label touches on, then the piece under the label carries the arrowhead (single
+                    column) or the fork block (its top drop touches the label bottom). At xs the stacked
+                    columns replace the percentage blocks with a plain centre line: segment above the label
+                    (or the whole segment when unlabelled), then segment + arrowhead below. Switched via CSS
+                    display per breakpoint, never JS width reads, so server/client DOM always matches. */}
+                <Box sx={{ display: desktopConnectorDisplay, width: '100%' }}>
+                  {prev.tracks.length > 1 ? (
+                    stage.continueTrack != null ? (
+                      <FlowContinueBlock
+                        maxWidth={stageWidth(prev)}
+                        count={prev.tracks.length}
+                        continueIndex={stage.continueTrack}
+                        withArrow={stage.tracks.length === 1 && !stage.label}
+                        gap={trackGap}
+                      />
+                    ) : (
+                      <FlowConvergeBlock
+                        maxWidth={stageWidth(prev)}
+                        count={prev.tracks.length}
+                        withArrow={stage.tracks.length === 1 && !stage.label}
+                        gap={trackGap}
+                      />
+                    )
+                  ) : stage.label ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      <FlowConnectorLine height={20} />
+                    </Box>
+                  ) : stage.tracks.length === 1 ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      <FlowConnectorLine height={24} />
+                      <FlowArrowHead />
+                    </Box>
+                  ) : null}
+                </Box>
+                <Box sx={{ display: stackedConnectorDisplay, flexDirection: 'column', alignItems: 'center' }}>
+                  <FlowConnectorLine height={stage.label ? 20 : 24} />
+                </Box>
+                {stage.label && (
+                  <Box
+                    component='span'
+                    sx={{
+                      display: 'inline-block',
+                      maxWidth: '100%',
+                      textAlign: 'center',
+                      px: 1.25,
+                      py: 0.5,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 1,
+                      bgcolor: 'background.paper',
+                      fontSize: '0.83rem',
+                      fontWeight: 600,
+                      lineHeight: 1.45,
+                      color: 'text.primary'
+                    }}
+                  >
+                    {stage.label}
+                  </Box>
+                )}
+                <Box sx={{ display: desktopConnectorDisplay, width: '100%' }}>
+                  {stage.tracks.length > 1 ? (
+                    <FlowForkBlock maxWidth={stageWidth(stage)} count={stage.tracks.length} gap={trackGap} />
+                  ) : stage.label ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      <FlowConnectorLine height={20} />
+                      <FlowArrowHead />
+                    </Box>
+                  ) : null}
+                </Box>
+                <Box sx={{ display: stackedConnectorDisplay, flexDirection: 'column', alignItems: 'center' }}>
+                  {stage.label ? <FlowConnectorLine height={20} /> : null}
+                  <FlowArrowHead />
+                </Box>
+              </Box>
+            )}
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: fixedLayout
+                  ? stage.tracks.length > 1
+                    ? '1fr 1fr'
+                    : '1fr'
+                  : { xs: '1fr', sm: stage.tracks.length > 1 ? '1fr 1fr' : '1fr' },
+                gap: fixedLayout ? `${trackGap}px` : { xs: 1.5, sm: 2 },
+                width: '100%',
+                maxWidth: stageWidth(stage),
+                mx: 'auto',
+
+                // VI: Không mt:1 — đỉnh hàng ô phải chạm ngay đầu mũi tên/khối rẽ phía trên (đường nối liền mép,
+                //     khoảng hở 8px cũ làm mũi tên lơ lửng không chạm ô).
+                // EN: No top margin — the row top must touch the arrowheads/fork block above (edge-to-edge
+                //     connectors; the old 8px gap left arrowheads floating short of the boxes).
+              }}
+            >
+              {stage.tracks.map((track, trackIndex) => (
+
+                // VI: Cột là flex dọc; ô ôm sát nội dung (không giãn cao theo cột đối diện) nên khung không còn
+                //     phình cao quanh chữ ngắn. Dưới ô cuối mỗi cột song song, đường dọc liền (flex 1, xem trong
+                //     vòng lặp nút) chạy từ đáy ô xuống baseline của hàng để chạm khối hội tụ/đi tiếp phía dưới
+                //     giai đoạn — trục đi tiếp (vd INV/BILL đã ghi sổ → Thu/Trả tiền) liền mạch ngay cả khi ô cuối
+                //     của nó ngắn hơn cột đối diện, thay vì đường nối lơ lửng bắt đầu dưới khoảng trống.
+                // EN: The column is a vertical flex; boxes hug their content (no height stretch to match the
+                //     opposite column), so frames no longer balloon around short text. Under the last box of each
+                //     parallel track a solid vertical line (flex 1, see in the node loop) runs from the box bottom
+                //     to the row baseline, meeting the converge/continue block below the stage — the continuing
+                //     track (e.g. posted INV/BILL → Collect/Pay) stays unbroken even when its last box is shorter
+                //     than the opposite column, instead of the connector floating below a gap.
+                <Box key={trackIndex} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  {/* VI: Nhãn trục render dạng div (không phải p) để rule canh đều "& p" của cột nội dung không đè mất căn giữa.
+                      EN: Track label renders as a div (not p) so the content column's justify rule does not override centering. */}
+                  {stage.trackLabels?.[trackIndex] && (
+                    <Typography
+                      component='div'
+                      sx={{
+                        textAlign: 'center',
+                        mb: 0.75,
+                        fontSize: '0.78rem',
+                        fontWeight: 800,
+                        letterSpacing: 0.6,
+                        textTransform: 'uppercase',
+                        color: 'primary.main'
+                      }}
+                    >
+                      {stage.trackLabels[trackIndex]}
+                    </Typography>
+                  )}
+                  <Stack sx={{ flex: 1 }}>
+                    {track.map((node, nodeIndex) => {
+                      const num = nodeLabels[stageIndex][trackIndex][nodeIndex]
+
+                      const isLast =
+                        stageIndex === stages.length - 1 && trackIndex === stage.tracks.length - 1 && nodeIndex === track.length - 1
+
+                      return (
+                        <Box
+                          key={`${node.title}-${nodeIndex}`}
+                          sx={{ display: 'flex', flexDirection: 'column', flex: nodeIndex === track.length - 1 ? 1 : undefined, minHeight: 0 }}
+                        >
+                          {nodeIndex > 0 && (
+                            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                              <FlowConnectorLine height={18} />
+                              <FlowArrowHead />
+                            </Box>
+                          )}
+                          <FlowNodeBox node={node} num={num} isLast={isLast} />
+                          {/* VI: Đường dọc liền dưới ô cuối của cột song song (chỉ sm+ khi hai cột nằm ngang và còn giai đoạn sau):
+                              flex 1 lấp phần cột thấp hơn tới baseline hàng, chạm khối hội tụ/đi tiếp ngay phía dưới — trục đi tiếp
+                              từ ô cuối (vd BILL/INV) xuống Thu/Trả tiền liền mạch, không đứt quãng dưới ô ngắn. Ở xs cột xếp dọc,
+                              đường này ẩn (display none) và nối tiếp đi qua khối nối giữa các giai đoạn như cũ.
+                              EN: Solid vertical line under the last box of a parallel track (sm+ side-by-side only, with a following
+                              stage): flex 1 fills the shorter column down to the row baseline, meeting the converge/continue block
+                              right below — the continuing track from its last box (e.g. BILL/INV) down to Pay/Collect is unbroken
+                              under a short box. Hidden at xs (stacked columns), where transitions run through the between-stage
+                              connector as before. */}
+                          {stage.tracks.length > 1 && stageIndex < stages.length - 1 && nodeIndex === track.length - 1 && (
+                            <Box
+                              sx={{
+                                display: desktopConnectorDisplay,
+                                width: 2,
+                                flex: 1,
+                                minHeight: 0,
+                                alignSelf: 'center',
+                                bgcolor: 'text.primary'
+                              }}
+                            />
+                          )}
+                        </Box>
+                      )
+                    })}
+                  </Stack>
+                  {stage.tracks.length > 1 &&
+                    stages[stageIndex + 1]?.continueTrack != null &&
+                    trackIndex !== stages[stageIndex + 1].continueTrack && (
+
+                      // VI: Bản xếp dọc (xs, qua CSS): trục không đi tiếp (vd trục kho) chấm cuối ngay dưới
+                      //     ô của mình để thấy trục đã dừng tại đây, không bị đọc thành nối xuống ô trục sổ
+                      //     sách bên dưới. Ở sm trở lên nó ẩn đi vì khối nối phía dưới đã chấm cuối tại cột.
+                      // EN: Stacked layout (xs, via CSS): a non-continuing track (e.g. warehouse) ends with
+                      //     a dot right under its own box so it reads as stopped here, not as feeding the
+                      //     ledger box below. Hidden from sm up, where the connector below marks the end.
+                      <Box sx={{ display: stackedConnectorDisplay, flexDirection: 'column', alignItems: 'center' }}>
+                        <FlowConnectorLine height={18} />
+                        <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: 'text.primary' }} />
+                      </Box>
+                    )}
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        )
+      })}
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: fixedLayout ? diagramMinWidth : undefined }}>
+        <FlowConnectorLine height={18} />
+        <Box
+          sx={{
+            width: 16,
+            height: 16,
+            borderRadius: '50%',
+            border: '2px solid',
+            borderColor: 'success.main',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}
+        >
+          <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'success.main' }} />
+        </Box>
+      </Box>
+      </Box>
     </Box>
   )
 }
@@ -2054,7 +2839,7 @@ const TaiLieu = () => {
                 </Typography>
                 <Typography sx={bodySx}>
                   Hoạt động của một doanh nghiệp là một chuỗi nghiệp vụ liên kết chặt chẽ. Một đơn mua/bán gắn với
-                  phiếu nhập/giao hàng, hoá đơn và công nợ phát sinh; ngày công đã xác nhận và ngày nghỉ đã duyệt
+                  phiếu nhập/giao hàng, hoá đơn và công nợ phát sinh; chấm công đã đóng trong kỳ và ngày nghỉ đã duyệt
                   gắn với phiếu lương và khoản phải trả. Trên nền tảng ERP thống nhất, cách làm việc hiệu quả là
                   ghi nhận mỗi nghiệp vụ một lần tại nơi phát sinh, để hệ thống tự động nối tiếp các chứng từ liên
                   quan theo đúng trạng thái của chúng. Nhờ đó, người dùng bớt được việc nhập lại và đối chiếu số
@@ -2095,11 +2880,11 @@ const TaiLieu = () => {
                   {[
                     {
                       lead: 'Nhập một lần, hệ thống nối tiếp',
-                      text: 'Bạn chỉ tạo đầu việc tại nơi nghiệp vụ phát sinh: tạo đơn mua/bán, ghi nhận chấm công, lập và duyệt đơn nghỉ. Từ đó, hệ thống sinh phiếu kho khi đơn đã xác nhận, lập một chứng từ hoá đơn ròng theo số dư của đơn mỗi lần bấm Tạo hoá đơn, và tính phiếu lương từ ngày công đã xác nhận, ngày nghỉ đã duyệt cùng quy tắc lương, để thông tin nhập một lần được dùng chung cho toàn bộ chuỗi phía sau.'
+                      text: 'Bạn chỉ tạo đầu việc tại nơi nghiệp vụ phát sinh: tạo đơn mua/bán, ghi nhận chấm công, lập và duyệt đơn nghỉ. Từ đó, hệ thống sinh phiếu kho khi đơn đã xác nhận, lập một chứng từ hoá đơn ròng theo số dư của đơn mỗi lần bấm Tạo hoá đơn, và tính phiếu lương từ chấm công đã đóng trong kỳ, ngày nghỉ đã duyệt cùng quy tắc lương, để thông tin nhập một lần được dùng chung cho toàn bộ chuỗi phía sau.'
                     },
                     {
                       lead: 'Mỗi chứng từ làm đúng vai trò của nó',
-                      text: 'Đơn ghi cam kết thương mại; phiếu kho ghi nhận hàng thực nhập, thực giao và đổi tồn kho; hoá đơn ghi doanh thu, chi phí và công nợ phát sinh từ đơn; chứng từ thanh toán chỉ làm giảm nợ khi đã ghi sổ và đối soát. Nhờ tách rõ vai trò từng chứng từ, giao hàng không tự thành hoá đơn, tiền đã ghi sổ nhưng chưa đối soát không tự hết nợ, và ngày công chưa xác nhận không vào phiếu lương.'
+                      text: 'Đơn ghi cam kết thương mại; phiếu kho ghi nhận hàng thực nhập, thực giao và đổi tồn kho; hoá đơn ghi doanh thu, chi phí và công nợ phát sinh từ đơn; chứng từ thanh toán chỉ làm giảm nợ khi đã ghi sổ và đối soát. Nhờ tách rõ vai trò từng chứng từ, giao hàng không tự thành hoá đơn, tiền đã ghi sổ nhưng chưa đối soát không tự hết nợ, và ca chấm công chưa đóng (chưa giờ ra) chưa có giờ để vào phiếu lương.'
                     },
                     {
                       lead: 'Bạn nhập đầu vào, hệ thống tính con số',
@@ -2113,64 +2898,242 @@ const TaiLieu = () => {
                 </Box>
 
                 <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                  Bản đồ luồng chính
+                  Sơ đồ các luồng xử lý chính
                   <Permalink id='ban-do-luong-chinh' />
                 </Typography>
                 <Typography sx={bodySx}>
                   Mọi nghiệp vụ, dù bắt đầu từ đơn mua/bán hay từ chấm công, đều nằm trên cùng một chuỗi giá trị
                   và kết thúc ở sổ sách, báo cáo, nơi toàn bộ kết quả đã xử lý được tổng hợp thành bức tranh tài
-                  chính của doanh nghiệp. Bản đồ dưới đây thể hiện toàn bộ hệ thống theo chiều đó, đọc từ trên
+                  chính của doanh nghiệp. Sơ đồ dưới đây thể hiện toàn bộ hệ thống theo chiều đó, đọc từ trên
                   xuống:
                 </Typography>
-                <BusinessDiagram nodes={SYSTEM_MAP} />
+                <BranchFlowDiagram stages={SYSTEM_MAP} fixedLayout />
                 <Typography sx={{ ...bodySx, mt: 1.25 }}>{SYSTEM_MAP_NOTE}</Typography>
 
                 <Typography sx={{ ...bodySx, mt: 2.5, fontWeight: 700, color: 'text.primary' }}>
                   Ba chuỗi nghiệp vụ tiêu biểu
                 </Typography>
                 <Typography sx={bodySx}>
-                  Ba chuỗi tiêu biểu dưới đây cho thấy mạch thống nhất trên vận hành trong thực tế. Chuỗi mua và
-                  chuỗi bán là hai chiều ngược nhau của cùng một mạch hàng, chứng từ và tiền; chuỗi lương nối ngày
-                  công đã xác nhận và ngày nghỉ đã duyệt thành khoản phải trả cho người lao động.
+                  Ba chuỗi dưới đây là ba đường đi chính của hệ thống. Mua và bán là hai chiều ngược nhau của
+                  cùng một mạch hàng–tiền: từ đơn đã xác nhận, trục kho (phiếu nhập/giao) và trục sổ sách
+                  (BILL/INV) chạy <strong>song song</strong>, không chờ nhau — kho chỉ đổi tồn kho và số đã
+                  nhận/đã giao khi xác nhận phiếu rồi dừng ở đó; hoá đơn lập từ đơn theo số dư chính sách từng
+                  sản phẩm nên lập trước, cùng lúc hoặc sau khi hàng đi qua kho, và chỉ hoá đơn đã ghi sổ mới
+                  đi tiếp xuống thu/trả tiền. Dấu ∥ trong tiêu đề chuỗi đánh dấu hai bước song song này. Chuỗi
+                  lương đi từ hồ sơ/phiên bản lương, qua hai nguồn giờ thật (chấm công đã đóng ca, đơn nghỉ đã
+                  duyệt) được khung lịch–loại thời gian–quy tắc thời gian áp lên để thành ngày công và
+                  paidAmount, rồi vào bộ máy tính lương thành khoản phải trả 334* — trả lương cũng bằng đối
+                  soát như trả BILL, và SLR nằm trên sổ sách cuối kỳ như hoá đơn.
                 </Typography>
                 {[
                   {
-                    title: 'Mua hàng → Nhập kho → Hoá đơn mua → Trả tiền',
+                    title: 'Mua hàng → Nhập kho ∥ Hoá đơn mua → Trả tiền',
                     anchor: 'luong-thanh-toan-thu-tien',
                     linkLabel: 'Xem Luồng A chi tiết',
-                    nodes: [
-                      { title: 'Yêu cầu báo giá', caption: 'Nhà cung cấp · dòng hàng · thuế mua' },
-                      { title: 'Đơn mua đã xác nhận', caption: 'Sinh phiếu nhập chờ' },
-                      { title: 'Phiếu nhập kho', caption: 'Thực nhận tăng tồn kho và số đã nhận', branch: 'Nhận thiếu → phiếu chờ phần còn lại' },
-                      { title: 'BILL', caption: 'Một chứng từ ròng theo số dư của đơn khi bấm Tạo hoá đơn' },
-                      { title: 'Trả tiền nhà cung cấp', caption: 'Đăng ký, ghi sổ và đối soát một bước', branch: 'Trả một phần nhiều lần; dư chảy sang hoá đơn sau' },
-                      { title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh' }
+                    stages: [
+                      { tracks: [[{ title: 'Yêu cầu báo giá', caption: 'Nhà cung cấp · dòng hàng · thuế mua, ngày giao dự kiến — đơn giá trống thì hệ thống lấy giá nhà cung cấp/giá chuẩn' }]] },
+                      {
+                        label: 'Xác nhận thành đơn mua',
+                        tracks: [
+                          [
+                            {
+                              title: 'Đơn mua đã xác nhận',
+                              caption: 'Xác nhận sinh phiếu nhập ở trạng thái chờ nhập (không giữ chỗ) và mở đường lập BILL từ đơn',
+                              branch: 'Đã nhận/đã lập vẫn sửa được: đưa về yêu cầu báo giá, sửa lượng, xác nhận lại — mọi phiếu mở đều chưa thực nhập thì huỷ-tính-lại toàn bộ, còn phiếu đã thực nhập thì giữ nguyên, chỉ cắt/bổ sung phần chênh'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Từ đơn mua, hai trục chạy song song — không chờ nhau',
+                        trackLabels: ['Trục vật lý · Kho', 'Trục sổ sách · Kế toán'],
+                        tracks: [
+                          [
+                            {
+                              title: 'Phiếu nhập kho / phiếu giao trả',
+                              caption: 'Sinh từ đơn đã xác nhận; sửa lượng trên đơn rồi xác nhận lại thì sinh lại đúng chiều theo chênh với đã nhận thật — phiếu nhập khi cần nhận thêm, phiếu giao trả khi số đặt mới xuống dưới đã nhận. Kho sửa số thực từng dòng rồi xác nhận',
+                              branch: 'Nhận thiếu → backorder phần còn lại khi bật tạo phiếu chờ · Trả nhà cung cấp → phiếu giao trả, chỉ xuất hàng khi kho xác nhận'
+                            },
+                            {
+                              title: 'Xác nhận phiếu — hàng vào/ra kho',
+                              caption: 'Chứng từ ghi nhận hàng thực tế ra/vào kho: xác nhận phiếu nhập → tồn kho và số đã nhận tăng; xác nhận giao trả → tồn kho và số đã nhận giảm, theo số thực. Không ghi chi phí hay phải trả',
+                              branch: 'Trục kho kết thúc ở tồn kho — không nối sang trả tiền. Hàng vừa nhập về tự giữ chỗ tiếp cho phiếu giao/chuyển đang mở còn thiếu'
+                            }
+                          ],
+                          [
+                            {
+                              title: 'BILL',
+                              caption: 'Bấm Tạo hoá đơn từ đơn: một chứng từ ròng theo số dư chính sách từng sản phẩm (số đặt hoặc đã nhận), lập trước/cùng lúc/sau khi nhập. Ghi sổ thì ghi chi phí/giá vốn, thuế đầu vào và phải trả — không tự nhập kho',
+                              branch: 'BE sửa số đã lập từ lưới chứng từ thật trước khi tính số dư; tổng gồm thuế âm → RBILL. Nút hiện theo lưới so với tổng đặt nên có ca hiện nút mà bấm vào báo hết lượng theo mốc chính sách'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Từ BILL đã ghi sổ — chỉ trục sổ sách đi tiếp, trục kho đã kết thúc ở tồn kho',
+                        continueTrack: 1,
+                        tracks: [
+                          [
+                            {
+                              title: 'Trả tiền nhà cung cấp',
+                              caption: 'Đăng ký một bước: tạo + ghi sổ + đối soát đúng số phân bổ từng BILL trong cùng giao dịch; một chứng từ gộp nhiều BILL cùng nhà cung cấp/chiều/tiền tệ/công ty',
+                              branch: 'Ghi sổ tay từ nháp chưa tự đối soát. Trả một phần nhiều lần; trả thừa/trả trước nằm ở khối “Dư nợ chưa phân bổ” trên hoá đơn sau để bấm Thêm áp tiếp; tiền bị gỡ khi đưa hoá đơn về nháp gắn lại tại khối này — Đối soát tay chỉ dự phòng cho cặp dòng khác'
+                            }
+                          ]
+                        ]
+                      },
+                      { tracks: [[{ title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh B02 — chỉ từ bút toán đã ghi sổ' }]] }
                     ]
                   },
                   {
-                    title: 'Bán hàng → Giao hàng → Hoá đơn bán → Thu tiền',
+                    title: 'Bán hàng → Giao hàng ∥ Hoá đơn bán → Thu tiền',
                     anchor: 'luong-thanh-toan-thu-tien-ban',
                     linkLabel: 'Xem Luồng B chi tiết',
-                    nodes: [
-                      { title: 'Báo giá', caption: 'Khách hàng · dòng hàng · thuế bán' },
-                      { title: 'Đơn bán đã xác nhận', caption: 'Sinh phiếu giao và giữ chỗ hàng' },
-                      { title: 'Phiếu giao hàng', caption: 'Giao thực tế trừ tồn kho', branch: 'Thiếu hàng → giao phần có, chờ phần thiếu' },
-                      { title: 'INV', caption: 'Một chứng từ ròng theo số dư của đơn khi bấm Tạo hoá đơn' },
-                      { title: 'Thu tiền khách hàng', caption: 'Đăng ký, ghi sổ và đối soát một bước', branch: 'Thu một phần nhiều lần; dư chảy sang hoá đơn sau' },
-                      { title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh' }
+                    stages: [
+                      { tracks: [[{ title: 'Báo giá', caption: 'Khách hàng · dòng hàng · thuế bán — đơn giá trống thì hệ thống lấy giá niêm yết/bảng giá' }]] },
+                      {
+                        label: 'Xác nhận thành đơn bán',
+                        tracks: [
+                          [
+                            {
+                              title: 'Đơn bán đã xác nhận',
+                              caption: 'Xác nhận sinh phiếu giao và giữ chỗ ngay phần tồn tự do hiện có; đồng thời mở đường lập INV từ đơn',
+                              branch: 'Đã giao/đã lập vẫn sửa được: đưa về báo giá, sửa lượng, xác nhận lại — mọi phiếu mở đều chưa thực nhập thì huỷ-tính-lại toàn bộ, còn phiếu đã thực nhập thì giữ nguyên, chỉ cắt/bổ sung phần chênh'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Từ đơn bán, hai trục chạy song song — không chờ nhau',
+                        trackLabels: ['Trục vật lý · Kho', 'Trục sổ sách · Kế toán'],
+                        tracks: [
+                          [
+                            {
+                              title: 'Phiếu giao hàng / phiếu nhập trả',
+                              caption: 'Sinh từ đơn bán đã xác nhận (tự giữ chỗ tồn tự do hiện có); sửa lượng trên đơn rồi xác nhận lại thì sinh lại đúng chiều theo chênh với đã giao thật — giao thêm hoặc nhập trả. Kho sửa số thực từng dòng rồi xác nhận',
+                              branch: 'Thiếu hàng → giao phần có, phần thiếu chờ hàng về/backorder khi bật tạo phiếu chờ · Khách trả hàng → phiếu nhập trả, chỉ nhận lại khi kho xác nhận'
+                            },
+                            {
+                              title: 'Xác nhận phiếu — hàng ra/vào kho',
+                              caption: 'Chứng từ ghi nhận hàng thực tế ra/vào kho: xác nhận phiếu giao → tồn kho giảm, số đã giao tăng; xác nhận nhập trả → tồn kho tăng, số đã giao giảm, theo số thực. Không ghi doanh thu hay phải thu',
+                              branch: 'Trục kho kết thúc ở tồn kho — không nối sang thu tiền. Hàng vừa nhập về tự giữ chỗ tiếp cho phiếu giao/chuyển đang mở còn thiếu'
+                            }
+                          ],
+                          [
+                            {
+                              title: 'INV',
+                              caption: 'Bấm Tạo hoá đơn từ đơn: một chứng từ ròng theo số dư chính sách từng sản phẩm (số đặt hoặc đã giao), lập trước/cùng lúc/sau khi giao. Ghi sổ thì ghi doanh thu, thuế và phải thu — không tự đổi tồn kho',
+                              branch: 'BE sửa số đã lập từ lưới chứng từ thật trước khi tính số dư; tổng gồm thuế âm → RINV. Nút hiện theo lưới so với tổng đặt nên có ca hiện nút mà bấm vào báo hết lượng theo mốc chính sách'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Từ INV đã ghi sổ — chỉ trục sổ sách đi tiếp, trục kho đã kết thúc ở tồn kho',
+                        continueTrack: 1,
+                        tracks: [
+                          [
+                            {
+                              title: 'Thu tiền khách hàng',
+                              caption: 'Đăng ký một bước: tạo + ghi sổ + đối soát đúng số phân bổ từng INV trong cùng giao dịch; một chứng từ gộp nhiều INV cùng khách hàng/chiều/tiền tệ/công ty',
+                              branch: 'Ghi sổ tay từ nháp chưa tự đối soát. Thu một phần nhiều lần; thu thừa/trả trước nằm ở khối “Dư có chưa phân bổ” trên hoá đơn sau để bấm Thêm áp tiếp; tiền bị gỡ khi đưa hoá đơn về nháp gắn lại tại khối này — Đối soát tay chỉ dự phòng cho cặp dòng khác'
+                            }
+                          ]
+                        ]
+                      },
+                      { tracks: [[{ title: 'Sổ sách cuối kỳ', caption: 'Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh B02 — chỉ từ bút toán đã ghi sổ' }]] }
                     ]
                   },
                   {
                     title: 'Nhân sự → Chấm công, nghỉ phép → Phiếu lương → Trả lương',
                     anchor: 'luong-luong',
                     linkLabel: 'Xem Luồng C chi tiết',
-                    nodes: [
-                      { title: 'Hồ sơ và bộ máy lương', caption: 'Cấu trúc · quy tắc theo thứ tự · sổ lương' },
-                      { title: 'Lịch làm việc, loại thời gian', caption: 'Giờ chuẩn và cách tính ngày công' },
-                      { title: 'Chấm công đã xác nhận', caption: 'Giờ thường, tăng ca đã phân loại sẵn' },
-                      { title: 'Đơn nghỉ đã duyệt', caption: 'Vào phiếu thành dòng nghỉ' },
-                      { title: 'Phiếu lương', caption: 'Ngày công · Tính lương · Nhập liệu', branch: 'Sửa ở nguồn rồi tính lại, không sửa tay dòng tiền' },
-                      { title: 'Trả lương', caption: 'Hàng loạt, từng phần hoặc gắn tiền dư cũ', branch: 'Tiền thừa chảy sang phiếu sau cùng nhân viên' }
+                    stages: [
+                      {
+                        tracks: [
+                          [
+                            {
+                              title: 'Hồ sơ & phiên bản lương của kỳ',
+                              caption: 'Gắn lịch làm việc · mức lương giờ/tháng · cấu trúc lương — nền cho cả hai pha tính lương',
+                              branch: 'Phiên bản lương của kỳ quyết định lấy ca thật hay giờ chuẩn lịch (cờ trên hồ sơ chỉ là mặc định dự phòng); quy tắc thời gian là cấu hình hệ thống theo thứ/ngày lễ, chưa có trang riêng'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Hai nguồn giờ thực tế của kỳ — ghi nhận trước, phân loại sau',
+                        trackLabels: ['Nguồn làm việc', 'Nguồn vắng mặt'],
+                        tracks: [
+                          [
+                            {
+                              title: 'Chấm công — giờ thực tế trong kỳ',
+                              caption: 'Ca có giờ vào/ra (trừ nghỉ giữa ca); chuẩn vận hành: sửa sai giờ rồi xác nhận theo ngày trước khi lập phiếu',
+                              branch: 'Ca đang mở chưa giờ ra = 0 giờ; ca đã đóng vẫn vào ngày công, nhưng đoạn tăng ca chỉ tách trên ca đã xác nhận đã đóng'
+                            }
+                          ],
+                          [
+                            {
+                              title: 'Đơn nghỉ đã duyệt',
+                              caption: 'Đơn nghỉ đã duyệt tới cuối trong kỳ, theo loại nghỉ đã chọn',
+                              branch: 'Duyệt tới cuối sinh dòng nghỉ lịch cá nhân để trừ giờ chuẩn ngày; loại cần cấp phát chỉ duyệt khi còn dư phân bổ đã duyệt'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Áp khung thời gian lên hai nguồn giờ',
+                        tracks: [
+                          [
+                            {
+                              title: 'Lịch làm việc · Loại thời gian · Quy tắc thời gian',
+                              caption: 'Lịch cho giờ chuẩn đã điều chỉnh; loại thời gian cho loại công gắn trên ca/dòng nghỉ, tỷ lệ trả và amount_rate; time rule tách giờ vượt chuẩn thành tăng ca',
+                              branch: 'Time rule khớp đầu tiên theo thứ/ngày lễ, trừ tolerance; chạy khi xác nhận ca đã đóng, khi đọc chấm công (dry-run) và khi tổng hợp ca chưa phân loại; không áp cho đơn nghỉ của người dùng'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Tổng hợp ngày công của kỳ và tính tiền ngày công',
+                        tracks: [
+                          [
+                            {
+                              title: 'Ngày công của kỳ + paidAmount',
+                              caption: 'Gom theo loại thời gian: giờ · số ngày · thành tiền; tổng thành tiền là paidAmount, ghi vào basic_wage trên phiếu',
+                              branch: 'Thành tiền = giờ × đơn giá giờ (lương tháng ÷ tổng giờ chuẩn thô kỳ, hoặc lương giờ) × amount_rate × hệ số premium; lễ toàn công ty chỉ sinh dòng khi ngày đó không có ca/đơn nghỉ cụ thể hơn; không theo chấm công thì lấy giờ chuẩn lịch'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Pha 2 — Đưa tiền ngày công vào bộ máy tính lương',
+                        tracks: [
+                          [
+                            {
+                              title: 'Bộ máy tính lương',
+                              caption: 'Cấu trúc chốt trên phiếu lúc lập (resolve từ hồ sơ/loại cấu trúc) chạy quy tắc theo sequence trên paidAmount, nhập liệu và tham số',
+                              branch: 'paidAmount chỉ thành dòng BASIC khi cấu trúc có quy tắc BASIC đọc nó và điều kiện đạt — thiếu/không đạt thì không có dòng BASIC dù basic_wage vẫn ghi tổng ngày công'
+                            },
+                            {
+                              title: 'Phiếu lương',
+                              caption: 'Ngày công · Tính lương · Nhập liệu — BASIC, phụ cấp, GROSS, khấu trừ, NET',
+                              branch: 'Chi tiết chỉ đọc: sửa ở nguồn; phiếu Nháp bấm Tính lại, phiếu đã Xác nhận muốn sửa phải Đưa về nháp trước'
+                            }
+                          ]
+                        ]
+                      },
+                      {
+                        label: 'Phiếu đã xác nhận còn phải trả',
+                        tracks: [
+                          [
+                            {
+                              title: 'Trả lương',
+                              caption: 'Trả hàng loạt, từng phần nhiều lần hoặc gắn tiền dư cũ — đều đối soát vào dòng phải trả 334*, đóng trọn mới Đã trả',
+                              branch: 'Một chứng từ chỉ gắn một phiếu; trả hàng loạt cũng tách chứng từ theo từng dòng phải trả 334*; chứng từ còn dư áp tiếp sang phiếu sau của cùng nhân viên tại khối “Dư có chưa phân bổ” (áp min theo từng tài khoản 334*)'
+                            }
+                          ]
+                        ]
+                      },
+                      { tracks: [[{ title: 'Sổ sách cuối kỳ', caption: 'SLR và bút toán thanh toán đã ghi sổ nằm trên sổ cái, cân đối thử, cân đối và kết quả kinh doanh như hoá đơn' }]] }
                     ]
                   }
                 ].map(flow => (
@@ -2185,12 +3148,12 @@ const TaiLieu = () => {
                         {flow.linkLabel} <i className='tabler-arrow-right' style={{ fontSize: 13, verticalAlign: -1 }} />
                       </Box>
                     </Stack>
-                    <BusinessDiagram nodes={flow.nodes} />
+                    <BranchFlowDiagram stages={flow.stages} fixedLayout />
                   </Box>
                 ))}
 
                 <Typography component='h3' className='doc-heading' sx={h3Sx}>
-                  Kết luận: hệ thống mang lại gì cho người dùng và doanh nghiệp
+                  Hiệu quả mang lại cho người dùng và doanh nghiệp
                   <Permalink id='ket-luan-tong-quan' />
                 </Typography>
                 <Typography sx={bodySx}>
@@ -2431,18 +3394,24 @@ const TaiLieu = () => {
                   <Permalink id={workflow.anchor} />
                 </Typography>
                 <Typography sx={bodySx}>{workflow.summary}</Typography>
-                {workflow.diagram && workflow.diagram.length > 0 && (
+                {((workflow.diagramStages && workflow.diagramStages.length > 0) ||
+                  (workflow.diagram && workflow.diagram.length > 0)) && (
                   <>
                     <Typography component='h3' className='doc-heading' sx={h3Sx}>
                       Sơ đồ nghiệp vụ
                       <Permalink id={`${workflow.anchor}-so-do-nghiep-vu`} />
                     </Typography>
                     <Typography sx={bodySx}>
-                      Nhìn nhanh toàn bộ chuỗi chứng từ/trạng thái của luồng theo thứ tự xử lý (số trong vòng tròn là thứ tự bước
-                      các bước chi tiết ngay dưới sơ đồ; viên nhỏ bắt đầu bằng ↳ là nhánh phụ hay gặp như backorder,
+                      Nhìn nhanh toàn bộ chuỗi chứng từ/trạng thái của luồng theo thứ tự xử lý (số trong vòng tròn là thứ tự nút trên sơ đồ;
+                      nhãn trên đường nối là chuyển đổi giữa các bước, hai cột cạnh nhau là hai nguồn/nhánh chạy song song từ cùng gốc — trục vật
+                      lý ở kho và trục sổ sách kế toán ở luồng mua/bán, nguồn chấm công và nguồn đơn nghỉ ở luồng lương — chứ không nối tiếp nhau; viên nhỏ bắt đầu bằng ↳ là nhánh phụ hay gặp như backorder,
                       thanh toán một phần):
                     </Typography>
-                    <BusinessDiagram nodes={workflow.diagram} />
+                    {workflow.diagramStages && workflow.diagramStages.length > 0 ? (
+                      <BranchFlowDiagram stages={workflow.diagramStages} />
+                    ) : (
+                      workflow.diagram && <BusinessDiagram nodes={workflow.diagram} />
+                    )}
                     {workflow.diagramNote && <Typography sx={{ ...bodySx, mt: 1.25 }}>{workflow.diagramNote}</Typography>}
                   </>
                 )}

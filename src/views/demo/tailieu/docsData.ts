@@ -91,15 +91,15 @@ export type DocWorkflow = {
 //     with two parallel branches (purchase-sales-warehouse and HR-payroll) converging at payment documents and books.
 export const SYSTEM_MAP: DocDiagramNode[] = [
   { title: 'Dữ liệu nền', caption: 'Cấu hình kế toán · Danh mục & Sản phẩm · Tổ chức, thời gian & cấu hình lương' },
-  { title: 'Phát sinh nghiệp vụ', caption: 'Đơn mua/bán · Nhân viên, chấm công, nghỉ · Phiếu lương' },
+  { title: 'Phát sinh nghiệp vụ', caption: 'Đơn mua/bán · Chấm công và đơn nghỉ' },
   { title: 'Vận động hàng & công', caption: 'Phiếu nhập/giao, đổi tồn với bên ngoài · Chuyển kho nội bộ, đổi vị trí trong kho · Ngày công đã xác nhận' },
   { title: 'Chứng từ tiền', caption: 'Một chứng từ ròng từ đơn mỗi lần Tạo hoá đơn: INV/BILL hoặc RINV/RBILL · Bút toán lương SLR' },
-  { title: 'Thanh toán & đối soát', caption: 'Chứng từ thanh toán gộp nhiều hoá đơn hoặc trả một phần nhiều lần · Dư chưa phân bổ chảy sang chứng từ sau · Đối soát tay, tiền về chưa tự hết nợ' },
-  { title: 'Sổ sách & báo cáo', caption: 'Bút toán → Kế toán → Báo cáo: Cân đối · Cân đối thử · Sổ cái · B02' }
+  { title: 'Thanh toán & đối soát', caption: 'Chứng từ thanh toán gộp nhiều hoá đơn hoặc trả một phần nhiều lần · Dư chưa phân bổ chảy sang chứng từ sau · Tiền đã ghi sổ, chưa đối soát thì chưa hết nợ' },
+  { title: 'Sổ sách & báo cáo', caption: 'Tổng hợp kết quả đã hạch toán → Bảng cân đối · Cân đối thử · Sổ cái · Kết quả kinh doanh B02' }
 ]
 
 export const SYSTEM_MAP_NOTE =
-  'Đọc sơ đồ từ trái sang phải: mỗi cột là đầu ra của cột trước và đầu vào của cột sau. Hai nhánh mua–bán–kho và nhân sự–lương chạy song song nhưng hội tụ ở Chứng từ tiền; mọi nhánh cuối cùng đều chảy về Sổ sách & báo cáo để đối chiếu cuối kỳ. Các luồng A–L ở panel trái là bản chi tiết của từng đoạn trên bản đồ này.'
+  'Đọc sơ đồ từ trên xuống: kết quả của mỗi bước là đầu vào của bước kế tiếp. Hai nhánh mua bán kho và nhân sự lương chạy song song, cùng hội tụ ở chứng từ tiền, thanh toán và sổ sách; kết quả đã hạch toán từ hai nhánh được tổng hợp thành báo cáo kế toán, lớp kết quả cuối cho thấy tình hình tài chính và hoạt động của doanh nghiệp. Các luồng A–L ở panel trái là bản chi tiết của từng đoạn trên bản đồ này.'
 
 export const DOC_FUNCTIONS: DocFunction[] = [
   // ── Cấu hình nền tảng ──────────────────────────────────────────────────────
@@ -2950,7 +2950,7 @@ export const MODULE_GROUPS: { title: string; icon: string; codes: string[]; note
     title: 'Kế toán, Báo cáo',
     icon: 'tabler-chart-bar',
     codes: ['F-11', 'F-12', 'F-13', 'F-14'],
-    note: 'Bộ báo cáo chuẩn cuối kỳ: báo cáo cân đối, bảng cân đối thử, sổ cái và kết quả kinh doanh B02.'
+    note: 'Bộ báo cáo chuẩn cuối kỳ, được tổng hợp từ toàn bộ kết quả đã hạch toán của hệ thống, gồm bảng cân đối, bảng cân đối thử, sổ cái và kết quả kinh doanh B02, cho thấy tình hình tài chính và kết quả hoạt động của doanh nghiệp.'
   },
   {
     title: 'Nhân sự',
@@ -2974,7 +2974,7 @@ export const MODULE_GROUPS: { title: string; icon: string; codes: string[]; note
     title: 'Kho',
     icon: 'tabler-box',
     codes: ['F-09', 'F-10', 'F-19', 'F-20', 'F-37'],
-    note: 'Danh mục, sản phẩm, phiếu nhập kho (từ đơn mua hoặc tạo thủ công ngoài đơn), phiếu giao hàng (từ đơn bán hoặc tạo thủ công, tự giữ chỗ khi sinh phiếu) và chuyển kho nội bộ giữa các vị trí trong cùng công ty; phiếu đã hoàn thành sửa sai bằng phiếu trả ngược.'
+    note: 'Danh mục, sản phẩm, phiếu nhập kho từ đơn mua, phiếu giao hàng từ đơn bán (tự giữ chỗ khi sinh phiếu) và chuyển kho nội bộ giữa các vị trí trong cùng công ty; phiếu đã hoàn thành sửa sai bằng phiếu trả ngược.'
   },
   {
     title: 'Mua hàng',

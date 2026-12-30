@@ -330,31 +330,22 @@ const TaiLieuKienTruc = () => {
   //     bottom). The scrollspy above only moves the highlight; the panel stays where the user scrolled it.
   //     Kept in sync with the user guide in the same change.
 
-  // VI: Lăn chuột trên panel trái/phải thì cuộn TRANG chứ không cuộn panel (đo CDP 2026-12-28: cuộn lồng
-  //     khiến mục trong panel dịch trước khi trang cuộn — cuộn lên một chút từ đáy trang thì panel dịch
-  //     ngược thay vì trang dịch). Panel vẫn cuộn được bằng cách kéo thanh cuộn riêng của nó. Listener
-  //     native không passive vì wheel mặc định của React là passive không preventDefault được.
-  // EN: Mouse wheel over either panel scrolls the PAGE, not the panel (CDP-measured 2026-12-28: nested
-  //     scrolling moved panel items before the page moved — scrolling up a bit from the page bottom
-  //     shifted the panel back instead of the page). Panels remain scrollable by dragging their own
-  //     scrollbar. Native non-passive listener because React's default wheel listener is passive.
-  useEffect(() => {
-    const panels = [leftPanelRef.current, rightPanelRef.current].filter(Boolean) as HTMLElement[]
-
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaX !== 0) return
-
-      e.preventDefault()
-
-      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY
-
-      window.scrollBy(0, dy)
-    }
-
-    panels.forEach(panel => panel.addEventListener('wheel', onWheel, { passive: false }))
-
-    return () => panels.forEach(panel => panel.removeEventListener('wheel', onWheel))
-  }, [])
+  // VI: Lăn chuột trên panel thì cuộn CHÍNH panel đó: hai panel là vùng cuộn riêng (overflowY auto)
+  //     nên rê chuột vào panel nào thì panel đó cuộn trước; panel trái đặt thêm overscrollBehavior
+  //     'contain' (cây mục lục luôn dài hơn màn hình) nên chạm đầu/cuối panel trái không chuỗi sang
+  //     trang, còn panel phải giữ mặc định trình duyệt — trang ít mục con có panel vừa màn hình thì
+  //     cuộn trên đó chuỗi sang trang thay vì thành vùng chết. Muốn cuộn trang thì đưa chuột vào cột
+  //     nội dung. Thay cơ chế 2026-12-28 chặn cuộn panel để cuộn trang theo yêu cầu người dùng
+  //     2026-12-30 (rê chuột trên panel trái mà trang cuộn thay vì panel). Đồng bộ với trang Hướng dẫn.
+  // EN: Mouse wheel over a panel scrolls THAT panel: both panels are their own scroll regions
+  //     (overflowY auto), so the hovered panel scrolls first; the left panel also sets
+  //     overscrollBehavior 'contain' (its tree is always taller than the viewport) so hitting its
+  //     top/bottom never chains into the page, while the right panel keeps the browser default —
+  //     on pages with few sub-items it fits the viewport, and wheeling over it chains into the
+  //     page instead of a dead zone. Hover the content column to scroll the page. Replaces the
+  //     2026-12-28 mechanism that hijacked panel wheel into page scroll, per the user request of
+  //     2026-12-30 (wheel over the left panel scrolled the page, not the panel).
+  //     Kept in sync with the user guide page.
 
   // VI: Hai panel dùng position:fixed (trước đây sticky): lớp panel đứng yên theo cửa sổ nên không bị
   //     trình duyệt raster lại theo vị trí cuộn phân số — đó là nguyên nhân chữ trong panel sticky bị
@@ -811,6 +802,12 @@ const TaiLieuKienTruc = () => {
             height: 'calc(100vh - 58px)',
             overflowY: 'auto',
 
+            // VI: Vùng cuộn độc lập: cuộn trên panel chỉ cuộn panel, chạm đầu/cuối panel không chuỗi
+            //     sang cuộn trang (xem ghi chú cơ chế cuộn ở trên, cạnh effect đặt panel).
+            // EN: Independent scroll region: wheel over the panel scrolls only the panel and does not
+            //     chain into page scroll at its top/bottom (see the scroll-mechanism note above).
+            overscrollBehavior: 'contain',
+
             // VI: Giữ sẵn rãnh thanh cuộn như panel phải để bề ngang text trong panel không xê dịch khi
             //     thanh cuộn của panel xuất hiện/biến mất.
             // EN: Reserve the scrollbar gutter like the right panel so in-panel text width does not shift
@@ -1041,6 +1038,13 @@ const TaiLieuKienTruc = () => {
             right: { xl: 'max(0px, calc((100vw - 1700px) / 2))' },
             height: 'calc(100vh - 58px)',
             overflowY: 'auto',
+
+            // VI: Panel phải không đặt overscrollBehavior 'contain' như panel trái: nhiều trang ít mục
+            //     con nên panel vừa màn hình — giữ mặc định trình duyệt để cuộn trên đó chuỗi sang trang
+            //     thay vì thành vùng chết (xem ghi chú cơ chế cuộn ở trên).
+            // EN: The right panel does not set overscrollBehavior 'contain' like the left panel: on
+            //     pages with few sub-items it fits the viewport, so the browser default lets wheel
+            //     over it chain into the page instead of a dead zone (see the scroll-mechanism note).
 
             // VI: Giữ sẵn rãnh thanh cuộn để bề ngang text trong panel không xê dịch (như trang Hướng dẫn).
             // EN: Reserve the scrollbar gutter so in-panel text width does not shift (like the guide).

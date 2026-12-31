@@ -85,6 +85,29 @@ const scrollToId = (id: string) => {
 
 const functionByCode = new Map(DOC_FUNCTIONS.map(fn => [fn.code, fn] as const))
 
+// VI: Các luồng nghiệp vụ mà các mục nội dung (steps) cũng là mục con trong panel phải và hiển thị không đánh số:
+//     A (mua hàng), B (bán hàng), C (lương), F (chuẩn bị dữ liệu nền nhân sự/tính lương), G (nghỉ phép → phiếu lương),
+//     D (khoá sổ cuối kỳ), E (trả hàng & hoàn tiền), H (sửa sai sau thanh toán), I (định giá kho & closing),
+//     J (cập nhật số lượng trên đơn), K (toàn cảnh bán hàng), L (chuyển kho nội bộ). Các luồng còn lại giữ danh sách đánh số.
+// EN: Workflows whose content items (steps) also appear as right-panel sub-items and render unnumbered:
+//     A (purchasing), B (sales), C (payroll), F (HR/payroll setup), G (leave → payslip), D (period close),
+//     E (returns & refunds), H (fixing paid documents), I (inventory valuation & closing),
+//     J (order quantity updates), K (sales end-to-end), L (internal transfers). Other workflows keep numbered lists.
+const WORKFLOW_SUBITEM_ANCHORS = new Set([
+  'luong-thanh-toan-thu-tien',
+  'luong-thanh-toan-thu-tien-ban',
+  'luong-luong',
+  'luong-chuan-bi-du-lieu-nhan-su',
+  'luong-nghi-phep-phieu-luong',
+  'luong-cuoi-ky',
+  'luong-tra-hang-hoan-tien',
+  'luong-sua-sai-da-thanh-toan',
+  'luong-dinh-gia-kho-closing',
+  'luong-cap-nhat-so-luong-don',
+  'luong-ban-hang-toan-canh',
+  'luong-chuyen-kho-noi-bo'
+])
+
 // VI: Các mục con của một trang lớn để panel phải hiển thị: id là neo của đúng tiêu đề con trong cột
 //     nội dung, depth 1 là mục con cấp dưới (các mục H4 trong khối Chi tiết kỹ thuật). Điều kiện hiện
 //     từng mục con bám đúng điều kiện render của khối tương ứng trong renderFunctionArticle/
@@ -117,9 +140,25 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
   const workflow = DOC_WORKFLOWS.find(w => w.anchor === sectionId)
 
   if (workflow) {
-    return (workflow.diagramStages && workflow.diagramStages.length > 0) || (workflow.diagram && workflow.diagram.length > 0)
-      ? [{ id: `${workflow.anchor}-so-do-nghiep-vu`, label: 'Sơ đồ nghiệp vụ' }]
-      : []
+    const items: DocSubItem[] = []
+
+    if ((workflow.diagramStages && workflow.diagramStages.length > 0) || (workflow.diagram && workflow.diagram.length > 0)) {
+      items.push({ id: `${workflow.anchor}-so-do-nghiep-vu`, label: 'Sơ đồ nghiệp vụ' })
+    }
+
+    // VI: Riêng các luồng trong WORKFLOW_SUBITEM_ANCHORS: các mục nội dung của luồng cũng là các mục con
+    //     trong panel phải; id neo vào đúng dòng mục tương ứng trong cột nội dung (xem khối render bước ở
+    //     dưới), nhãn bỏ số thứ tự đầu tiêu đề như cách hiển thị trong nội dung.
+    // EN: Only for workflows in WORKFLOW_SUBITEM_ANCHORS: the workflows' content items are also
+    //     right-panel sub-items; each id anchors its corresponding item row in the content column (see the
+    //     step rendering below), and labels drop the leading item number just like the in-content display.
+    if (WORKFLOW_SUBITEM_ANCHORS.has(workflow.anchor)) {
+      workflow.steps.forEach((step, index) => {
+        items.push({ id: `${workflow.anchor}-buoc-${index + 1}`, label: step.title.replace(/^\d+\.\s*/, '') })
+      })
+    }
+
+    return items
   }
 
   const fn = DOC_FUNCTIONS.find(f => f.anchor === sectionId)
@@ -342,12 +381,12 @@ const BusinessDiagram = ({ nodes }: { nodes: DocDiagramNode[] }) => {
 //     suggests the tracks are sequential. On narrow screens the two columns stack in track order (left
 //     first) while track and transition captions keep the parallel meaning. Pure presentation from
 //     docsData (`DocFlowStage`), no diagram library added.
-// VI: Cờ `fixedLayout` (chỉ các sơ đồ ở mục Tổng quan hệ thống): giữ cấu trúc hai cột ở bề rộng thiết kế
-//     và cuộn ngang trong khung — đúng cách sơ đồ Mermaid ở khối kỹ thuật (Bút toán) giữ hình dạng khi hẹp
-//     màn hình — thay vì xếp dọc lại làm các nút dịch vị trí. Toàn bộ sơ đồ còn thu/phóng được như một ảnh
-//     (SVG của Mermaid co theo khung nhìn tới mức tối thiểu 560px): bề rộng khung đo được sau khi gắn làm
-//     hệ số thu nhỏ tới mức đó, nút thu/phóng trên khung nhân thêm hệ số người dùng chọn.
-// EN: `fixedLayout` flag (Overview-section diagrams only): keeps the two-column structure at its design
+// VI: Cờ `fixedLayout` (các sơ đồ ở mục Tổng quan hệ thống và mọi sơ đồ ở các trang Luồng nghiệp vụ): giữ cấu
+//     trúc các cột ở bề rộng thiết kế và cuộn ngang trong khung — đúng cách sơ đồ Mermaid ở khối kỹ thuật
+//     (Bút toán) giữ hình dạng khi hẹp màn hình — thay vì xếp dọc lại làm các nút dịch vị trí. Toàn bộ sơ đồ
+//     còn thu/phóng được như một ảnh (SVG của Mermaid co theo khung nhìn tới mức tối thiểu 560px): bề rộng
+//     khung đo được sau khi gắn làm hệ số thu nhỏ tới mức đó, nút thu/phóng trên khung nhân thêm hệ số người dùng chọn.
+// EN: `fixedLayout` flag (Overview-section diagrams and every Workflow-page diagram): keeps the column structure at its design
 //     width inside a horizontal-scroll frame — exactly how the Mermaid diagrams in the technical block
 //     (Journal Entries) keep their shape on narrow screens — instead of restacking and moving the nodes.
 //     The whole diagram also scales like an image (Mermaid's SVG shrinks with the viewport down to its
@@ -404,10 +443,10 @@ const FlowArrowHead = () => (
 const FLOW_TRACK_GAP = 8
 const FLOW_FIXED_TRACK_GAP = 18
 
-// VI: Mức thu/phóng chỉnh tay của sơ đồ `fixedLayout` (Tổng quan) và mức sàn hiệu dụng khi tự thu theo bề
-//     rộng khung — cùng mức 560px với `minWidth` của SVG Mermaid ở khối kỹ thuật, để sơ đồ chỉ cuộn ngang
-//     khi khung hẹp hơn mức sàn này.
-// EN: Manual zoom levels of `fixedLayout` diagrams (Overview) and the effective floor when auto-shrinking
+// VI: Mức thu/phóng chỉnh tay của sơ đồ `fixedLayout` (Tổng quan và Luồng nghiệp vụ) và mức sàn hiệu dụng khi
+//     tự thu theo bề rộng khung — cùng mức 560px với `minWidth` của SVG Mermaid ở khối kỹ thuật, để sơ đồ chỉ
+//     cuộn ngang khi khung hẹp hơn mức sàn này.
+// EN: Manual zoom levels of `fixedLayout` diagrams (Overview and Workflows) and the effective floor when auto-shrinking
 //     to the frame width — the same 560px as the Mermaid SVG `minWidth` in the technical block, so the
 //     diagram only scrolls sideways once the frame is narrower than that floor.
 const FLOW_ZOOM_PERCENTS = [60, 75, 90, 100, 110, 125, 150] as const
@@ -589,7 +628,7 @@ const FlowNodeBox = ({ node, num, isLast }: { node: DocDiagramNode; num: string;
         //     bằng ô đối diện ở cột song song (trước đây ô cuối cột song song giữ height 100% nên hộp chữ ngắn
         //     phình cao theo cột cao hơn, khoảng trống nằm trong khung viền); mô tả dài vẫn bị trần cột và xuống
         //     dòng theo chiều dọc. Trần bề ngang nằm ở giai đoạn (`stageWidth`: song song 740px, riêng
-        //     `fixedLayout` ở Tổng quan 850px với khe cột 18px, một cột 500px,
+        //     `fixedLayout` ở Tổng quan/Luồng nghiệp vụ 850px với khe cột 18px, một cột 500px,
         //     căn giữa — ưu tiên chiều dọc hơn kéo rộng) nên ô dài không kéo sơ đồ rộng mãi ra mà xuống dòng;
         //     padding ô và viên mô tả phụ cũng thu nhỏ cho khung sát chữ, chữ trong ô canh đều hai mép.
         //     Đường hội tụ/đi tiếp phía dưới giai đoạn vẫn đặt theo tâm cột; dưới ô cuối mỗi cột song song có
@@ -601,7 +640,7 @@ const FlowNodeBox = ({ node, num, isLast }: { node: DocDiagramNode; num: string;
         //     of a parallel track kept height 100%, so a short-text box ballooned to the taller column with the slack
         //     inside its border); long captions still cap at the column width and wrap downwards. The width ceiling
         //     lives on the stage (`stageWidth`: 740px parallel, 850px with an 18px column gap for `fixedLayout`
-        //     Overview diagrams, 500px single column, centred — vertical over wide) so
+        //     Overview/Workflow diagrams, 500px single column, centred — vertical over wide) so
         //     long boxes wrap instead of stretching the diagram wider; box padding and the side-note pill stay tight
         //     so frames sit close to their text, and the text inside a box is justified. The converge/continue
         //     connector below a stage still sits at the column centres; under the last box of each parallel track a
@@ -726,21 +765,52 @@ const BranchFlowDiagram = ({ stages, fixedLayout = false }: { stages: DocFlowSta
 
   // VI: Trần bề ngang của giai đoạn căn giữa — ưu tiên dọc hơn kéo rộng: song song tối đa 740px, một cột
   //     500px (đã tăng thêm 50px theo góp ý 2026-12-30), nên trên màn rộng sơ đồ không giãn theo chiều ngang
-  //     mà chữ xuống dòng, hộp ôm sát chữ hơn và sơ đồ gọn theo chiều dọc. Riêng `fixedLayout` ở Tổng quan,
-  //     giai đoạn song song nới lên 850px và khe cột 18px (tổng ngang +110px so với 740px/khe 8px, trong đó
+  //     mà chữ xuống dòng, hộp ôm sát chữ hơn và sơ đồ gọn theo chiều dọc. Riêng `fixedLayout` (Tổng quan và
+  //     Luồng nghiệp vụ), giai đoạn hai cột nới lên 850px và khe cột 18px (tổng ngang +110px so với 740px/khe 8px, trong đó
   //     khe giữa hai node +10px; 850px gồm đợt đầu nới lên 800px và đợt này thêm 50px nữa) theo yêu cầu người
   //     dùng để các node không dính nhau. Khối rẽ/hội tụ/đi tiếp
   //     dùng cùng trần này (căn giữa) để tâm cột theo % luôn khớp tâm thật của ô.
   // EN: Centred width ceiling per stage — vertical over wide: at most 740px for parallel stages, 500px for
   //     single-column ones (widened by another 50px per 2026-12-30 feedback), so on wide screens the diagram
   //     stops stretching sideways, boxes hug their text tighter and the diagram stays compact vertically.
-  //     `fixedLayout` Overview diagrams widen parallel stages to 850px with an 18px column gap (+110px total
+  //     `fixedLayout` Overview/Workflow diagrams widen two-column stages to 850px with an 18px column gap (+110px total
   //     versus 740px/8px, of which +10px between the node boxes; 850px includes the earlier widening to 800px
   //     plus another 50px now) per user request so nodes no longer touch.
   //     Fork/converge/continue blocks share this ceiling (centred) so their percentage column centres always
   //     match the boxes' real centres.
   const trackGap = fixedLayout ? FLOW_FIXED_TRACK_GAP : FLOW_TRACK_GAP
-  const stageWidth = (stage: DocFlowStage) => (stage.tracks.length > 1 ? (fixedLayout ? 850 : 740) : 500)
+
+  // VI: Giai đoạn hơn hai cột (vd bốn đầu mối hội tụ ở Luồng F) nới trần theo số cột (370px/cột, tối đa 1180px;
+  //     hai cột giữ nguyên 740px như cũ) để mỗi ô còn đủ bề ngang đọc được — áp cả khi `fixedLayout` (mốc 850px
+  //     chỉ dành cho đúng hai cột; bốn cột mà ép 850px thì mỗi ô chỉ còn ~200px, chữ xuống dòng rất dài).
+  // EN: Stages with more than two columns (e.g. the four converging inputs in Workflow F) widen the ceiling
+  //     per column (370px each, capped at 1180px; two columns keep the previous 740px) so each box stays readable
+  //     — also under `fixedLayout` (the 850px mark is for exactly two columns; squeezing four into 850px would
+  //     leave ~200px per box and very tall wrapped text).
+  const baseStageWidth = (stage: DocFlowStage) =>
+    stage.tracks.length > 1
+      ? fixedLayout && stage.tracks.length === 2
+        ? 850
+        : Math.min(1180, 370 * stage.tracks.length)
+      : 500
+
+  // VI: Giai đoạn một cột khai `wide` (vd Hồ sơ nhân viên/Chạy thử ở Luồng F, nằm dưới hàng bốn cột hội tụ) giãn
+  //     tràn hết bề rộng của giai đoạn song song rộng nhất trong sơ đồ thay vì trần 500px: hộp chữ dài đỡ xuống
+  //     dòng dọc (sơ đồ thấp đi rõ rệt), hai mép hộp thẳng hàng với hàng trên và mọi node phân bổ đều trên cùng
+  //     bề ngang thiết kế. Đường nối vẫn căn giữa nên tâm mũi tên không đổi; `diagramMinWidth` bên dưới tính từ
+  //     chính hàm này nên bề rộng thiết kế của cả sơ đồ không thay đổi.
+  // EN: A single-column stage flagged `wide` (e.g. Employee Profile / Trial run in Workflow F, under the converging
+  //     four-column row) stretches across the widest parallel stage of the diagram instead of the 500px ceiling:
+  //     long captions wrap far less (the diagram gets noticeably shorter), box edges line up with the row above and
+  //     every node spreads evenly across the same design width. Connectors stay centre-aligned, so arrow centres
+  //     do not move; `diagramMinWidth` below derives from this same helper, so the diagram's design width is unchanged.
+  const widestParallelWidth = stages.reduce(
+    (max, stage) => (stage.tracks.length > 1 ? Math.max(max, baseStageWidth(stage)) : max),
+    0
+  )
+
+  const stageWidth = (stage: DocFlowStage) =>
+    stage.wide ? Math.max(baseStageWidth(stage), widestParallelWidth) : baseStageWidth(stage)
 
   // VI: Bề rộng thiết kế cố định khi `fixedLayout`: rộng nhất trong các giai đoạn (850px khi có giai đoạn hai
   //     cột như mọi sơ đồ Tổng quan), mọi khối con (điểm đầu/cuối và từng giai đoạn) giữ bề rộng tối thiểu này
@@ -967,9 +1037,9 @@ const BranchFlowDiagram = ({ stages, fixedLayout = false }: { stages: DocFlowSta
                 display: 'grid',
                 gridTemplateColumns: fixedLayout
                   ? stage.tracks.length > 1
-                    ? '1fr 1fr'
+                    ? `repeat(${stage.tracks.length}, minmax(0, 1fr))`
                     : '1fr'
-                  : { xs: '1fr', sm: stage.tracks.length > 1 ? '1fr 1fr' : '1fr' },
+                  : { xs: '1fr', sm: stage.tracks.length > 1 ? `repeat(${stage.tracks.length}, minmax(0, 1fr))` : '1fr' },
                 gap: fixedLayout ? `${trackGap}px` : { xs: 1.5, sm: 2 },
                 width: '100%',
                 maxWidth: stageWidth(stage),
@@ -1505,9 +1575,36 @@ const TaiLieu = () => {
   }, [searchOpen])
   const [activeId, setActiveId] = useState<string>('tong-quan')
 
+  // VI: Mọi nhóm trong cây menu trái mặc định THU LẠI (mũi tên trên hàng nhóm xổ ra/thu vào bằng tay);
+  //     nhóm chứa trang đang xem tự mở khi chuyển trang tới (effect ngay dưới), và khi tìm kiếm thì mọi
+  //     nhóm có kết quả đều mở để thấy ngay các mục khớp thay vì phải xổ từng nhóm.
+  // EN: Every group in the left-tree menu starts COLLAPSED (the arrow on the group row expands/collapses
+  //     it manually); the group holding the page being viewed opens itself when navigating there (effect
+  //     below), and while searching every group with matches opens so hits are visible right away.
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(MODULE_GROUPS.map(g => [g.title, true]))
+    Object.fromEntries(MODULE_GROUPS.map(g => [g.title, false]))
   )
+
+  const [workflowsExpanded, setWorkflowsExpanded] = useState(false)
+
+  // VI: Tự mở nhóm chứa trang đang xem (nhóm chức năng gắn với mục đích đang mở, hoặc mục “Luồng nghiệp vụ”
+  //     khi đang xem một luồng) để mục active luôn thấy được trong cây; người dùng vẫn thu tay được sau đó.
+  // EN: Auto-open the group holding the current page (the function group owning the open item, or the
+  //     "Workflows" section while viewing a workflow) so the active item stays visible in the tree; the
+  //     user can still collapse it manually afterwards.
+  useEffect(() => {
+    if (DOC_WORKFLOWS.some(w => w.anchor === activeId)) {
+      setWorkflowsExpanded(true)
+
+      return
+    }
+
+    const owner = MODULE_GROUPS.find(g => g.codes.some(code => functionByCode.get(code)?.anchor === activeId))
+
+    if (owner) {
+      setExpandedGroups(prev => (prev[owner.title] ? prev : { ...prev, [owner.title]: true }))
+    }
+  }, [activeId])
 
   // VI: Mở một trang lớn: đổi trang đang hiển thị ở content và đưa trang về đầu (không cuộn qua các
   //     trang lớn khác như bản một trang dài trước đây).
@@ -1887,10 +1984,12 @@ const TaiLieu = () => {
 
   // VI: Mục con hai panel không tô đậm khi đang xem (cuộn tới) hay khi rê chuột. Đổi màu chính + gạch chân
   //     text chỉ áp cho mục active; rê chuột chỉ đổi màu nền (không đổi màu chữ, không gạch chân). Khung màu
-  //     nền quanh mục có bo góc 0px.
+  //     nền quanh mục có bo góc 0px. Mục con (depth 1) lùi phải thêm một nhịp so với mục cấp trên để phân biệt
+  //     cấp trong cây menu trái.
   // EN: Sub-items in both panels do not bold when active (scrolled to) or hovered. Primary color + underlined
   //     text apply only to the active item; hover changes only the background (no text color, no underline).
-  //     The background frame around each item has a 0px radius.
+  //     The background frame around each item has a 0px radius. Depth-1 sub-items indent one extra step in
+  //     from their parent row so the left-tree hierarchy reads clearly.
   const sidebarLinkSx = (isActive: boolean, depth = 0) =>
     ({
       display: 'flex',
@@ -1898,7 +1997,7 @@ const TaiLieu = () => {
       gap: 0.75,
       px: 1.5,
       py: '5px',
-      pl: 1.5 + depth * 1.75,
+      pl: 1.5 + depth * 2.75,
       borderRadius: 0,
       cursor: 'pointer',
       fontSize: '0.9rem',
@@ -2098,7 +2197,11 @@ const TaiLieu = () => {
 
   const renderFunctionArticle = (fn: DocFunction) => (
     <Box key={fn.code} id={fn.anchor} sx={{ scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-      <Typography component='h2' className='doc-heading' sx={h2Sx}>
+      {/* VI: mt 0.5 như các trang lớn khác: bài chức năng luôn là khối đầu tiên trên trang của nó (khối nhóm cha đã bỏ) nên
+          không giữ khoảng cách mt mặc định của h2Sx ở đầu trang.
+          EN: mt 0.5 like the other large pages: the function article is always the first block on its page (parent-group block
+          removed), so the default h2Sx top margin does not apply at the page top. */}
+      <Typography component='h2' className='doc-heading' sx={{ ...h2Sx, mt: 0.5 }}>
         {fn.title}
         <Permalink id={fn.anchor} />
       </Typography>
@@ -2350,28 +2453,78 @@ const TaiLieu = () => {
 
   const renderSidebarTree = () => (
     <Stack spacing={0.25}>
+      {/* VI: Căn lề một đường thẳng đứng cho mọi hàng ngang cấp: padding trái 1.5 (6px) + ô mũi tên 15px + gap 0.75 (3px)
+          = nhãn bắt đầu ở 24px — hàng nhóm/“Luồng nghiệp vụ” có mũi tên thật, mục thường dùng ô mũi tên ẩn
+          (visibility: hidden) giữ chỗ bằng đúng bề rộng đó. Mục con ghi đè pl: 9 (36px) để nhãn lùi 12px vào trong
+          so với nhãn cha ở 24px, thay vì bị lồi ra ngoài cha như pl mặc định của sidebarLinkSx theo depth.
+          EN: One vertical line for every same-level row: left padding 1.5 (6px) + 15px chevron slot + gap 0.75 (3px)
+          puts every label at 24px — group/“Workflows” rows carry a real chevron, plain rows use a hidden chevron
+          slot reserving the same width. Sub-items override pl to 9 (36px) so their label sits 12px inside the
+          parent label at 24px instead of protruding past it as sidebarLinkSx's default depth padding did. */}
       {[
         { id: 'tong-quan', label: 'Tổng quan hệ thống' },
         { id: 'bat-dau-nhanh', label: 'Bắt đầu nhanh' },
         { id: 'quy-uoc-chung', label: 'Quy ước dùng chung' }
       ].map(item => (
         <Box key={item.id} sx={sidebarLinkSx(activeId === item.id)} onClick={() => selectSection(item.id)}>
+          <Box component='i' className='tabler-chevron-right' sx={{ fontSize: 15, visibility: 'hidden', flexShrink: 0 }} />
           {item.label}
         </Box>
       ))}
 
-      <Box sx={{ px: 1.5, pt: 1.75, pb: 0.5, fontSize: '0.72rem', fontWeight: 800, letterSpacing: 0.8, color: 'text.disabled', textTransform: 'uppercase' }}>
-        Luồng nghiệp vụ
+      {/* VI: Mục “Luồng nghiệp vụ” là một nhóm thu/xổ được như các nhóm chức năng bên dưới: mặc định thu lại,
+          hàng tiêu đề mang mũi tên xoay để xổ ra/thu vào; đang xem một luồng thì tự mở (effect theo activeId). */}
+      {/* EN: The "Workflows" section collapses/expands like the function groups below: collapsed by default,
+          its header row carries a rotating arrow to open/close it; viewing a workflow opens it (activeId effect). */}
+      <Box sx={{ mt: 0.75 }}>
+        {/* VI: Không dùng spacing của Stack ở hai hàng nhóm (spacing đó cộng margin cho từng child, sẽ lệch với gap của mục thường);
+            cả hai hàng chỉ dùng flex gap 0.75 như sidebarLinkSx để nhãn bắt đầu đúng cùng một mốc 24px.
+            EN: No Stack `spacing` on the two group headers (it adds per-child margin, drifting from plain rows' gap);
+            both headers rely solely on flex gap 0.75 like sidebarLinkSx so labels start at the same 24px mark. */}
+        <Stack
+          direction='row'
+          alignItems='center'
+          sx={{
+            gap: 0.75,
+            px: 1.5,
+            pt: 1.75,
+            pb: 0.5,
+            cursor: 'pointer',
+            fontSize: '0.72rem',
+            fontWeight: 800,
+            letterSpacing: 0.8,
+            color: 'text.disabled',
+            textTransform: 'uppercase',
+            '&:hover': { bgcolor: 'action.hover' }
+          }}
+          onClick={() => setWorkflowsExpanded(prev => !prev)}
+        >
+          <Box
+            component='i'
+            className='tabler-chevron-right'
+            sx={{ fontSize: 15, transition: 'transform .15s ease', transform: workflowsExpanded ? 'rotate(90deg)' : 'none' }}
+          />
+          <Box sx={{ flex: 1 }}>Luồng nghiệp vụ</Box>
+        </Stack>
+        <Collapse in={workflowsExpanded} timeout={180}>
+          <Stack spacing={0.25}>
+            {DOC_WORKFLOWS.map(w => (
+              <Box
+                key={w.anchor}
+                sx={{ ...sidebarLinkSx(activeId === w.anchor, 1), pl: 9 }}
+                onClick={() => selectSection(w.anchor)}
+              >
+                {w.title.replace(/^Luồng [A-Z], /, '')}
+              </Box>
+            ))}
+          </Stack>
+        </Collapse>
       </Box>
-      {DOC_WORKFLOWS.map(w => (
-        <Box key={w.anchor} sx={sidebarLinkSx(activeId === w.anchor, 1)} onClick={() => selectSection(w.anchor)}>
-          <i className={w.icon} style={{ fontSize: 16 }} />
-          {w.title.replace(/^Luồng [A-Z], /, '')}
-        </Box>
-      ))}
 
       {MODULE_GROUPS.map(group => {
-        const expanded = expandedGroups[group.title] ?? true
+        // VI: Mặc định thu lại (state khởi tạo false ở trên); đang tìm kiếm thì mở để thấy kết quả khớp.
+        // EN: Collapsed by default (initial state false above); forced open while searching so matches show.
+        const expanded = searching || (expandedGroups[group.title] ?? false)
 
         const groupFns = group.codes
           .map(code => functionByCode.get(code))
@@ -2385,7 +2538,6 @@ const TaiLieu = () => {
             <Stack
               direction='row'
               alignItems='center'
-              spacing={0.5}
               sx={{
                 ...sidebarLinkSx(false),
                 fontWeight: 700,
@@ -2400,7 +2552,6 @@ const TaiLieu = () => {
                 className='tabler-chevron-right'
                 sx={{ fontSize: 15, transition: 'transform .15s ease', transform: expanded ? 'rotate(90deg)' : 'none' }}
               />
-              <i className={group.icon} style={{ fontSize: 16, color: primary }} />
               <Box sx={{ flex: 1 }}>{group.title}</Box>
             </Stack>
             <Collapse in={expanded} timeout={180}>
@@ -2408,7 +2559,7 @@ const TaiLieu = () => {
                 {groupFns.map(fn => (
                   <Box
                     key={fn!.code}
-                    sx={sidebarLinkSx(activeId === fn!.anchor, 1)}
+                    sx={{ ...sidebarLinkSx(activeId === fn!.anchor, 1), pl: 9 }}
                     onClick={() => selectSection(fn!.anchor)}
                   >
                     {fn!.title}
@@ -2428,6 +2579,7 @@ const TaiLieu = () => {
         { id: 'cau-hoi-thuong-gap', label: 'Câu hỏi thường gặp' }
       ].map(item => (
         <Box key={item.id} sx={sidebarLinkSx(activeId === item.id)} onClick={() => selectSection(item.id)}>
+          <Box component='i' className='tabler-chevron-right' sx={{ fontSize: 15, visibility: 'hidden', flexShrink: 0 }} />
           {item.label}
         </Box>
       ))}
@@ -3402,13 +3554,19 @@ const TaiLieu = () => {
                       <Permalink id={`${workflow.anchor}-so-do-nghiep-vu`} />
                     </Typography>
                     <Typography sx={bodySx}>
-                      Nhìn nhanh toàn bộ chuỗi chứng từ/trạng thái của luồng theo thứ tự xử lý (số trong vòng tròn là thứ tự nút trên sơ đồ;
-                      nhãn trên đường nối là chuyển đổi giữa các bước, hai cột cạnh nhau là hai nguồn/nhánh chạy song song từ cùng gốc — trục vật
-                      lý ở kho và trục sổ sách kế toán ở luồng mua/bán, nguồn chấm công và nguồn đơn nghỉ ở luồng lương — chứ không nối tiếp nhau; viên nhỏ bắt đầu bằng ↳ là nhánh phụ hay gặp như backorder,
-                      thanh toán một phần):
+                      {workflow.diagramIntro ??
+                        'Nhìn nhanh toàn bộ chuỗi chứng từ/trạng thái của luồng theo thứ tự xử lý (số trong vòng tròn là thứ tự nút trên sơ đồ; nhãn trên đường nối là chuyển đổi giữa các bước, hai cột cạnh nhau là hai nguồn/nhánh chạy song song từ cùng gốc — trục vật lý ở kho và trục sổ sách kế toán ở luồng mua/bán, nguồn chấm công và nguồn đơn nghỉ ở luồng lương — chứ không nối tiếp nhau; viên nhỏ bắt đầu bằng ↳ là nhánh phụ của nút phía trên nó):'}
                     </Typography>
                     {workflow.diagramStages && workflow.diagramStages.length > 0 ? (
-                      <BranchFlowDiagram stages={workflow.diagramStages} />
+
+                      /* VI: Mọi sơ đồ luồng dùng `fixedLayout` như sơ đồ ở Tổng quan: canvas giữ bề rộng thiết kế,
+                         tự thu vừa khung tới mức sàn 560px hiệu dụng, cuộn ngang khi tràn và phóng/thu bằng nút
+                         zoom trên khung (60–150%, đặt lại 100%) — thay cách xếp dọc hai cột ở màn hẹp trước đây.
+                         EN: Every workflow diagram uses `fixedLayout` like the Overview diagrams: a fixed
+                         design-width canvas, auto-fit down to the 560px effective floor, sideways scrolling on
+                         overflow, and frame zoom buttons (60–150%, reset to 100%) — replacing the previous
+                         narrow-screen column stacking. */
+                      <BranchFlowDiagram stages={workflow.diagramStages} fixedLayout />
                     ) : (
                       workflow.diagram && <BusinessDiagram nodes={workflow.diagram} />
                     )}
@@ -3428,9 +3586,45 @@ const TaiLieu = () => {
                     </Typography>
                   </Box>
                 )}
-                <Box component='ol' sx={{ ...docOlSx, mt: 1.5 }}>
-                  {workflow.steps.map(step => (
-                    <Box component='li' key={step.title} sx={{ ...bodySx, mb: 1.1 }}>
+                <Box
+                  component={
+                    WORKFLOW_SUBITEM_ANCHORS.has(workflow.anchor) ? 'ul' : 'ol'
+                  }
+                  sx={{
+                    ...docOlSx,
+                    mt: 1.5,
+
+                    // VI: Các luồng trong WORKFLOW_SUBITEM_ANCHORS không đánh số các mục nội dung (tiêu đề bước đã bỏ số đầu mục trong dữ liệu);
+                    //     các luồng khác giữ nguyên danh sách đánh số như cũ.
+                    // EN: Workflows in WORKFLOW_SUBITEM_ANCHORS show their content items unnumbered (step titles already drop their
+                    //     leading numbers in the data); every other workflow keeps the numbered list as before.
+                    ...(WORKFLOW_SUBITEM_ANCHORS.has(workflow.anchor)
+                      ? { listStyleType: 'none' as const, paddingInlineStart: 0 }
+                      : {})
+                  }}
+                >
+                  {workflow.steps.map((step, index) => (
+                    <Box
+                      component='li'
+                      key={step.title}
+
+                      // VI: Neo của mục con panel phải ở các luồng trong WORKFLOW_SUBITEM_ANCHORS (id `-buoc-N` theo thứ tự mục trong luồng);
+                      //     mốc cuộn cùng chuẩn các tiêu đề khác để mục không dính dưới header cố định khi bấm panel.
+                      // EN: Right-panel sub-item anchor for workflows in WORKFLOW_SUBITEM_ANCHORS (`-buoc-N` ids in workflow order); the
+                      //     scroll margin matches the other headings so items do not hide under the sticky header.
+                      id={
+                        WORKFLOW_SUBITEM_ANCHORS.has(workflow.anchor)
+                          ? `${workflow.anchor}-buoc-${index + 1}`
+                          : undefined
+                      }
+                      sx={{
+                        ...bodySx,
+                        mb: 1.1,
+                        ...(WORKFLOW_SUBITEM_ANCHORS.has(workflow.anchor)
+                          ? { scrollMarginTop: { xs: 81.5, sm: 78 } }
+                          : {})
+                      }}
+                    >
                       <Box component='span' sx={{ fontWeight: 700, color: 'text.primary' }}>
                         {step.title.replace(/^\d+\.\s*/, '')}.
                       </Box>{' '}
@@ -3451,12 +3645,16 @@ const TaiLieu = () => {
               if (fns.length === 0) return null
 
               return (
+
+                /* VI: Trang chức năng không còn hiện tiêu đề + mô tả của nhóm cha (vd "Kế toán, Nghiệp vụ" kèm note của MODULE_GROUPS)
+                   ở đầu trang nữa: trang mở thẳng bằng tiêu đề và mục đích của chính chức năng, hết lặp thông tin của mục cha trên
+                   từng trang con. Note của nhóm vẫn còn ở danh sách "Các phân hệ chính" trong Tổng quan; neo `nhom-...` giữ trên
+                   khung bao để liên kết tới nhóm cũ không gãy.
+                   EN: Function pages no longer show the parent group's heading + note (e.g. "Kế toán, Nghiệp vụ" with its
+                   MODULE_GROUPS note) at the top: the page opens directly with the function's own title and purpose, with no
+                   parent text repeated on every sub-page. Group notes remain in the Overview "Các phân hệ chính" list; the
+                   `nhom-...` anchor stays on the wrapper so existing group links keep working. */
                 <Box key={group.title} id={`nhom-${group.codes[0].toLowerCase()}`} sx={{ scrollMarginTop: { xs: 81.5, sm: 78 } }}>
-                  <Typography component='h2' className='doc-heading' sx={{ ...h2Sx, mt: 0.5 }}>
-                    {group.title}
-                    <Permalink id={`nhom-${group.codes[0].toLowerCase()}`} />
-                  </Typography>
-                  <Typography sx={bodySx}>{group.note}</Typography>
                   <Stack spacing={0}>{fns.map(renderFunctionArticle)}</Stack>
                 </Box>
               )
@@ -3578,7 +3776,7 @@ const TaiLieu = () => {
                     cursor: 'pointer',
                     border: '1px solid',
                     borderColor: 'divider',
-                    borderRadius: 2,
+                    borderRadius: '4px',
                     p: 2,
                     flex: 1,
                     '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' }
@@ -3599,7 +3797,7 @@ const TaiLieu = () => {
                     cursor: 'pointer',
                     border: '1px solid',
                     borderColor: 'divider',
-                    borderRadius: 2,
+                    borderRadius: '4px',
                     p: 2,
                     flex: 1,
                     textAlign: 'right',
@@ -3618,7 +3816,7 @@ const TaiLieu = () => {
                     cursor: 'pointer',
                     border: '1px solid',
                     borderColor: 'divider',
-                    borderRadius: 2,
+                    borderRadius: '4px',
                     p: 2,
                     flex: 1,
                     textAlign: 'right',

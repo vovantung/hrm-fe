@@ -100,11 +100,11 @@ const getStateFilterOptions = (t: ReturnType<typeof useUiText>) => [
 // VI: Danh sách đơn nghỉ (`hr.leave`) theo sườn phân trang server dùng chung, dữ liệu từ
 //     GET /hrm/hr/time-offs/search (PageResponse trần, không envelope). Đây là trang "Ngày nghỉ"
 //     dạng danh sách/chi tiết đối chiếu UI duyệt đơn của Odoo (time-off-approval, action 907
-//     list/form), còn lưới tháng ở /hr/time-off là "Tổng quan ngày nghỉ" (F-24).
+//     list/form), còn lưới tháng ở /payroll/time-off là "Tổng quan ngày nghỉ" (F-24).
 // EN: Leave request list (`hr.leave`) on the shared server-pagination skeleton, data from
 //     GET /hrm/hr/time-offs/search (bare PageResponse, no envelope). This is the list/detail
 //     "Leave" page mirroring Odoo's approval UI (time-off-approval, action 907 list/form), while
-//     the month grid at /hr/time-off is the "Leave Overview" (F-24).
+//     the month grid at /payroll/time-off is the "Leave Overview" (F-24).
 const NghiPhepList = () => {
   const t = useUiText()
   const locale = useUiLocale()

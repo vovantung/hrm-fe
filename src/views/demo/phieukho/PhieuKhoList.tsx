@@ -532,7 +532,16 @@ const PhieuKhoList = ({ kind }: { kind: PickingKind }) => {
 
     if (orderId == null) return
 
-    router.push(pathname.replace(new RegExp(`/${config.slug}$`), `/${config.originSlug}/${orderId}`))
+    // VI: Đơn gốc nằm ở nhóm menu khác (Mua hàng/Bán hàng) nên dựng path tuyệt đối theo locale thay vì thay slug cuối.
+    // EN: The origin order lives under a different menu group (Purchases/Sales), so build the absolute locale path
+    //     instead of swapping the trailing slug.
+    const localePrefix = `/${pathname.split('/').filter(Boolean)[0] ?? ''}`
+
+    router.push(
+      kind === 'incoming'
+        ? `${localePrefix}/purchases/requests-for-quotation/${orderId}`
+        : `${localePrefix}/sales/quotations/${orderId}`
+    )
   }
 
   return (

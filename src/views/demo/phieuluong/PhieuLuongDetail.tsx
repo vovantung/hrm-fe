@@ -1133,7 +1133,7 @@ return
   //     unrelated general attendance page.
   const attendanceUrl =
     payslip?.employeeId != null && payslip?.dateFrom
-      ? `${localePrefix}/hr/chamcong?employeeId=${payslip.employeeId}&month=${payslip.dateFrom.slice(0, 7)}&payslipId=${
+      ? `${localePrefix}/payroll/attendance?employeeId=${payslip.employeeId}&month=${payslip.dateFrom.slice(0, 7)}&payslipId=${
           payslip.id
         }`
       : null

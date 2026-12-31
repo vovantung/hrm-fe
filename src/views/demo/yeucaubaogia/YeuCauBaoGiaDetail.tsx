@@ -1652,7 +1652,7 @@ const YeuCauBaoGiaDetail = ({ purchaseOrderId }: { purchaseOrderId?: string }) =
 
     if (!slug) return
 
-    router.push(pathname.replace(/\/yeucaubaogia\/[^/]+$/, `/${slug}/${picking.id}`))
+    router.push(`${localePrefix}/warehouse/${slug}/${picking.id}`)
   }
 
   // VI: Bảng hoá đơn mua hiện cả RBILL liên quan đơn (đính chính 2026-12-25 theo góp ý người dùng, mirror

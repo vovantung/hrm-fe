@@ -1,8 +1,10 @@
-// VI: Dữ liệu nội dung cho trang tài liệu hướng dẫn sử dụng chính thức (/demo/tailieu), tách khỏi
-//     component hiển thị để việc rà soát/sửa nội dung chỉ động vào file này. Nội dung bám theo mã nguồn
+// VI: Dữ liệu nội dung cho trang tài liệu kỹ thuật (/technical-documentation), tách từ trang tài liệu
+//     người dùng (/user-documentation) ngày 2026-12-30 thành bản sao độc lập. Tách khỏi component hiển
+//     thị để việc rà soát/sửa nội dung chỉ động vào file này. Nội dung bám theo mã nguồn
 //     FE hiện tại (src/views/demo/**), đặc tả FE_FUNCTIONAL_SPEC.md và code BE tại E:\Data\Project\erp.
-// EN: Content data for the official user-guide documentation page (/demo/tailieu), kept separate from the
-//     rendering component so content reviews only touch this file. Content follows the current FE source
+// EN: Content data for the technical documentation page (/technical-documentation), split from the user
+//     documentation page (/user-documentation) on 2026-12-30 into an independent copy. Kept separate
+//     from the rendering component so content reviews only touch this file. Content follows the current FE source
 //     (src/views/demo/**), FE_FUNCTIONAL_SPEC.md and the BE code at E:\Data\Project\erp.
 
 export type DocStep = {
@@ -182,7 +184,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'he-thong-tai-khoan',
     title: 'Hệ thống tài khoản',
     icon: 'tabler-wallet',
-    route: '/accounting/taikhoan',
+    route: '/accounting/configuration/chart-of-accounts',
     menuPath: 'Kế toán → Cấu hình kế toán → Hệ thống tài khoản',
     purpose:
       'Danh mục tài khoản kế toán (hệ thống tài khoản, chart of accounts): mã, tên, loại tài khoản, cờ đối soát và trạng thái sử dụng. Đây là nền tảng của mọi bút toán, báo cáo và hạch toán tự động về sau.',
@@ -224,7 +226,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'he-thong-tien-te',
     title: 'Hệ thống tiền tệ',
     icon: 'tabler-coin',
-    route: '/accounting/tiente',
+    route: '/accounting/configuration/currencies',
     menuPath: 'Kế toán → Cấu hình kế toán → Hệ thống tiền tệ',
     purpose: 'Danh mục đơn vị tiền tệ (mã ISO, ký hiệu, làm tròn). Hệ thống hiện dùng chủ yếu VND và USD; số lẻ thập phân được suy ra từ bước làm tròn.',
     when: ['Cần thêm một ngoại tệ mới', 'Cần kiểm tra ký hiệu/làm tròn của tiền tệ đang dùng trên hoá đơn, đơn hàng'],
@@ -264,7 +266,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'so-nhat-ky',
     title: 'Sổ nhật ký',
     icon: 'tabler-book',
-    route: '/accounting',
+    route: '/accounting/configuration/journals',
     menuPath: 'Kế toán → Cấu hình kế toán → Sổ nhật ký',
     purpose:
       'Danh mục sổ nhật ký (journal): nơi ghi sổ cho bút toán, hoá đơn và chứng từ thanh toán. Mỗi sổ có mã, tên, loại (bán hàng, mua hàng, tiền mặt, ngân hàng, tổng hợp…) và tài khoản mặc định.',
@@ -306,7 +308,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'he-thong-thue',
     title: 'Hệ thống thuế',
     icon: 'tabler-receipt-tax',
-    route: '/accounting/thue',
+    route: '/accounting/configuration/taxes',
     menuPath: 'Kế toán → Cấu hình kế toán → Hệ thống thuế',
     purpose:
       'Danh mục thuế: tên, loại (phần trăm, cố định, chia, nhóm), giá trị, áp dụng cho bán/mua, nhóm thuế, quốc gia và tài khoản thuế. Thuế khai báo ở đây là thuế được chọn trên từng dòng sản phẩm/đơn hàng/hoá đơn.',
@@ -351,7 +353,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'danh-muc-san-pham',
     title: 'Danh mục sản phẩm',
     icon: 'tabler-category',
-    route: '/demo/danhmuc',
+    route: '/warehouse/product-categories',
     menuPath: 'Kho → Danh mục',
     purpose:
       'Cây danh mục sản phẩm kèm cấu hình kế toán/định giá mặc định theo danh mục: tài khoản doanh thu, chi phí, định giá tồn kho, sổ nhật ký kho, phương pháp giá vốn. Sản phẩm thuộc danh mục nào sẽ kế thừa cấu hình của danh mục đó khi chưa khai riêng.',
@@ -391,7 +393,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'san-pham',
     title: 'Sản phẩm',
     icon: 'tabler-package',
-    route: '/demo/sanpham',
+    route: '/warehouse/products',
     menuPath: 'Kho → Sản phẩm',
     purpose:
       'Hồ sơ sản phẩm/vật tư: tên, mã nội bộ, mã vạch, loại, danh mục, đơn vị, giá bán, giá vốn, thuế bán/thuế mua, theo dõi tồn kho và số lượng tồn. Đây là dữ liệu gốc cho đơn mua, đơn bán, phiếu kho và hoá đơn.',
@@ -454,7 +456,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'yeu-cau-bao-gia',
     title: 'Yêu cầu báo giá (đơn mua)',
     icon: 'tabler-file-text',
-    route: '/demo/yeucaubaogia',
+    route: '/purchases/requests-for-quotation',
     menuPath: 'Mua hàng → Yêu cầu báo giá',
     purpose:
       'Quản lý yêu cầu báo giá/đơn mua hàng: từ bản nháp (RFQ) gửi nhà cung cấp, xác nhận thành đơn mua, sinh phiếu nhập kho và hoá đơn mua hàng (bill).',
@@ -516,7 +518,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'phieu-nhap-kho',
     title: 'Phiếu nhập kho',
     icon: 'tabler-login',
-    route: '/demo/receipts',
+    route: '/warehouse/receipts',
     menuPath: 'Kho → Phiếu nhập kho',
     purpose:
       'Xử lý phiếu nhập kho sinh tự động từ đơn mua đã xác nhận (hoặc tạo tay cho hàng đi ngoài đơn): nhập số lượng thực nhận từng dòng (kèm mã lô/serial nếu theo dõi), xác nhận để ghi tăng tồn kho, hoặc huỷ/trả hàng khi sai.',
@@ -565,7 +567,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'bao-gia',
     title: 'Báo giá (đơn bán)',
     icon: 'tabler-tag',
-    route: '/demo/baogia',
+    route: '/sales/quotations',
     menuPath: 'Bán hàng → Báo giá',
     purpose:
       'Quản lý báo giá/đơn bán hàng: từ báo giá nháp gửi khách hàng, xác nhận thành đơn bán, sinh phiếu giao hàng và hoá đơn bán hàng (INV). Dòng phân mục/ghi chú và dòng tuỳ chọn được giữ nguyên không sửa trên form.',
@@ -627,7 +629,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'giao-hang',
     title: 'Giao hàng',
     icon: 'tabler-logout',
-    route: '/demo/deliveries',
+    route: '/warehouse/deliveries',
     menuPath: 'Kho → Giao hàng',
     purpose:
       'Xử lý phiếu giao hàng sinh tự động từ đơn bán đã xác nhận (hoặc tạo tay cho hàng đi ngoài đơn): nhập số lượng đã giao thực tế từng dòng (kèm lot/serial nếu theo dõi), xác nhận để trừ tồn kho, hoặc huỷ/trả hàng.',
@@ -680,7 +682,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'chuyen-kho-noi-bo',
     title: 'Chuyển kho nội bộ',
     icon: 'tabler-exchange',
-    route: '/demo/internal-transfers',
+    route: '/warehouse/internal-transfers',
     menuPath: 'Kho → Chuyển kho nội bộ',
     purpose:
       'Chuyển hàng giữa các vị trí kho nội bộ trong cùng công ty bằng phiếu chuyển kho nội bộ (số WH/INT/…): chọn kho nguồn và kho đích, hệ thống giữ chỗ ở kho nguồn ngay khi tạo phiếu, rồi khi xác nhận sẽ trừ tồn ở kho nguồn và cộng tồn ở kho đích. Ý nghĩa cốt lõi: đây là thao tác ĐỔI NƠI LƯU chứ không đổi chủ sở hữu, hàng vẫn là của công ty, không bán cho ai, không mua thêm từ ai, không có đối tác và không gắn đơn mua/đơn bán nào; tổng tồn kho của công ty không đổi, chỉ phân bổ tồn theo từng vị trí kho thay đổi. Trong hệ thống phiếu kho, phiếu nhập đưa hàng TỪ NGOÀI vào kho, phiếu giao đưa hàng TỪ KHO ra ngoài, còn chuyển kho nội bộ là đường duy nhất đưa hàng TỪ KHO NÀY SANG KHO NỘI BỘ KHÁC, dùng khi cần gom hàng về một kho để giao, đưa hàng vào bin/khu vực trữ riêng, tách hàng theo khu vực sử dụng, hoặc chuyển lại hàng đã để sai vị trí.',
@@ -1083,7 +1085,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'cham-cong',
     title: 'Chấm công',
     icon: 'tabler-calendar-check',
-    route: '/hr/chamcong',
+    route: '/payroll/attendance',
     menuPath: 'Bảng lương → Chấm công',
     purpose:
       'Xem chấm công dạng lưới tháng kiểu biểu đồ Gantt của Odoo: hàng là nhân viên, cột là từng ngày, mỗi ô hiện giờ làm thường và tăng ca; ngày nghỉ theo lịch làm việc được tô mờ. Bấm ô ngày có chấm công để xem/sửa/xoá từng ca trong ngày.',
@@ -1139,7 +1141,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'phieu-luong',
     title: 'Phiếu lương',
     icon: 'tabler-cash',
-    route: '/hr/payslips',
+    route: '/payroll/payslips',
     menuPath: 'Bảng lương → Phiếu lương',
     purpose:
       'Quản lý phiếu lương: danh sách có chọn nhiều để trả lương hàng loạt; chi tiết chỉ đọc theo mẫu phiếu lương gồm các tab Ngày công, Tính lương, Nhập liệu, Chứng từ liên quan, Thông tin khác kèm nút vòng đời ngược Đưa về nháp/Huỷ/Xoá; tạo phiếu lương mới.',
@@ -1211,7 +1213,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'bang-can-doi-ke-toan',
     title: 'Bảng cân đối kế toán',
     icon: 'tabler-chart-bar',
-    route: '/demo/baocaocandoi',
+    route: '/accounting/reports/balance-sheet',
     menuPath: 'Kế toán → Báo cáo → Báo cáo cân đối',
     purpose:
       'Báo cáo cân đối kế toán dạng bảng cây tài khoản kèm dạng xem/in A4 (Print). Đây là trang gốc tham chiếu cho chuẩn trình bày của mọi báo cáo: mở/thu gọn nhóm, ẩn dòng bằng 0, so sánh kỳ trước, xuống tận bút toán gốc từ từng dòng lá.',
@@ -1252,7 +1254,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'bang-can-doi-thu',
     title: 'Bảng cân đối thử',
     icon: 'tabler-scale',
-    route: '/demo/bangcandoithu',
+    route: '/accounting/reports/trial-balance',
     menuPath: 'Kế toán → Báo cáo → Bảng cân đối thử',
     purpose:
       'Trial balance: tổng hợp số dư đầu kỳ, phát sinh Nợ/Có và số dư cuối kỳ theo tài khoản trong một khoảng ngày, kèm chip kiểm tra cân bằng (tổng Nợ = tổng Có). Giao diện tự nhóm các dòng theo tiền tố mã tài khoản thành cây mở/thu gọn.',
@@ -1291,7 +1293,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'so-cai-chung',
     title: 'Sổ cái chung',
     icon: 'tabler-list-details',
-    route: '/demo/socai',
+    route: '/accounting/reports/general-ledger',
     menuPath: 'Kế toán → Báo cáo → Sổ cái',
     purpose:
       'General ledger: chi tiết phát sinh theo từng tài khoản của các bút toán đã ghi sổ trong khoảng ngày, kèm số dư chạy. Hệ thống nhóm sẵn dữ liệu theo tài khoản; giao diện mở/thu gọn và tách số dư chạy thành cột Nợ/Có theo dấu.',
@@ -1329,7 +1331,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'ket-qua-kinh-doanh',
     title: 'Kết quả kinh doanh (B02)',
     icon: 'tabler-chart-line',
-    route: '/demo/ketquakinhdoanh',
+    route: '/accounting/reports/income-statement',
     menuPath: 'Kế toán → Báo cáo → Kết quả kinh doanh',
     purpose:
       'Báo cáo kết quả hoạt động kinh doanh mẫu B02 của Việt Nam: cây chỉ tiêu 13 dòng gốc/19 nút, dựng trên cùng sườn hiển thị với Báo cáo cân đối gồm dạng bảng, Print A4, mở/thu gọn và xuống tận bút toán gốc.',
@@ -1532,7 +1534,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'tong-quan-nghi-phep',
     title: 'Tổng quan ngày nghỉ (lưới tháng)',
     icon: 'tabler-calendar-month',
-    route: '/hr/time-off',
+    route: '/payroll/time-off',
     menuPath: 'Bảng lương → Tổng quan ngày nghỉ',
     purpose:
       'Xem toàn bộ đơn nghỉ của mọi nhân viên trên một lưới tháng (hàng là nhân viên, cột là từng ngày) và thao tác ngay tại ô ngày: xem các đơn phủ ngày đó, tạo/sửa đơn, duyệt/từ chối/huỷ, như bản đồ gantt tháng. Cùng một nguồn dữ liệu đơn nghỉ với trang Ngày nghỉ dạng danh sách: trang này hợp để nhìn tổng quan theo tháng và xử lý nhanh theo ngày, trang danh sách hợp để tìm/duyệt từng đơn lẻ.',
@@ -1594,7 +1596,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'ngay-nghi',
     title: 'Ngày nghỉ (danh sách + chi tiết)',
     icon: 'tabler-calendar-off',
-    route: '/hr/leaves',
+    route: '/payroll/leaves',
     menuPath: 'Bảng lương → Ngày nghỉ',
     purpose:
       'Quản lý từng đơn nghỉ (hr.leave) dạng danh sách có tìm kiếm/lọc và form chi tiết một khối: xem toàn bộ đơn của mọi nhân viên, duyệt/từ chối nhanh ngay trên dòng đang chờ, hoặc mở chi tiết để sửa và xử lý theo trạng thái. Đây là mặt danh sách của cùng nguồn dữ liệu với lưới Tổng quan ngày nghỉ, khác lưới ở chỗ tìm/lọc/duyệt theo từng đơn; muốn nhìn cả tháng ai nghỉ ngày nào hoặc tạo đơn ngay tại ô ngày thì dùng Tổng quan ngày nghỉ (lưới tháng).',
@@ -1653,7 +1655,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'phan-bo-ngay-nghi',
     title: 'Phân bổ ngày nghỉ',
     icon: 'tabler-calendar-plus',
-    route: '/hr/leave-allocations',
+    route: '/payroll/leave-allocations',
     menuPath: 'Bảng lương → Phân bổ ngày nghỉ',
     purpose:
       'Quản lý việc cấp hạn mức ngày nghỉ (hr.leave.allocation): cấp cho một nhân viên một số ngày/giờ nghỉ của một loại có yêu cầu phân bổ, trong một khoảng hiệu lực, kèm lý do và tuỳ chọn gắn kế hoạch tích lũy (cộng dồn phép theo thời gian). Phân bổ đã duyệt là “quỹ” để các đơn nghỉ của loại đó được duyệt, chưa duyệt thì quỹ chưa tồn tại dù đã tạo bản nháp phân bổ.',
@@ -1713,7 +1715,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'loai-thoi-gian',
     title: 'Loại thời gian',
     icon: 'tabler-clock',
-    route: '/hr/time-types',
+    route: '/payroll/configuration/time-types',
     menuPath: 'Bảng lương → Cấu hình bảng lương → Loại thời gian',
     purpose:
       'Danh mục nền định nghĩa mọi “loại công”: làm việc thường, tăng ca, nghỉ phép, nghỉ ốm, nghỉ không lương… Mỗi loại khai báo tính là Giờ làm việc hay Vắng mặt, đơn vị ngày/giờ, kiểu thời lượng (cả ngày/nửa ngày/theo giờ), tỷ lệ trả lương, nhóm quy tắc lương liên quan và, với loại dùng cho nghỉ, cách duyệt đơn, có yêu cầu phân bổ hay không. Hầu như mọi màn hình nhân sự đều tham chiếu danh mục này: phân loại giờ thường/tăng ca ở Chấm công, ô chọn loại nghỉ, dòng lịch làm việc, dòng ngày công trên phiếu lương.',
@@ -1772,7 +1774,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'lich-lam-viec',
     title: 'Lịch làm việc',
     icon: 'tabler-calendar-time',
-    route: '/hr/working-schedules',
+    route: '/payroll/configuration/working-schedules',
     menuPath: 'Bảng lương → Cấu hình bảng lương → Lịch làm việc',
     purpose:
       'Danh mục lịch làm việc (resource.calendar): khung giờ/tuần làm việc chuẩn của một nhóm nhân viên, làm thứ nào, mỗi ngày mấy giờ, cả ngày hay theo ca sáng/chiều, gắn loại thời gian nào cho từng dòng. Lịch là căn cứ tính “giờ chuẩn” cho chấm công (để biết thiếu/thừa giờ), cho thời lượng đơn nghỉ (nửa ngày = nửa giờ chuẩn) và cho dòng ngày công trên phiếu lương.',
@@ -1828,7 +1830,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'cau-truc-luong',
     title: 'Cấu trúc lương',
     icon: 'tabler-sitemap',
-    route: '/hr/payroll-structures',
+    route: '/payroll/configuration/payroll-structures',
     menuPath: 'Bảng lương → Cấu hình bảng lương → Cấu trúc lương',
     purpose:
       'Cấu trúc lương (hr.payroll.structure) là “bộ công thức” tính lương áp dụng cho một nhóm nhân viên: gồm một tập quy tắc lương có thứ tự, một loại cấu trúc, sổ nhật ký lương dùng để hạch toán khi ghi sổ/trả lương và phạm vi áp dụng theo quốc gia/loại nhân viên. Lập phiếu lương là chạy bộ công thức này trên dữ liệu ngày công, chấm công, nghỉ và nhập liệu của kỳ, cấu trúc thiếu quy tắc thì phiếu thiếu dòng tiền tương ứng.',
@@ -1887,7 +1889,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'quy-tac-luong',
     title: 'Quy tắc lương',
     icon: 'tabler-list-check',
-    route: '/hr/salary-rules',
+    route: '/payroll/configuration/salary-rules',
     menuPath: 'Bảng lương → Cấu hình bảng lương → Quy tắc lương',
     purpose:
       'Quy tắc lương (hr.salary.rule) là một công thức sinh đúng một dòng thu nhập hoặc khấu trừ trên phiếu lương: lương cơ bản, phụ cấp, bảo hiểm, thuế thu nhập, các khoản tăng ca… Mỗi quy tắc khai báo điều kiện áp dụng, cách tính (phần trăm trên cơ sở, tỷ lệ của đầu vào, số tiền cố định, hoặc mã lệnh tính), có nhận đầu vào từ nhân viên/phiếu lương hay không, hiển thị thế nào trên phiếu và hạch toán vào tài khoản nào khi ghi sổ. Quy tắc chỉ sinh tiền khi thuộc một Cấu trúc lương và nhân viên lập phiếu thuộc cấu trúc đó.',
@@ -1945,7 +1947,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     anchor: 'nhom-quy-tac-luong',
     title: 'Nhóm quy tắc lương',
     icon: 'tabler-tag',
-    route: '/hr/salary-rule-categories',
+    route: '/payroll/configuration/salary-rule-categories',
     menuPath: 'Bảng lương → Cấu hình bảng lương → Nhóm quy tắc lương',
     purpose:
       'Nhóm quy tắc lương (hr.salary.rule.category) gom các quy tắc lương để cộng dồn theo nhóm khi tính phiếu: ví dụ nhóm GROSS cộng lương cơ bản + phụ cấp, nhóm NET là phần thực nhận sau khấu trừ, các nhóm con lồng trong nhóm cha. Nhóm cũng có thể là Premium Pay hợp pháp (phụ cấp hợp pháp với số tiền premium theo giờ/ngày/phần trăm giờ cho nhóm con). Tổng của nhóm con được cộng tiếp lên nhóm cha, đây là cơ chế tạo các dòng tổng GROSS/NET quen thuộc trên phiếu lương.',

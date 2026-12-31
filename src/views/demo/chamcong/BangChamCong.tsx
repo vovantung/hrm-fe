@@ -901,7 +901,7 @@ const BangChamCong = () => {
               size='small'
               startIcon={<i className='tabler-arrow-left' aria-hidden />}
               onClick={() =>
-                router.push(`/${pathname.split('/').filter(Boolean)[0] ?? ''}/hr/payslips/${lockedPayslipId}`)
+                router.push(`/${pathname.split('/').filter(Boolean)[0] ?? ''}/payroll/payslips/${lockedPayslipId}`)
               }
             >{t.backToPayslip}</Button>
           )}

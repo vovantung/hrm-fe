@@ -154,7 +154,8 @@
     "txuBangLuong": "Payroll",
     "txuBangLuongCauHinh": "Payroll Configuration",
     "txuTaiLieu": "Documentation",
-    "txuHuongDanSuDung": "User Guide",
+    "txuHuongDanSuDung": "User Documentation",
+    "txuTaiLieuKyThuat": "Technical Documentation",
     "txuTaiLieuKienTruc": "Architecture Documentation",
     "txuChayKiemThu": "Test Runs"
   }

@@ -1,8 +1,8 @@
-// VI: Kiểu dữ liệu và hàm thuần cho trang Ngày nghỉ (/hr/time-off): bản ghi đơn nghỉ từ BE
+// VI: Kiểu dữ liệu và hàm thuần cho trang Ngày nghỉ (/payroll/time-off): bản ghi đơn nghỉ từ BE
 //     (/hrm/hr/time-offs) và loại công từ endpoint danh mục chung, nhãn ngắn cho ô lưới, phân đoạn
 //     trong ngày (cả ngày/buổi sáng/buổi chiều/theo giờ), và phép tính ngày nghỉ theo lịch làm việc
 //     sao chép từ trang Chấm công để tô mờ ô ngày nghỉ giống hệt lưới chấm công.
-// EN: Types and pure helpers for the Time Off page (/hr/time-off): leave records from the BE
+// EN: Types and pure helpers for the Time Off page (/payroll/time-off): leave records from the BE
 //     (/hrm/hr/time-offs) and work entry types from the common catalog endpoint, short cell labels,
 //     within-day segments (full day/morning/afternoon/by hours), and the scheduled-day-off shading
 //     computation copied from the Attendance page so leave cells shade exactly like attendance cells.

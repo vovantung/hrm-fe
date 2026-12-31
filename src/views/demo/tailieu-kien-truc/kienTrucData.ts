@@ -1,8 +1,8 @@
-// VI: Dữ liệu nội dung cho trang tài liệu kiến trúc (/demo/tailieu-kien-truc), trích toàn bộ từ file Word
+// VI: Dữ liệu nội dung cho trang tài liệu kiến trúc (/architecture-documentation), trích toàn bộ từ file Word
 //     cv-vovantung-03_2026.docx: 11 mục lớn đánh số theo tài liệu gốc, mỗi mục gồm các mục con; toàn bộ
 //     văn bản và 22 hình trong file Word được đưa lên nguyên vẹn theo đúng thứ tự, hình được trích sang
 //     public/images/tailieu-kien-truc/ và đặt trong đúng mục con của hình đó.
-// EN: Content data for the architecture documentation page (/demo/tailieu-kien-truc), extracted in full from
+// EN: Content data for the architecture documentation page (/architecture-documentation), extracted in full from
 //     the Word file cv-vovantung-03_2026.docx: 11 top-level numbered sections, each with its subsections;
 //     all text and all 22 images from the Word file are carried over verbatim in order, images extracted to
 //     public/images/tailieu-kien-truc/ and placed in their own subsection.

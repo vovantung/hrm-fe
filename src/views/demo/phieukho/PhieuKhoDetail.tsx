@@ -399,10 +399,14 @@ const PhieuKhoDetail = ({ pickingId, kind }: { pickingId: string; kind: PickingK
   // VI: Mở đơn gốc (đơn mua với phiếu nhập, đơn bán với phiếu giao) ở trang chi tiết của đơn đó.
   // EN: Opens the origin order (purchase order for receipts, sale order for deliveries) on its detail page.
   const openOriginOrder = () => {
+    // VI: Đơn gốc nằm ở nhóm menu khác (Mua hàng/Bán hàng) nên dựng path tuyệt đối theo locale.
+    // EN: The origin order lives under a different menu group (Purchases/Sales), so build the absolute locale path.
+    const localePrefix = `/${pathname.split('/').filter(Boolean)[0] ?? ''}`
+
     if (record?.purchaseOrderId != null) {
-      router.push(pathname.replace(/\/(receipts|deliveries|internal-transfers)\/[^/]+$/, `/yeucaubaogia/${record.purchaseOrderId}`))
+      router.push(`${localePrefix}/purchases/requests-for-quotation/${record.purchaseOrderId}`)
     } else if (record?.saleOrderId != null) {
-      router.push(pathname.replace(/\/(receipts|deliveries|internal-transfers)\/[^/]+$/, `/baogia/${record.saleOrderId}`))
+      router.push(`${localePrefix}/sales/quotations/${record.saleOrderId}`)
     }
   }
 

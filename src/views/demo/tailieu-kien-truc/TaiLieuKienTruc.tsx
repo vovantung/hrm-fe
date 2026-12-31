@@ -1,15 +1,15 @@
 'use client'
 
-// VI: Trang tài liệu kiến trúc hệ thống (/demo/tailieu-kien-truc), lấy khung của trang tài liệu hướng dẫn
-//     sử dụng (/demo/tailieu): panel trái (350px) là mục lục các mục lớn đánh số, bấm mục nào thì cột
+// VI: Trang tài liệu kiến trúc hệ thống (/architecture-documentation), lấy khung của trang tài liệu người dùng
+//     (/user-documentation): panel trái (350px) là mục lục các mục lớn đánh số, bấm mục nào thì cột
 //     content chỉ hiển thị mục lớn đó; panel phải (350px, từ xl) là các mục con trong mục lớn đang xem,
 //     cuộn content thì mục con đang hiển thị nổi bật, bấm mục con thì content cuộn đến đúng mục đó.
 //     Toàn bộ nội dung (chữ + hình) trích nguyên văn theo thứ tự từ file Word cv-vovantung-03_2026.docx
 //     nằm ở kienTrucData.ts cùng thư mục này (11 mục lớn, mục con tới 3 cấp, 22 hình ở
 //     public/images/tailieu-kien-truc/). Trang nằm trong (blank-layout-pages) nên KHÔNG dùng layout
 //     dashboard chung; header tài liệu không có nút In trang hay nút "Mở ứng dụng ERP".
-// EN: System architecture documentation page (/demo/tailieu-kien-truc), built on the frame of the user
-//     guide page (/demo/tailieu): the left panel (350px) is the numbered top-level table of contents;
+// EN: System architecture documentation page (/architecture-documentation), built on the frame of the user
+//     documentation page (/user-documentation): the left panel (350px) is the numbered top-level table of contents;
 //     clicking one shows only that part in the content column; the right panel (350px, from xl) lists
 //     the subsections of the part being viewed — scrolling highlights the one on display, clicking one
 //     scrolls the content to it. All content (text + images) is extracted verbatim, in order, from the

@@ -82,12 +82,17 @@ const VerticalMenu = ({ dictionary }: Props) => {
         {/* Author: Vo Van Tung; 25/7/2025 */}
         {/* VI: Thứ tự menu gốc theo yêu cầu người dùng 2026-12-16: Kế toán trên cùng; tiếp theo Nhân sự/Kho/
             Mua hàng/Bán hàng (nhóm Báo cáo trước đây đứng thứ hai nay nằm trong Kế toán từ 2026-12-27).
-            Path Kế toán nằm ở /accounting/*, Nhân sự ở /hr/*, các nhóm
-            còn lại giữ /demo/* (redirect từ path /demo/* cũ ở next.config.ts).
+            Path từng nhóm theo đúng menu cha bằng tiếng Anh (từ 2026-12-31): Kế toán ở /accounting/* (Cấu hình ở
+            /accounting/configuration/*, Báo cáo ở /accounting/reports/*), Nhân sự ở /hr/*, Bảng lương ở /payroll/*
+            (Cấu hình bảng lương ở /payroll/configuration/*), Kho ở /warehouse/*, Mua hàng ở /purchases/*,
+            Bán hàng ở /sales/*; mọi path cũ còn redirect ở next.config.ts.
             EN: Root-menu order per the user's 2026-12-16 request: Accounting first;
             then HR/Warehousing/Purchase/Sales (the Reports group formerly second now sits inside Accounting
-            since 2026-12-27). Accounting pages live under /accounting/*, HR under /hr/*, the
-            remaining groups keep /demo/* (redirects from the old /demo/* paths live in next.config.ts). */}
+            since 2026-12-27). Each group lives under its English parent path (since 2026-12-31): Accounting at
+            /accounting/* (Configuration at /accounting/configuration/*, Reports at /accounting/reports/*), HR at
+            /hr/*, Payroll at /payroll/* (Payroll Configuration at /payroll/configuration/*), Warehouse at
+            /warehouse/*, Purchases at /purchases/*, Sales at /sales/*; every old path still redirects in
+            next.config.ts. */}
         {/* VI: Trong menu Kế toán, các trang gom thành 4 nhóm con (ba nhóm đầu theo yêu cầu người dùng 2026-12-16,
             nhóm Báo cáo vào trong từ 2026-12-27): Nghiệp vụ (Bút toán/Chứng từ thanh toán/Đối soát), Hoá đơn (bán/mua),
             Cấu hình kế toán (Sổ nhật ký/Hệ thống tài khoản/Hệ thống tiền tệ/Hệ thống thuế), Báo cáo (cân đối/cân đối thử/sổ cái/kết quả kinh doanh).
@@ -130,13 +135,13 @@ const VerticalMenu = ({ dictionary }: Props) => {
             <MenuItem href={`/${locale}/accounting`} icon={<i className='tabler-book' />}>
               {dictionary['navigation'].txuSoNhatKy}
             </MenuItem>
-            <MenuItem href={`/${locale}/accounting/taikhoan`} icon={<i className='tabler-wallet' />}>
+            <MenuItem href={`/${locale}/accounting/configuration/chart-of-accounts`} icon={<i className='tabler-wallet' />}>
               {dictionary['navigation'].txuTaiKhoan}
             </MenuItem>
-            <MenuItem href={`/${locale}/accounting/tiente`} icon={<i className='tabler-coin' />}>
+            <MenuItem href={`/${locale}/accounting/configuration/currencies`} icon={<i className='tabler-coin' />}>
               {dictionary['navigation'].txuTienTe}
             </MenuItem>
-            <MenuItem href={`/${locale}/accounting/thue`} icon={<i className='tabler-receipt-tax' />}>
+            <MenuItem href={`/${locale}/accounting/configuration/taxes`} icon={<i className='tabler-receipt-tax' />}>
               {dictionary['navigation'].txuThue}
             </MenuItem>
           </SubMenu>
@@ -145,16 +150,16 @@ const VerticalMenu = ({ dictionary }: Props) => {
             icon={<i className='tabler-apps' />}
             className='txu-group-submenu'
           >
-            <MenuItem href={`/${locale}/demo/baocaocandoi`} icon={<i className='tabler-chart-bar' />}>
+            <MenuItem href={`/${locale}/accounting/reports/balance-sheet`} icon={<i className='tabler-chart-bar' />}>
               {dictionary['navigation'].txuBaoCaoCanDoi}
             </MenuItem>
-            <MenuItem href={`/${locale}/demo/bangcandoithu`} icon={<i className='tabler-scale' />}>
+            <MenuItem href={`/${locale}/accounting/reports/trial-balance`} icon={<i className='tabler-scale' />}>
               {dictionary['navigation'].txuBangCanDoiThu}
             </MenuItem>
-            <MenuItem href={`/${locale}/demo/socai`} icon={<i className='tabler-list-details' />}>
+            <MenuItem href={`/${locale}/accounting/reports/general-ledger`} icon={<i className='tabler-list-details' />}>
               {dictionary['navigation'].txuSoCai}
             </MenuItem>
-            <MenuItem href={`/${locale}/demo/ketquakinhdoanh`} icon={<i className='tabler-chart-line' />}>
+            <MenuItem href={`/${locale}/accounting/reports/income-statement`} icon={<i className='tabler-chart-line' />}>
               {dictionary['navigation'].txuKetQuaKinhDoanh}
             </MenuItem>
           </SubMenu>
@@ -178,19 +183,19 @@ const VerticalMenu = ({ dictionary }: Props) => {
             EN: Payroll root menu (per the user's 2026-12-19 request): timesheet/leave/payslip pages sit directly under
             Payroll; the 5 configuration pages group into the trailing Payroll Configuration subgroup. */}
         <SubMenu label={dictionary['navigation'].txuBangLuong} icon={<i className='tabler-cash-banknote' />}>
-          <MenuItem href={`/${locale}/hr/chamcong`} icon={<i className='tabler-calendar-check' />}>
+          <MenuItem href={`/${locale}/payroll/attendance`} icon={<i className='tabler-calendar-check' />}>
             {dictionary['navigation'].txuBangChamCong}
           </MenuItem>
-          <MenuItem href={`/${locale}/hr/leaves`} icon={<i className='tabler-calendar-off' />}>
+          <MenuItem href={`/${locale}/payroll/leaves`} icon={<i className='tabler-calendar-off' />}>
             {dictionary['navigation'].txuNghiPhep}
           </MenuItem>
-          <MenuItem href={`/${locale}/hr/time-off`} icon={<i className='tabler-calendar-month' />}>
+          <MenuItem href={`/${locale}/payroll/time-off`} icon={<i className='tabler-calendar-month' />}>
             {dictionary['navigation'].txuTongQuanNghiPhep}
           </MenuItem>
-          <MenuItem href={`/${locale}/hr/leave-allocations`} icon={<i className='tabler-calendar-plus' />}>
+          <MenuItem href={`/${locale}/payroll/leave-allocations`} icon={<i className='tabler-calendar-plus' />}>
             {dictionary['navigation'].txuPhanBoNghiPhep}
           </MenuItem>
-          <MenuItem href={`/${locale}/hr/payslips`} icon={<i className='tabler-cash' />}>
+          <MenuItem href={`/${locale}/payroll/payslips`} icon={<i className='tabler-cash' />}>
             {dictionary['navigation'].txuPhieuLuong}
           </MenuItem>
           <SubMenu
@@ -198,47 +203,47 @@ const VerticalMenu = ({ dictionary }: Props) => {
             icon={<i className='tabler-settings' />}
             className='txu-group-submenu'
           >
-            <MenuItem href={`/${locale}/hr/time-types`} icon={<i className='tabler-clock' />}>
+            <MenuItem href={`/${locale}/payroll/configuration/time-types`} icon={<i className='tabler-clock' />}>
               {dictionary['navigation'].txuLoaiThoiGian}
             </MenuItem>
-            <MenuItem href={`/${locale}/hr/working-schedules`} icon={<i className='tabler-calendar-time' />}>
+            <MenuItem href={`/${locale}/payroll/configuration/working-schedules`} icon={<i className='tabler-calendar-time' />}>
               {dictionary['navigation'].txuLichLamViec}
             </MenuItem>
-            <MenuItem href={`/${locale}/hr/payroll-structures`} icon={<i className='tabler-sitemap' />}>
+            <MenuItem href={`/${locale}/payroll/configuration/payroll-structures`} icon={<i className='tabler-sitemap' />}>
               {dictionary['navigation'].txuCauTrucLuong}
             </MenuItem>
-            <MenuItem href={`/${locale}/hr/salary-rules`} icon={<i className='tabler-list-check' />}>
+            <MenuItem href={`/${locale}/payroll/configuration/salary-rules`} icon={<i className='tabler-list-check' />}>
               {dictionary['navigation'].txuQuyTacLuong}
             </MenuItem>
-            <MenuItem href={`/${locale}/hr/salary-rule-categories`} icon={<i className='tabler-tag' />}>
+            <MenuItem href={`/${locale}/payroll/configuration/salary-rule-categories`} icon={<i className='tabler-tag' />}>
               {dictionary['navigation'].txuNhomQuyTacLuong}
             </MenuItem>
           </SubMenu>
         </SubMenu>
         <SubMenu label={dictionary['navigation'].txuKho} icon={<i className='tabler-box' />}>
-          <MenuItem href={`/${locale}/demo/danhmuc`} icon={<i className='tabler-category' />}>
+          <MenuItem href={`/${locale}/warehouse/product-categories`} icon={<i className='tabler-category' />}>
             {dictionary['navigation'].txuDanhMuc}
           </MenuItem>
-          <MenuItem href={`/${locale}/demo/sanpham`} icon={<i className='tabler-package' />}>
+          <MenuItem href={`/${locale}/warehouse/products`} icon={<i className='tabler-package' />}>
             {dictionary['navigation'].txuSanPham}
           </MenuItem>
-          <MenuItem href={`/${locale}/demo/receipts`} icon={<i className='tabler-login' />}>
+          <MenuItem href={`/${locale}/warehouse/receipts`} icon={<i className='tabler-login' />}>
             {dictionary['navigation'].txuPhieuNhapKho}
           </MenuItem>
-          <MenuItem href={`/${locale}/demo/deliveries`} icon={<i className='tabler-logout' />}>
+          <MenuItem href={`/${locale}/warehouse/deliveries`} icon={<i className='tabler-logout' />}>
             {dictionary['navigation'].txuGiaoHang}
           </MenuItem>
-          <MenuItem href={`/${locale}/demo/internal-transfers`} icon={<i className='tabler-exchange' />}>
+          <MenuItem href={`/${locale}/warehouse/internal-transfers`} icon={<i className='tabler-exchange' />}>
             {dictionary['navigation'].txuChuyenKhoNoiBo}
           </MenuItem>
         </SubMenu>
         <SubMenu label={dictionary['navigation'].txuMuaHang} icon={<i className='tabler-shopping-cart' />}>
-          <MenuItem href={`/${locale}/demo/yeucaubaogia`} icon={<i className='tabler-file-text' />}>
+          <MenuItem href={`/${locale}/purchases/requests-for-quotation`} icon={<i className='tabler-file-text' />}>
             {dictionary['navigation'].txuYeuCauBaoGia}
           </MenuItem>
         </SubMenu>
         <SubMenu label={dictionary['navigation'].txuBanHang} icon={<i className='tabler-tag' />}>
-          <MenuItem href={`/${locale}/demo/baogia`} icon={<i className='tabler-receipt' />}>
+          <MenuItem href={`/${locale}/sales/quotations`} icon={<i className='tabler-receipt' />}>
             {dictionary['navigation'].txuBaoGia}
           </MenuItem>
         </SubMenu>
@@ -270,10 +275,13 @@ const VerticalMenu = ({ dictionary }: Props) => {
         <SubMenu label={dictionary['navigation'].txuTaiLieu} icon={<i className='tabler-book' />}>
           {/* VI: Tài liệu mở ở tab trình duyệt mới (target _blank) để không rời màn hình nghiệp vụ đang làm việc.
               EN: Documentation opens in a new browser tab (target _blank) so the working business screen stays put. */}
-          <MenuItem href={`/${locale}/demo/tailieu`} icon={<i className='tabler-book-2' />} target='_blank'>
+          <MenuItem href={`/${locale}/user-documentation`} icon={<i className='tabler-book-2' />} target='_blank'>
             {dictionary['navigation'].txuHuongDanSuDung}
           </MenuItem>
-          <MenuItem href={`/${locale}/demo/tailieu-kien-truc`} icon={<i className='tabler-sitemap' />} target='_blank'>
+          <MenuItem href={`/${locale}/technical-documentation`} icon={<i className='tabler-code' />} target='_blank'>
+            {dictionary['navigation'].txuTaiLieuKyThuat}
+          </MenuItem>
+          <MenuItem href={`/${locale}/architecture-documentation`} icon={<i className='tabler-sitemap' />} target='_blank'>
             {dictionary['navigation'].txuTaiLieuKienTruc}
           </MenuItem>
           {/* VI: Trang chạy kiểm thử nằm trong dashboard (không tab mới) để theo dõi run nền và đối chiếu

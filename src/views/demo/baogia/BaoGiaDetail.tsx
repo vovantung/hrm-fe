@@ -1811,7 +1811,7 @@ const BaoGiaDetail = ({ saleOrderId }: { saleOrderId?: string }) => {
 
     if (!slug) return
 
-    router.push(pathname.replace(/\/baogia\/[^/]+$/, `/${slug}/${picking.id}`))
+    router.push(`${localePrefix}/warehouse/${slug}/${picking.id}`)
   }
 
   // VI: Bảng hoá đơn bán hiện cả RINV liên quan đơn (đính chính 2026-12-25 theo góp ý người dùng): chứng từ

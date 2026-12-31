@@ -1,6 +1,8 @@
 'use client'
 
-// VI: Trang tài liệu hướng dẫn sử dụng chính thức (/demo/tailieu), từ 2026-12-28 là bản NHIỀU TRANG LỚN
+// VI: Trang tài liệu kỹ thuật (/technical-documentation), tách từ trang tài liệu người dùng
+//     (/user-documentation) ngày 2026-12-30 thành một bản sao độc lập — nội dung hai bản sẽ phát triển
+//     riêng từ đây (bản gốc của khung là bản NHIỀU TRANG LỚN
 //     riêng lẻ (thay bản một trang dài cũ, trước đó phát triển tại /demo/tailieumoi nay đã xoá): panel trái
 //     (350px) là mục lục các trang lớn, bấm trang nào thì cột content chỉ hiển thị trang lớn đó; panel phải
 //     (350px, từ xl) là các mục con trong trang lớn đang xem, cuộn content thì mục con đang hiển thị nổi
@@ -9,7 +11,9 @@
 //     giữ nguyên cơ chế render. Không còn hàng breadcrumb dính ở đầu content (panel trái đã thể hiện điều
 //     hướng). Trang nằm trong (blank-layout-pages) nên KHÔNG dùng layout dashboard chung; header tài liệu
 //     không có nút In trang hay nút "Mở ứng dụng ERP".
-// EN: Official user-guide documentation page (/demo/tailieu), since 2026-12-28 the MULTIPLE-LARGE-PAGES
+// EN: Technical documentation page (/technical-documentation), split from the user documentation page
+//     (/user-documentation) on 2026-12-30 into an independent copy — the two copies diverge in content
+//     from here (the frame's origin is the MULTIPLE-LARGE-PAGES
 //     version (replacing the old one-long-page version, developed earlier at /demo/tailieumoi, now removed):
 //     the left panel (350px) is the table of contents of the large pages; clicking one shows only that large
 //     page in the content column; the right panel (350px, from xl) lists the sub-items inside the page being
@@ -1544,7 +1548,7 @@ const ProcessDiagramView = ({ diagram }: { diagram: string }) => {
   )
 }
 
-const TaiLieu = () => {
+const TaiLieuKyThuat = () => {
   const theme = useTheme()
   const params = useParams()
   const locale = (params?.lang as string) || 'vi'
@@ -2647,7 +2651,7 @@ const TaiLieu = () => {
             <Typography sx={{ fontWeight: 800, fontSize: '1.08rem' }}>
               Txuyen <Box component='span' sx={{ color: 'text.secondary', fontWeight: 500 }}>docs</Box>
             </Typography>
-            <Chip label='Hướng dẫn sử dụng ERP' size='small' variant='outlined' sx={{ fontWeight: 600, display: { xs: 'none', md: 'flex' } }} />
+            <Chip label='Tài liệu kỹ thuật ERP' size='small' variant='outlined' sx={{ fontWeight: 600, display: { xs: 'none', md: 'flex' } }} />
           </Stack>
 
           {/* VI: Cụm nút phải ở cuối hàng header (justifyContent space-between trên hàng; không dùng ml auto vì margin
@@ -2863,7 +2867,7 @@ const TaiLieu = () => {
           }}
         >
           <Typography variant='overline' sx={{ px: 1.5, fontWeight: 800, color: 'text.secondary', letterSpacing: 0.8 }}>
-            Tài liệu người dùng
+            Tài liệu kỹ thuật
           </Typography>
           <Box sx={{ mt: 1.25 }}>{renderSidebarTree()}</Box>
         </Box>
@@ -3914,4 +3918,4 @@ const TaiLieu = () => {
   )
 }
 
-export default TaiLieu
+export default TaiLieuKyThuat

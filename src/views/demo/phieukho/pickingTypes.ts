@@ -90,7 +90,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'receipts',
       listTitle: 'Phiếu nhập kho',
       partnerLabel: 'Nhà cung cấp',
-      originSlug: 'yeucaubaogia',
+      originSlug: 'requests-for-quotation',
       originLabel: 'Đơn mua',
       pickingLabel: 'phiếu nhập kho'
     },
@@ -98,7 +98,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'deliveries',
       listTitle: 'Giao hàng',
       partnerLabel: 'Khách hàng',
-      originSlug: 'baogia',
+      originSlug: 'quotations',
       originLabel: 'Đơn bán',
       pickingLabel: 'phiếu giao hàng'
     },
@@ -116,7 +116,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'receipts',
       listTitle: 'Warehouse receipt',
       partnerLabel: 'Vendor',
-      originSlug: 'yeucaubaogia',
+      originSlug: 'requests-for-quotation',
       originLabel: 'Purchase Order',
       pickingLabel: 'warehouse receipt'
     },
@@ -124,7 +124,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'deliveries',
       listTitle: 'Delivery',
       partnerLabel: 'Customer',
-      originSlug: 'baogia',
+      originSlug: 'quotations',
       originLabel: 'Sales Order',
       pickingLabel: 'delivery slip'
     },
@@ -142,7 +142,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'receipts',
       listTitle: 'Bon de réception d’entrepôt',
       partnerLabel: 'Fournisseur',
-      originSlug: 'yeucaubaogia',
+      originSlug: 'requests-for-quotation',
       originLabel: 'Commande d’achat',
       pickingLabel: 'bon de réception d’entrepôt'
     },
@@ -150,7 +150,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'deliveries',
       listTitle: 'Livraison',
       partnerLabel: 'Client',
-      originSlug: 'baogia',
+      originSlug: 'quotations',
       originLabel: 'Commande de vente',
       pickingLabel: 'bon de livraison'
     },
@@ -168,7 +168,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'receipts',
       listTitle: 'إيصال استلام المستودع',
       partnerLabel: 'المورد',
-      originSlug: 'yeucaubaogia',
+      originSlug: 'requests-for-quotation',
       originLabel: 'أمر الشراء',
       pickingLabel: 'إيصال استلام المستودع'
     },
@@ -176,7 +176,7 @@ const PICKING_KIND_CONFIG_BY_LOCALE: Record<UiLocale, Record<PickingKind, Pickin
       slug: 'deliveries',
       listTitle: 'التسليم',
       partnerLabel: 'العميل',
-      originSlug: 'baogia',
+      originSlug: 'quotations',
       originLabel: 'أمر البيع',
       pickingLabel: 'إيصال التسليم'
     },
@@ -195,9 +195,9 @@ export const getPickingKindConfig = (locale: UiLocale): Record<PickingKind, Pick
   PICKING_KIND_CONFIG_BY_LOCALE[locale]
 
 // VI: Slug trang chi tiết theo loại phiếu (phiếu trả của phiếu nhập là phiếu giao và ngược lại);
-//     chuyển kho nội bộ có trang riêng /demo/internal-transfers từ 2026-12-26.
+//     chuyển kho nội bộ có trang riêng /warehouse/internal-transfers từ 2026-12-26.
 // EN: Detail-page slug per picking type (a receipt's return is a delivery and vice versa);
-//     internal transfers have their own /demo/internal-transfers page since 2026-12-26.
+//     internal transfers have their own /warehouse/internal-transfers page since 2026-12-26.
 export const pickingSlugForType = (pickingType?: string | null): string | null => {
   switch ((pickingType ?? '').toLowerCase()) {
     case 'incoming':

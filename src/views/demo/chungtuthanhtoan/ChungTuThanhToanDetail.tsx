@@ -833,14 +833,14 @@ const ChungTuThanhToanDetail = ({ paymentId }: { paymentId?: string }) => {
   }
 
   // VI: Mở một phiếu lương liên quan ở trang Phiếu lương — phiếu lương và bút toán lương của nó là hai chứng từ
-  //     khác nhau: dòng phiếu lương ở thanh toán lương phải mở chi tiết phiếu (/hr/payslips/{id}), không mở
+  //     khác nhau: dòng phiếu lương ở thanh toán lương phải mở chi tiết phiếu (/payroll/payslips/{id}), không mở
   //     trang Bút toán của bút toán lương đối tác (đích đó chỉ đúng với INV/BILL ở bảng hoá đơn liên quan).
   // EN: Opens a related payslip on the Payslips page — a payslip and its payroll journal entry are two
   //     different documents: payslip rows on a payroll payment must open the payslip detail
-  //     (/hr/payslips/{id}), not the counterpart payroll entry's Journal page (that target is only right for
+  //     (/payroll/payslips/{id}), not the counterpart payroll entry's Journal page (that target is only right for
   //     INV/BILL rows in the related-invoices table).
   const openPayslip = (payslipId: number) => {
-    router.push(`${localePrefix}/hr/payslips/${payslipId}`)
+    router.push(`${localePrefix}/payroll/payslips/${payslipId}`)
   }
 
   // VI: Chọn hoá đơn trong form tạo mới (chọn được nhiều hoá đơn cho chứng từ gộp): mỗi hoá đơn mới

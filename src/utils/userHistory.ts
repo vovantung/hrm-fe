@@ -192,9 +192,9 @@ export function saveUserHistoryPanelState(pageKey: string, state: UserHistoryPan
 
 export type UserHistoryRouteInfo = {
 
-  // VI: Khóa trang chức năng ("<nhóm>/<slug>"; riêng Sổ nhật ký là "accounting") — dùng để tách lịch sử và
-  //     trạng thái panel theo từng trang.
-  // EN: Functional page key ("<group>/<slug>"; Journals alone is "accounting") — separates history and panel
+  // VI: Khóa trang chức năng (path gốc của trang sau tiền tố ngôn ngữ) — dùng để tách lịch sử và trạng thái
+  //     panel theo từng trang.
+  // EN: Functional page key (the page's root path after the locale prefix) — separates history and panel
   //     state per page.
   key: string
   label: string
@@ -228,30 +228,31 @@ const ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
     'accounting/reconcile': 'Đối soát',
     'accounting/customer-invoices': 'Hoá đơn bán hàng',
     'accounting/vendor-bills': 'Hoá đơn mua hàng',
-    'accounting/taikhoan': 'Hệ thống tài khoản',
-    'accounting/tiente': 'Hệ thống tiền tệ',
-    'accounting/thue': 'Hệ thống thuế',
+    'accounting/configuration/journals': 'Sổ nhật ký',
+    'accounting/configuration/chart-of-accounts': 'Hệ thống tài khoản',
+    'accounting/configuration/currencies': 'Hệ thống tiền tệ',
+    'accounting/configuration/taxes': 'Hệ thống thuế',
     'hr/employees': 'Nhân viên',
-    'hr/chamcong': 'Chấm công',
-    'hr/leaves': 'Ngày nghỉ',
-    'hr/time-off': 'Tổng quan ngày nghỉ',
-    'hr/leave-allocations': 'Phân bổ ngày nghỉ',
-    'hr/time-types': 'Loại thời gian',
-    'hr/working-schedules': 'Lịch làm việc',
-    'hr/payroll-structures': 'Cấu trúc lương',
-    'hr/salary-rules': 'Quy tắc lương',
-    'hr/salary-rule-categories': 'Nhóm quy tắc lương',
+    'payroll/attendance': 'Chấm công',
+    'payroll/leaves': 'Ngày nghỉ',
+    'payroll/time-off': 'Tổng quan ngày nghỉ',
+    'payroll/leave-allocations': 'Phân bổ ngày nghỉ',
+    'payroll/configuration/time-types': 'Loại thời gian',
+    'payroll/configuration/working-schedules': 'Lịch làm việc',
+    'payroll/configuration/payroll-structures': 'Cấu trúc lương',
+    'payroll/configuration/salary-rules': 'Quy tắc lương',
+    'payroll/configuration/salary-rule-categories': 'Nhóm quy tắc lương',
     'hr/employee-types': 'Loại nhân viên',
     'hr/job-positions': 'Vị trí công việc',
     'hr/departments': 'Phòng ban',
-    'hr/payslips': 'Phiếu lương',
-    'demo/danhmuc': 'Danh mục',
-    'demo/sanpham': 'Sản phẩm',
-    'demo/receipts': 'Phiếu nhập kho',
-    'demo/deliveries': 'Giao hàng',
-    'demo/internal-transfers': 'Chuyển kho nội bộ',
-    'demo/yeucaubaogia': 'Yêu cầu báo giá',
-    'demo/baogia': 'Báo giá',
+    'payroll/payslips': 'Phiếu lương',
+    'warehouse/product-categories': 'Danh mục',
+    'warehouse/products': 'Sản phẩm',
+    'warehouse/receipts': 'Phiếu nhập kho',
+    'warehouse/deliveries': 'Giao hàng',
+    'warehouse/internal-transfers': 'Chuyển kho nội bộ',
+    'purchases/requests-for-quotation': 'Yêu cầu báo giá',
+    'sales/quotations': 'Báo giá',
     'demo/chaykiemthu': 'Chạy kiểm thử'
   },
   en: {
@@ -260,30 +261,31 @@ const ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
     'accounting/reconcile': 'Reconciliation',
     'accounting/customer-invoices': 'Customer Invoices',
     'accounting/vendor-bills': 'Vendor Bills',
-    'accounting/taikhoan': 'Chart of Accounts',
-    'accounting/tiente': 'Currencies',
-    'accounting/thue': 'Taxes',
+    'accounting/configuration/journals': 'Journals',
+    'accounting/configuration/chart-of-accounts': 'Chart of Accounts',
+    'accounting/configuration/currencies': 'Currencies',
+    'accounting/configuration/taxes': 'Taxes',
     'hr/employees': 'Employees',
-    'hr/chamcong': 'Attendance',
-    'hr/leaves': 'Time Off',
-    'hr/time-off': 'Time Off Overview',
-    'hr/leave-allocations': 'Time Off Allocations',
-    'hr/time-types': 'Time Types',
-    'hr/working-schedules': 'Working Schedules',
-    'hr/payroll-structures': 'Payroll Structures',
-    'hr/salary-rules': 'Salary Rules',
-    'hr/salary-rule-categories': 'Salary Rule Categories',
+    'payroll/attendance': 'Attendance',
+    'payroll/leaves': 'Time Off',
+    'payroll/time-off': 'Time Off Overview',
+    'payroll/leave-allocations': 'Time Off Allocations',
+    'payroll/configuration/time-types': 'Time Types',
+    'payroll/configuration/working-schedules': 'Working Schedules',
+    'payroll/configuration/payroll-structures': 'Payroll Structures',
+    'payroll/configuration/salary-rules': 'Salary Rules',
+    'payroll/configuration/salary-rule-categories': 'Salary Rule Categories',
     'hr/employee-types': 'Employee Types',
     'hr/job-positions': 'Job Positions',
     'hr/departments': 'Departments',
-    'hr/payslips': 'Payslips',
-    'demo/danhmuc': 'Categories',
-    'demo/sanpham': 'Products',
-    'demo/receipts': 'Receipts',
-    'demo/deliveries': 'Deliveries',
-    'demo/internal-transfers': 'Internal Transfers',
-    'demo/yeucaubaogia': 'Requests for Quotation',
-    'demo/baogia': 'Quotations',
+    'payroll/payslips': 'Payslips',
+    'warehouse/product-categories': 'Categories',
+    'warehouse/products': 'Products',
+    'warehouse/receipts': 'Receipts',
+    'warehouse/deliveries': 'Deliveries',
+    'warehouse/internal-transfers': 'Internal Transfers',
+    'purchases/requests-for-quotation': 'Requests for Quotation',
+    'sales/quotations': 'Quotations',
     'demo/chaykiemthu': 'Test Runs'
   },
   fr: {
@@ -292,30 +294,31 @@ const ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
     'accounting/reconcile': 'Rapprochement',
     'accounting/customer-invoices': 'Factures clients',
     'accounting/vendor-bills': 'Factures fournisseurs',
-    'accounting/taikhoan': 'Plan comptable',
-    'accounting/tiente': 'Devises',
-    'accounting/thue': 'Taxes',
+    'accounting/configuration/journals': 'Journaux',
+    'accounting/configuration/chart-of-accounts': 'Plan comptable',
+    'accounting/configuration/currencies': 'Devises',
+    'accounting/configuration/taxes': 'Taxes',
     'hr/employees': 'Employés',
-    'hr/chamcong': 'Pointage',
-    'hr/leaves': 'Congés',
-    'hr/time-off': 'Aperçu des congés',
-    'hr/leave-allocations': 'Allocations de congés',
-    'hr/time-types': 'Types de temps',
-    'hr/working-schedules': 'Horaires de travail',
-    'hr/payroll-structures': 'Structures de paie',
-    'hr/salary-rules': 'Règles salariales',
-    'hr/salary-rule-categories': 'Catégories de règles salariales',
+    'payroll/attendance': 'Pointage',
+    'payroll/leaves': 'Congés',
+    'payroll/time-off': 'Aperçu des congés',
+    'payroll/leave-allocations': 'Allocations de congés',
+    'payroll/configuration/time-types': 'Types de temps',
+    'payroll/configuration/working-schedules': 'Horaires de travail',
+    'payroll/configuration/payroll-structures': 'Structures de paie',
+    'payroll/configuration/salary-rules': 'Règles salariales',
+    'payroll/configuration/salary-rule-categories': 'Catégories de règles salariales',
     'hr/employee-types': "Types d'employés",
     'hr/job-positions': 'Postes',
     'hr/departments': 'Départements',
-    'hr/payslips': 'Fiches de paie',
-    'demo/danhmuc': 'Catégories',
-    'demo/sanpham': 'Produits',
-    'demo/receipts': 'Réceptions',
-    'demo/deliveries': 'Livraisons',
-    'demo/internal-transfers': 'Transferts internes',
-    'demo/yeucaubaogia': 'Demandes de prix',
-    'demo/baogia': 'Devis',
+    'payroll/payslips': 'Fiches de paie',
+    'warehouse/product-categories': 'Catégories',
+    'warehouse/products': 'Produits',
+    'warehouse/receipts': 'Réceptions',
+    'warehouse/deliveries': 'Livraisons',
+    'warehouse/internal-transfers': 'Transferts internes',
+    'purchases/requests-for-quotation': 'Demandes de prix',
+    'sales/quotations': 'Devis',
     'demo/chaykiemthu': 'Exécution des tests'
   },
   ar: {
@@ -324,41 +327,33 @@ const ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
     'accounting/reconcile': 'التسوية',
     'accounting/customer-invoices': 'فواتير العملاء',
     'accounting/vendor-bills': 'فواتير الموردين',
-    'accounting/taikhoan': 'دليل الحسابات',
-    'accounting/tiente': 'العملات',
-    'accounting/thue': 'الضرائب',
+    'accounting/configuration/journals': 'اليوميات',
+    'accounting/configuration/chart-of-accounts': 'دليل الحسابات',
+    'accounting/configuration/currencies': 'العملات',
+    'accounting/configuration/taxes': 'الضرائب',
     'hr/employees': 'الموظفون',
-    'hr/chamcong': 'الحضور والانصراف',
-    'hr/leaves': 'الإجازات',
-    'hr/time-off': 'نظرة عامة على الإجازات',
-    'hr/leave-allocations': 'مخصصات الإجازات',
-    'hr/time-types': 'أنواع الوقت',
-    'hr/working-schedules': 'جداول العمل',
-    'hr/payroll-structures': 'هياكل الرواتب',
-    'hr/salary-rules': 'قواعد الرواتب',
-    'hr/salary-rule-categories': 'فئات قواعد الرواتب',
+    'payroll/attendance': 'الحضور والانصراف',
+    'payroll/leaves': 'الإجازات',
+    'payroll/time-off': 'نظرة عامة على الإجازات',
+    'payroll/leave-allocations': 'مخصصات الإجازات',
+    'payroll/configuration/time-types': 'أنواع الوقت',
+    'payroll/configuration/working-schedules': 'جداول العمل',
+    'payroll/configuration/payroll-structures': 'هياكل الرواتب',
+    'payroll/configuration/salary-rules': 'قواعد الرواتب',
+    'payroll/configuration/salary-rule-categories': 'فئات قواعد الرواتب',
     'hr/employee-types': 'أنواع الموظفين',
     'hr/job-positions': 'الوظائف',
     'hr/departments': 'الأقسام',
-    'hr/payslips': 'كشوف الرواتب',
-    'demo/danhmuc': 'الفئات',
-    'demo/sanpham': 'المنتجات',
-    'demo/receipts': 'الإيصالات',
-    'demo/deliveries': 'التسليمات',
-    'demo/internal-transfers': 'التحويلات الداخلية',
-    'demo/yeucaubaogia': 'طلبات عروض الأسعار',
-    'demo/baogia': 'عروض الأسعار',
+    'payroll/payslips': 'كشوف الرواتب',
+    'warehouse/product-categories': 'الفئات',
+    'warehouse/products': 'المنتجات',
+    'warehouse/receipts': 'الإيصالات',
+    'warehouse/deliveries': 'التسليمات',
+    'warehouse/internal-transfers': 'التحويلات الداخلية',
+    'purchases/requests-for-quotation': 'طلبات عروض الأسعار',
+    'sales/quotations': 'عروض الأسعار',
     'demo/chaykiemthu': 'تشغيل الاختبارات'
   }
-}
-
-// VI: Nhãn ngắn theo locale cho trang Sổ nhật ký (gốc /accounting) và các trang con tạo mới/chi tiết.
-// EN: Short per-locale labels for the Journals page (the /accounting root) and its create/detail sub-pages.
-const JOURNALS_LABEL_BY_LOCALE: Record<UiLocale, string> = {
-  vi: 'Sổ nhật ký',
-  en: 'Journals',
-  fr: 'Journaux',
-  ar: 'اليوميات'
 }
 
 const CREATE_PAGE_LABEL_BY_LOCALE: Record<UiLocale, string> = {
@@ -394,30 +389,30 @@ export function getUserHistoryRouteInfo(pathname: string | null): UserHistoryRou
 
   if (segments.length === 0) return null
 
-  // VI: Sổ nhật ký nằm thẳng ở gốc /accounting (danh sách) và /accounting/[id] (chi tiết bút toán).
-  // EN: Journals lives right at the /accounting root (list) and /accounting/[id] (entry detail).
-  if (segments[0] === 'accounting' && segments.length === 1) {
-    return { key: 'accounting', label: JOURNALS_LABEL_BY_LOCALE[locale], showPanel: true }
-  }
+  // VI: Khóa trang là tiền tố dài nhất (3 đoạn cho trang lồng như accounting/configuration/journals và
+  //     payroll/configuration/time-types, 2 đoạn cho trang thường, 1 đoạn cho trang tài liệu ở root) có trong
+  //     bảng nhãn; phần còn lại (create/[id]) là chi tiết của trang gốc đó.
+  // EN: The page key is the longest prefix (3 segments for nested pages like
+  //     accounting/configuration/journals and payroll/configuration/time-types, 2 for regular pages, 1 for
+  //     root documentation pages) present in the label table; the remainder (create/[id]) details that page.
+  let key: string | null = null
+  let label: string | undefined
 
-  if (segments[0] === 'accounting' && segments.length === 2 && !routeLabels[`accounting/${segments[1]}`]) {
-    return {
-      key: 'accounting',
-      label: JOURNALS_LABEL_BY_LOCALE[locale],
-      detail:
-        segments[1] === 'create'
-          ? CREATE_PAGE_LABEL_BY_LOCALE[locale]
-          : DETAIL_PAGE_LABEL_BY_LOCALE[locale](segments[1]),
-      showPanel: true
+  for (const take of [3, 2, 1]) {
+    if (segments.length < take) continue
+
+    const candidate = segments.slice(0, take).join('/')
+
+    if (routeLabels[candidate]) {
+      key = candidate
+      label = routeLabels[candidate]
+      break
     }
   }
 
-  const key = `${segments[0]}/${segments[1] ?? ''}`
-  const label = routeLabels[key]
+  if (!key || !label) return null
 
-  if (!label) return null
-
-  const rest = segments.slice(2)
+  const rest = segments.slice(key.split('/').length)
 
   const detail =
     rest.length === 0
@@ -426,47 +421,51 @@ export function getUserHistoryRouteInfo(pathname: string | null): UserHistoryRou
         ? CREATE_PAGE_LABEL_BY_LOCALE[locale]
         : DETAIL_PAGE_LABEL_BY_LOCALE[locale](rest.join('/'))
 
-  return { key, label, detail, showPanel: key !== 'demo/sanpham' }
+  return { key, label, detail, showPanel: key !== 'warehouse/products' }
 }
 
-// VI: Nhãn của bốn trang Báo cáo kế toán (F-11…F-14) và trang Tài liệu hướng dẫn sử dụng — chỉ dùng cho tiêu
-//     đề tab trình duyệt, KHÔNG dùng cho panel lịch sử (các trang này không có panel nên
-//     getUserHistoryRouteInfo vẫn trả null với chúng).
-// EN: Labels of the four Accounting Report pages (F-11…F-14) and the User Guide documentation page — for the
+// VI: Nhãn của bốn trang Báo cáo kế toán (F-11…F-14) và các trang Tài liệu người dùng / Tài liệu kỹ thuật /
+//     Tài liệu kiến trúc — chỉ dùng cho tiêu đề tab trình duyệt, KHÔNG dùng cho panel lịch sử (các trang này
+//     không có panel nên getUserHistoryRouteInfo vẫn trả null với chúng).
+// EN: Labels of the four Accounting Report pages (F-11…F-14) and the User / Technical / Architecture documentation pages — for the
 //     browser-tab title only, NOT for the history panel (these pages have no panel, so
 //     getUserHistoryRouteInfo still returns null for them).
 const REPORT_ROUTE_LABELS_BY_LOCALE: Record<UiLocale, Record<string, string>> = {
   vi: {
-    'demo/baocaocandoi': 'Bảng cân đối kế toán',
-    'demo/bangcandoithu': 'Bảng cân đối thử',
-    'demo/socai': 'Sổ cái chung',
-    'demo/ketquakinhdoanh': 'Kết quả kinh doanh',
-    'demo/tailieu': 'Hướng dẫn sử dụng',
-    'demo/tailieu-kien-truc': 'Tài liệu kiến trúc'
+    'accounting/reports/balance-sheet': 'Bảng cân đối kế toán',
+    'accounting/reports/trial-balance': 'Bảng cân đối thử',
+    'accounting/reports/general-ledger': 'Sổ cái chung',
+    'accounting/reports/income-statement': 'Kết quả kinh doanh',
+    'user-documentation': 'Tài liệu người dùng',
+    'technical-documentation': 'Tài liệu kỹ thuật',
+    'architecture-documentation': 'Tài liệu kiến trúc'
   },
   en: {
-    'demo/baocaocandoi': 'Balance Sheet',
-    'demo/bangcandoithu': 'Trial Balance',
-    'demo/socai': 'General Ledger',
-    'demo/ketquakinhdoanh': 'Income Statement',
-    'demo/tailieu': 'User Guide',
-    'demo/tailieu-kien-truc': 'Architecture Documentation'
+    'accounting/reports/balance-sheet': 'Balance Sheet',
+    'accounting/reports/trial-balance': 'Trial Balance',
+    'accounting/reports/general-ledger': 'General Ledger',
+    'accounting/reports/income-statement': 'Income Statement',
+    'user-documentation': 'User Documentation',
+    'technical-documentation': 'Technical Documentation',
+    'architecture-documentation': 'Architecture Documentation'
   },
   fr: {
-    'demo/baocaocandoi': 'Bilan comptable',
-    'demo/bangcandoithu': 'Balance de vérification',
-    'demo/socai': 'Grand livre',
-    'demo/ketquakinhdoanh': "Résultat d'exploitation",
-    'demo/tailieu': 'Guide utilisateur',
-    'demo/tailieu-kien-truc': 'Documentation d’architecture'
+    'accounting/reports/balance-sheet': 'Bilan comptable',
+    'accounting/reports/trial-balance': 'Balance de vérification',
+    'accounting/reports/general-ledger': 'Grand livre',
+    'accounting/reports/income-statement': "Résultat d'exploitation",
+    'user-documentation': 'Documentation utilisateur',
+    'technical-documentation': 'Documentation technique',
+    'architecture-documentation': 'Documentation d’architecture'
   },
   ar: {
-    'demo/baocaocandoi': 'الميزانية العمومية',
-    'demo/bangcandoithu': 'ميزان المراجعة',
-    'demo/socai': 'دفتر الأستاذ العام',
-    'demo/ketquakinhdoanh': 'قائمة الدخل',
-    'demo/tailieu': 'دليل المستخدم',
-    'demo/tailieu-kien-truc': 'وثائق المعمارية'
+    'accounting/reports/balance-sheet': 'الميزانية العمومية',
+    'accounting/reports/trial-balance': 'ميزان المراجعة',
+    'accounting/reports/general-ledger': 'دفتر الأستاذ العام',
+    'accounting/reports/income-statement': 'قائمة الدخل',
+    'user-documentation': 'وثائق المستخدم',
+    'technical-documentation': 'الوثائق التقنية',
+    'architecture-documentation': 'وثائق المعمارية'
   }
 }
 
@@ -490,15 +489,19 @@ export function getDocumentTitleLabel(pathname: string | null): string | null {
 
   if (segments.length === 0) return null
 
-  // VI: Sổ nhật ký ở gốc /accounting và chi tiết /accounting/[id] dùng chung tên trang.
-  // EN: Journals at the /accounting root and its /accounting/[id] detail share the page name.
-  if (segments[0] === 'accounting' && segments.length === 1) return JOURNALS_LABEL_BY_LOCALE[locale]
+  // VI: Thử tiền tố dài nhất trước (3 đoạn cho trang lồng như accounting/reports/balance-sheet,
+  //     2 đoạn cho trang thường, 1 đoạn cho trang tài liệu ở root) trong cả hai bảng nhãn.
+  // EN: Try the longest prefix first (3 segments for nested pages like accounting/reports/balance-sheet,
+  //     2 for regular pages, 1 for root documentation pages) in both label tables.
+  for (const take of [3, 2, 1]) {
+    if (segments.length < take) continue
 
-  const key = `${segments[0]}/${segments[1] ?? ''}`
+    const candidate = segments.slice(0, take).join('/')
 
-  if (segments[0] === 'accounting' && segments.length === 2 && !routeLabels[key] && !reportLabels[key]) {
-    return JOURNALS_LABEL_BY_LOCALE[locale]
+    const label = reportLabels[candidate] ?? routeLabels[candidate]
+
+    if (label) return label
   }
 
-  return reportLabels[key] ?? routeLabels[key] ?? null
+  return null
 }

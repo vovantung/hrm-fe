@@ -87,7 +87,7 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-02": {
     "screens": [
-      "/hr/chamcong"
+      "/payroll/attendance"
     ],
     "wireframe": "Header: [◀ tháng ▶] [Tải lại icon]  Tháng 06/2026\n┌ Bảng lưới tháng (bọc trái/phải/trên, cuộn ngang khi hẹp) ──────────────┐\n│ Nhân viên (ghim trái) │ 01  02  ...              │ Tổng tháng           │\n│ Tên nhân viên         │ 8 +1 ...                 │ ...                  │\n│ Tổng tháng            │ tổng ngày   (ô hôm nay ở chân bảng không tô cam)│\n└──────────────────────────────────────────────────────────────────────┘\nHộp thoại ngày (350px, kéo-thả): thanh tiêu đề gồm tên nhân viên + ngày đầy đủ; đầu nội dung hai thẻ\ntổng giờ (thường/tăng ca) canh phải kèm thẻ “Nghỉ theo lịch” khi BE phân loại > 0, cách mép trên ~16px và đường kẻ chân tab 6px;\n  tabs theo loại công kèm tổng giờ của loại ở nhãn tab; hàng trạng thái của tab (nút icon trái, wordmark 30px phải);\n  thẻ ca: Giờ vào/Giờ ra + Lưu/Xóa (cụm nút kéo lên 8px; không còn dòng “Phân loại BE: …” trong thẻ ca);\n  một ca vừa khung không cuộn dọc, nhiều ca/alert cuộn trong.",
     "processDiagrams": [
@@ -135,9 +135,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-03": {
     "screens": [
-      "/hr/payslips",
-      "/hr/payslips/[id]",
-      "/hr/payslips/create"
+      "/payroll/payslips",
+      "/payroll/payslips/[id]",
+      "/payroll/payslips/create"
     ],
     "wireframe": "Danh sách: header chỉ tiêu đề; toolbar [Tải lại][Tạo phiếu] [ô tìm kiếm] [lọc Trạng thái] [Trả lương (n)]\n           bảng + checkbox chọn nhiều + dòng tổng chân bảng (phân trang client-side PaginationTXU)\nChi tiết (đọc):\n  ┌ Dòng 1: [← 28px] \"Payslip ... · Kỳ ...\" (nhan đề h5) ................. wordmark draft→validated→paid (28px, canh phải)\n  │ Dòng 2 (cách 8px): cột trái canh trái dưới nhan đề: Thực nhận (h4) | Ngày công trả lương · giờ; rồi đúng một dòng \"Trạng thái thanh toán:\" + ba dạng câu (Đã thanh toán đủ {số xanh lá} / Đã thanh toán {số xanh lá}, còn lại {số cam} / Chưa thanh toán cam) ngay dưới khối Thực nhận/Ngày công (canh trái, không tiêu đề riêng); khối nút vòng đời canh phải dưới wordmark ở ô phải cùng dòng\n  │ Tabs: Ngày công | Tính lương | Nhập liệu | Chứng từ liên quan | Thông tin khác\n  │   - Ngày công/Tính lương/Nhập liệu: bảng 0.8rem, số canh phải, chip Có trả/Không trả\n  │   - Chứng từ liên quan: bảng tổng quan chấm công kỳ phiếu + bảng bút toán lương + bảng chứng từ thanh toán lương + khối “Dư có chưa phân bổ” cuối-góc phải (chỉ khi validated còn phải trả và có ứng viên; Alert info cùng điều kiện ngay đầu trang)\n  │   - Thông tin khác: lưới 1→2→3→4→5 cột các ô chỉ đọc (xs=12 sm=6 md=4 lg=3 xl=2.4, spacing 4)\n  └",
     "processDiagrams": [
@@ -306,9 +306,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-05": {
     "screens": [
-      "/accounting/taikhoan",
-      "/accounting/taikhoan/[id]",
-      "/accounting/taikhoan/create"
+      "/accounting/configuration/chart-of-accounts",
+      "/accounting/configuration/chart-of-accounts/[id]",
+      "/accounting/configuration/chart-of-accounts/create"
     ],
     "wireframe": "Giao diện: sườn chung; cột STT/Mã/Tên/Loại/Đối soát/Trạng thái; form một khối (không tab):\nMã + Tên bắt buộc, Loại (select đủ 20 loại Odoo 20 + legacy), Đối soát, Đang sử dụng, Hoãn (deferred).",
     "processDiagrams": [
@@ -353,9 +353,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-06": {
     "screens": [
-      "/accounting/tiente",
-      "/accounting/tiente/[id]",
-      "/accounting/tiente/create"
+      "/accounting/configuration/currencies",
+      "/accounting/configuration/currencies/[id]",
+      "/accounting/configuration/currencies/create"
     ],
     "wireframe": "Giao diện: sườn chung; cột STT/Mã ISO/Ký hiệu/Tên đầy đủ/Làm tròn/Số thập phân/Trạng thái;\nform một khối: Mã ISO (≤3 ký tự, bắt buộc, trùng → BE lỗi), Ký hiệu (bắt buộc), Tên đầy đủ,\nLàm tròn (>0; trống = 0.01), đơn vị/cents, mã ISO số, vị trí ký hiệu; Số thập phân chỉ đọc.",
     "processDiagrams": [
@@ -399,9 +399,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-07": {
     "screens": [
-      "/accounting",
-      "/accounting/[id]",
-      "/accounting/create"
+      "/accounting/configuration/journals",
+      "/accounting/configuration/journals/[id]",
+      "/accounting/configuration/journals/create"
     ],
     "wireframe": "Giao diện: sườn chung; cột STT/Mã/Tên/Loại/Tài khoản mặc định/Trạng thái; form: Tên + Mã\nbắt buộc (mã không trùng), Loại (sale/purchase/cash/bank/credit/general), Tài khoản mặc định\n(select từ danh mục tài khoản, có bổ sung tài khoản mặc định đã lưu trữ nếu thiếu trong options),\ndãy số hoàn tiền/thanh toán, Đang sử dụng.",
     "processDiagrams": [
@@ -452,9 +452,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-08": {
     "screens": [
-      "/accounting/thue",
-      "/accounting/thue/[id]",
-      "/accounting/thue/create"
+      "/accounting/configuration/taxes",
+      "/accounting/configuration/taxes/[id]",
+      "/accounting/configuration/taxes/create"
     ],
     "wireframe": "Giao diện: sườn chung; cột STT/Tên/Mô tả/Loại/Giá trị (% với percent/division, group để\ntrống)/Áp dụng/Nhóm thuế/Trạng thái; form: Tên bắt buộc, Loại (percent/fixed/division/group),\nGiá trị, Áp dụng cho (sale/purchase/none), Nhóm thuế + Quốc gia (select từ endpoint mới),\nTài khoản thuế + Tài khoản chuyển tiếp cơ sở tiền mặt (select từ danh mục tài khoản), Số thứ tự,\nGiá đã gồm thuế, Thời điểm phát sinh, Đang sử dụng.",
     "processDiagrams": [
@@ -505,9 +505,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-09": {
     "screens": [
-      "/demo/danhmuc",
-      "/demo/danhmuc/[id]",
-      "/demo/danhmuc/create"
+      "/warehouse/product-categories",
+      "/warehouse/product-categories/[id]",
+      "/warehouse/product-categories/create"
     ],
     "wireframe": "Giao diện: sườn danh sách bỏ công tắc lưu trữ; chi tiết 2 tab\n(Thông tin chung: Tên ô rộng sm=6 md=8 + Danh mục cha; Kế toán: 6 ô tài khoản doanh thu/\nchi phí/định giá tồn kho/sổ nhật ký kho/phương pháp giá vốn/định giá, đều sm=6 md=4), hàng tab\ndùng bundle chuẩn.",
     "processDiagrams": [
@@ -551,9 +551,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-10": {
     "screens": [
-      "/demo/sanpham",
-      "/demo/sanpham/[id]",
-      "/demo/sanpham/create"
+      "/warehouse/products",
+      "/warehouse/products/[id]",
+      "/warehouse/products/create"
     ],
     "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại][Tạo][tìm][Đã lưu trữ]; bảng STT/Tên/Mã/Loại/Danh mục/Giá bán/Giá vốn/Trạng thái\nChi tiết 3 tab (bundle chuẩn):\n  Thông tin chung: Tên (md=8/lg=6/xl=4.8)+Mã vạch | Mã nội bộ/Loại/Danh mục | Đơn vị/Giá bán/Thuế bán |\n                    Giá vốn/Thuế mua/cụm công tắc bán-mua | chuỗi thuế hiện tại | Số lượng hiện có (chỉ đọc, chế độ sửa)\n  Tồn kho: Theo dõi tồn kho + Định giá theo lô | 4 ô số lượng chỉ đọc (hiện có/dự kiến/sắp nhập/sắp xuất)\n  Kế toán: Tài khoản doanh thu/chi phí\nĐầu: [← 32px] Tên sản phẩm (chỉ tên, không tiền tố) [chip trạng thái] .... [💾 36px]",
     "processDiagrams": [
@@ -613,7 +613,7 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-11": {
     "screens": [
-      "/demo/baocaocandoi"
+      "/accounting/reports/balance-sheet"
     ],
     "wireframe": "Giao diện. Hàng tiêu đề 3 vùng (tiêu đề trái, điều khiển giữa: ngày tính, ẩn dòng 0,\nso sánh kỳ trước…, nút In phải); bảng cây tài khoản 0.85rem Odoo (tăng một bậc từ mức 0.8rem gốc của txu1\ntheo yêu cầu người dùng 2026-12-16, áp cả dạng bảng lẫn tờ Print), màu chữ đậm nhất, hover chuẩn;\ndòng cấp 0 đậm + nền nhạt (có hàng cách 22px khi không phải dòng đầu); dạng Print: tờ preview rộng\n230mm (giảm từ 250mm theo yêu cầu 2026-12-16), lề trong trên/dưới 40px trái/phải 35px, nét chấm mờ giữa\ncác dòng, @media print ép về\n100% bề ngang A4 khi in thật.",
     "processDiagrams": [
@@ -647,7 +647,7 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-12": {
     "screens": [
-      "/demo/bangcandoithu"
+      "/accounting/reports/trial-balance"
     ],
     "wireframe": "Giao diện. Sườn báo cáo chung; cỡ chữ ô bảng (gồm cả Typography mã/tên tài khoản bọc trong ô và tờ\nPrint) 0.85rem system-sans (tăng một bậc từ chuẩn báo cáo 0.8rem theo yêu cầu 2026-12-16, cùng đợt bốn báo\ncáo); chip cân bằng (tổng Nợ = tổng Có) tính từ số liệu API;\nmột cột số dư cuối kỳ có dấu duy nhất; hai cột SDĐK tự co còn 4% khi toàn bộ = 0.",
     "processDiagrams": [
@@ -668,7 +668,7 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-13": {
     "screens": [
-      "/demo/socai"
+      "/accounting/reports/general-ledger"
     ],
     "wireframe": "Giao diện. Sườn báo cáo chung (tờ Print rộng 310mm); cỡ chữ ô bảng (gồm cả Typography mã/tên tài\nkhoản trong ô) và tờ Print 0.85rem system-sans (tăng một bậc từ chuẩn báo cáo 0.8rem theo yêu cầu\n2026-12-16, cùng đợt bốn báo cáo); hàng cha thu gọn hiện tổng, mở ra để\ntrống; dòng con thụt 72px; dòng “Tổng sổ cái chung” ở chân bảng (không có dòng tổng theo tài khoản).",
     "processDiagrams": [
@@ -689,7 +689,7 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-14": {
     "screens": [
-      "/demo/ketquakinhdoanh"
+      "/accounting/reports/income-statement"
     ],
     "wireframe": "Giao diện/thao tác: dùng chung toàn bộ sườn (khung, Print A4, mở/thu gọn, hover, cỡ chữ ô\nbảng/tờ Print 0.85rem).",
     "processDiagrams": [
@@ -753,9 +753,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-17": {
     "screens": [
-      "/demo/yeucaubaogia",
-      "/demo/yeucaubaogia/[id]",
-      "/demo/yeucaubaogia/create"
+      "/purchases/requests-for-quotation",
+      "/purchases/requests-for-quotation/[id]",
+      "/purchases/requests-for-quotation/create"
     ],
     "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại][Tạo mới] [tìm...] [Trạng thái▾][từ ngày–đến ngày]\n           bảng: STT | Số chứng từ | Ngày đặt hàng | Nhà cung cấp | Tổng tiền | Trạng thái (wordmark 1 khối) | thao tác (xoá chỉ dòng đã hủy)\nChi tiết:  [← 32px] Số RFQ .......... cột phải canh phải: wordmark 5 đoạn trên (RFQ→Đã gửi→Cần phê duyệt→Đã xác nhận→Đã hủy), hàng nút hành động dưới\n           tabs: Sản phẩm | Thông tin khác\n           - Sản phẩm: lưới header (Nhà cung cấp*, Ngày đặt hàng, Tiền tệ chỉ đọc) + bảng dòng sửa tại chỗ\n             (Sản phẩm | Ngày giao dự kiến | Số lượng | Đơn vị | Đã nhận | Đã lập hoá đơn | Đơn giá | Thuế | Thành tiền | xoá dòng)\n             + nút Thêm dòng + khối tổng cộng góc phải (Trước thuế/Thuế/Tổng cộng)\n           - Thông tin khác: Ngày phê duyệt | Trạng thái hoá đơn | Trạng thái nhận hàng (chỉ đọc)\n           - Chứng từ liên quan (chỉ khi xem đơn đã lưu): bảng Hoá đơn mua hàng (bấm dòng mở trang Bút toán)\n             + bảng Phiếu nhập kho (bấm dòng mở chi tiết phiếu kho đúng loại, B.18/B.19)\n           - Dòng lỗi/lưu + thông báo thành công ngay dưới header\n           - Dialog xác nhận Hủy/Xóa",
     "processDiagrams": [
@@ -854,9 +854,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-18": {
     "screens": [
-      "/demo/baogia",
-      "/demo/baogia/[id]",
-      "/demo/baogia/create"
+      "/sales/quotations",
+      "/sales/quotations/[id]",
+      "/sales/quotations/create"
     ],
     "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại][Tạo mới] [tìm...] [Trạng thái▾][từ ngày–đến ngày]\n           bảng: STT | Số báo giá | Ngày đặt hàng | Khách hàng | Hiệu lực đến | Tổng tiền | Trạng thái (wordmark 1 khối) | thao tác (xoá chỉ dòng nháp/đã hủy)\nChi tiết:  [← 32px] Số báo giá .......... cột phải canh phải: wordmark 4 đoạn trên (Báo giá→Đã gửi→Đơn bán hàng→Đã hủy), hàng nút hành động dưới\n           tabs: Chi tiết đơn hàng | Thông tin khác\n           - Chi tiết đơn hàng: lưới header (Khách hàng*, Ngày đặt hàng, Hiệu lực đến, ẩn khi đã thành đơn bán, Tiền tệ chỉ đọc)\n             + bảng dòng (Sản phẩm | Mô tả | Số lượng | Đơn vị | Đã giao | Đã lập hoá đơn | Đơn giá | Thuế | Thành tiền | xoá dòng;\n             dòng section/note hiện 1 hàng chữ, dòng tùy chọn gắn chip \"Tùy chọn\" không sửa)\n             + nút Thêm dòng + khối tổng cộng góc phải (Số tiền trước thuế:/Thuế GTGT:/Tổng cộng)\n           - Thông tin khác: công tắc Yêu cầu thanh toán/Yêu cầu chữ ký, Ghi chú (nhiều dòng),\n             Trạng thái hoá đơn/Trạng thái giao hàng (chỉ đọc)\n           - Chứng từ liên quan (chỉ khi xem báo giá đã lưu): bảng Hoá đơn bán hàng (bấm dòng mở trang Bút toán)\n             + bảng Phiếu giao hàng (bấm dòng mở chi tiết phiếu kho đúng loại, B.18/B.19)\n           - Dòng lỗi/lưu + thông báo thành công ngay dưới header; dialog xác nhận Hủy/Xóa",
     "processDiagrams": [
@@ -943,8 +943,8 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-19": {
     "screens": [
-      "/demo/receipts",
-      "/demo/receipts/[id]"
+      "/warehouse/receipts",
+      "/warehouse/receipts/[id]"
     ],
     "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại] [tìm theo số phiếu/nhà cung cấp] [Trạng thái▾][từ ngày dự kiến–đến ngày]\n           bảng: STT | Số phiếu | Nhà cung cấp | Ngày dự kiến | Ngày hoàn thành | Đơn mua (bấm mở chi tiết đơn) | Trạng thái (wordmark 1 khối)\nChi tiết:  [← 32px] Số phiếu .......... cột phải canh phải: wordmark 5 đoạn trên (Nháp→Chờ xử lý→Sẵn sàng→Hoàn thành→Đã hủy), hàng nút hành động dưới\n           tabs: Chứng từ | Thông tin khác\n           - Chứng từ: lưới header (Nhà cung cấp, Đơn mua + nút mở chi tiết đơn, Kho nguồn, Kho đích,\n             Ngày dự kiến, Ngày hoàn thành, Phiếu gốc khi là return/backorder) + bảng dòng\n             (Sản phẩm [chip Lot/Serial nếu theo dõi] | Mô tả | Số lượng yêu cầu | Đã thực hiện (sửa khi phiếu mở)\n             | Đơn vị | Lot/Serial (nhập khi theo dõi) | Trạng thái dòng) + gợi ý backorder dưới bảng\n           - Thông tin khác: Loại phiếu/Trạng thái/đặc tính phiếu (thường/backorder/trả hàng)/ngày (chỉ đọc) + ghi chú nghiệp vụ\n           - Dòng lỗi đỏ + thông báo thành công ngay dưới header; dialog Xác nhận phiếu (gồm công tắc tạo backorder\n             khi có dòng làm một phần) / Hủy phiếu / Trả hàng (bảng số lượng trả từng dòng + công tắc xác nhận luôn)",
     "processDiagrams": [
@@ -979,13 +979,13 @@ export const DOC_TECH: Record<string, DocTech> = {
         "method": "POST",
         "path": "/acc/stock-pickings/{id}/return",
         "params": "{validate, lines:[{moveId,quantity}]}",
-        "response": "DTO phiếu trả mới → mở /demo/deliveries/{id}"
+        "response": "DTO phiếu trả mới → mở /warehouse/deliveries/{id}"
       },
       {
         "method": "POST",
         "path": "/acc/stock-pickings/manual",
         "params": "{pickingType:\"incoming\", partnerId? (tuỳ chọn), scheduledDate?, lines:[{productId,quantity,description?}]}, từ 2026-12-26, tạo phiếu nhập THỦ CÔNG ngoài đơn từ nút dấu cộng ở danh sách Phiếu nhập kho; type internal bị BE từ chối (dùng internal-transfers)",
-        "response": "DTO phiếu nhập nháp vừa tạo (không gắn dòng đơn) → mở thẳng /demo/receipts/{id}"
+        "response": "DTO phiếu nhập nháp vừa tạo (không gắn dòng đơn) → mở thẳng /warehouse/receipts/{id}"
       }
     ],
     "files": [
@@ -1001,8 +1001,8 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-20": {
     "screens": [
-      "/demo/deliveries",
-      "/demo/deliveries/[id]"
+      "/warehouse/deliveries",
+      "/warehouse/deliveries/[id]"
     ],
     "wireframe": "Danh sách: header tiêu đề; toolbar [Tải lại] [tìm theo số phiếu/khách hàng] [Trạng thái▾][từ ngày dự kiến–đến ngày]\nbảng: STT | Số phiếu | Khách hàng | Ngày dự kiến | Ngày hoàn thành | Đơn bán (bấm mở chi tiết đơn) | Trạng thái (wordmark 1 khối)\nChi tiết: [← 32px] Số phiếu .......... cột phải canh phải: wordmark 5 đoạn trên (Nháp→Chờ xử lý→Sẵn sàng→Hoàn thành→Đã hủy), hàng nút hành động dưới\ntabs: Chứng từ | Thông tin khác\n- Chứng từ: lưới header (Khách hàng, Đơn bán + nút mở chi tiết đơn, Kho nguồn, Kho đích, Ngày dự kiến, Ngày hoàn thành, Phiếu gốc khi là return/backorder) + bảng dòng (Sản phẩm [chip Lot/Serial nếu theo dõi] | Mô tả | Số lượng yêu cầu | Giữ chỗ (chỉ phiếu giao; mặc định Đã thực hiện theo số đã giữ) | Đã thực hiện (sửa khi phiếu mở) | Đơn vị | Lot/Serial (nhập khi theo dõi) | Trạng thái dòng) + gợi ý backorder dưới bảng\n- Thông tin khác: Loại phiếu/Trạng thái/đặc tính phiếu (thường/backorder/trả hàng)/ngày (chỉ đọc) + ghi chú nghiệp vụ\n- Dòng lỗi đỏ + thông báo thành công ngay dưới header; nút Kiểm tra giữ chỗ (giữ thêm từ tồn tự do hiện có) + cảnh báo Không có hàng khi giữ thiếu; dialog Xác nhận phiếu (gồm công tắc tạo backorder khi có dòng làm một phần) / Hủy phiếu / Trả hàng (bảng số lượng trả từng dòng + công tắc xác nhận luôn)",
     "processDiagrams": [
@@ -1037,7 +1037,7 @@ export const DOC_TECH: Record<string, DocTech> = {
         "method": "POST",
         "path": "/acc/stock-pickings/{id}/return",
         "params": "{validate, lines:[{moveId,quantity}]}",
-        "response": "DTO phiếu trả mới → mở /demo/receipts/{id}"
+        "response": "DTO phiếu trả mới → mở /warehouse/receipts/{id}"
       },
       {
         "method": "POST",
@@ -1048,7 +1048,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       {
         "method": "POST",
         "path": "/acc/stock-pickings/manual",
-        "params": "{pickingType:\"outgoing\", partnerId? (tuỳ chọn), scheduledDate?, lines:[{productId,quantity,description?}]}, từ 2026-12-26, tạo phiếu giao THỦ CÔNG ngoài đơn từ nút dấu cộng ở danh sách Giao hàng (giữ chỗ ngay khi tạo như phiếu sinh từ đơn; không gắn dòng đơn). Chuyển kho nội bộ dùng cùng sườn ở /demo/internal-transfers: POST /acc/stock-pickings/internal-transfers {sourceLocationId,destinationLocationId,scheduledDate?,lines[]} (hai kho internal khác nhau; trang chi tiết internal không có nút Trả hàng)",
+        "params": "{pickingType:\"outgoing\", partnerId? (tuỳ chọn), scheduledDate?, lines:[{productId,quantity,description?}]}, từ 2026-12-26, tạo phiếu giao THỦ CÔNG ngoài đơn từ nút dấu cộng ở danh sách Giao hàng (giữ chỗ ngay khi tạo như phiếu sinh từ đơn; không gắn dòng đơn). Chuyển kho nội bộ dùng cùng sườn ở /warehouse/internal-transfers: POST /acc/stock-pickings/internal-transfers {sourceLocationId,destinationLocationId,scheduledDate?,lines[]} (hai kho internal khác nhau; trang chi tiết internal không có nút Trả hàng)",
         "response": "DTO phiếu giao/chuyển nháp vừa tạo → mở thẳng chi tiết đúng loại phiếu"
       }
     ],
@@ -1199,7 +1199,7 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-24": {
     "screens": [
-      "/hr/time-off"
+      "/payroll/time-off"
     ],
     "wireframe": "Header: [◀ tháng ▶] [Tải lại icon]  Tổng quan ngày nghỉ\n┌ Bảng lưới tháng (bọc trái/phải/trên, cuộn ngang khi hẹp) ──────────────┐\n│ Nhân viên (ghim trái) │ 01  02  ...              │ Tổng               │\n│ Tên nhân viên         │ 105 ...                  │ ...                │\n│ Tổng tháng            │ số đơn đã duyệt/ngày     │ ...                │\n└──────────────────────────────────────────────────────────────────────┘\nHộp thoại ngày (560px, kéo-thả): thẻ tổng (đơn trong ngày / ngày đã duyệt hôm nay);\n  thẻ từng đơn (loại, khoảng ngày, thời lượng, wordmark trạng thái 30px + hàng nút hành động);\n  form tạo/sửa (loại nghỉ, lý do, từ/đến ngày, thời lượng, số dư còn lại khi loại yêu cầu cấp phát)",
     "processDiagrams": [
@@ -1278,19 +1278,19 @@ export const DOC_TECH: Record<string, DocTech> = {
       "LeaveDayDialog.tsx",
       "LeaveStateWordmark",
       "timeOffUtils.ts",
-      "hr/time-off/page.tsx",
+      "payroll/time-off/page.tsx",
       "VerticalMenu.tsx",
       "HorizontalMenu.tsx",
       "DraggableDialog",
-      "hr/time-off"
+      "payroll/time-off"
     ],
-    "quickCheck": "Kiểm chứng nhanh. Sau restart JVM BE: chọn tháng có đơn đã duyệt (vd 06/2026 trên txu1 đối chiếu thủ công số lượng với API search), ô hiện mã loại + nền trạng thái; bấm ô trống ngày làm việc → Tạo đơn nghỉ cả ngày cho nhân viên đó → đơn confirm hiện trên lưới; Duyệt → nền chuyển đã duyệt; sửa ngày của đơn validate1 (loại both) thấy ghi chú đưa về chờ duyệt. Trước restart: trang hiện Alert lỗi kèm gợi ý restart thay vì vỡ hình. ESLint sạch file mới, tsc 0 lỗi mới, HTTP 200 ở /en/hr/time-off."
+    "quickCheck": "Kiểm chứng nhanh. Sau restart JVM BE: chọn tháng có đơn đã duyệt (vd 06/2026 trên txu1 đối chiếu thủ công số lượng với API search), ô hiện mã loại + nền trạng thái; bấm ô trống ngày làm việc → Tạo đơn nghỉ cả ngày cho nhân viên đó → đơn confirm hiện trên lưới; Duyệt → nền chuyển đã duyệt; sửa ngày của đơn validate1 (loại both) thấy ghi chú đưa về chờ duyệt. Trước restart: trang hiện Alert lỗi kèm gợi ý restart thay vì vỡ hình. ESLint sạch file mới, tsc 0 lỗi mới, HTTP 200 ở /en/payroll/time-off."
   },
   "F-25": {
     "screens": [
-      "/hr/leaves",
-      "/hr/leaves/[id]",
-      "/hr/leaves/create"
+      "/payroll/leaves",
+      "/payroll/leaves/[id]",
+      "/payroll/leaves/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Ngày nghỉ\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [Trạng thái▾] [Loại nghỉ▾]\n  Bảng: STT | Nhân viên | Loại nghỉ | Từ ngày | Đến ngày | Thời lượng | Trạng thái (wordmark 1 khối) |\n        thao tác (icon duyệt/từ chối nhanh trên dòng đang chờ, thu gọn cao 21px như nút xoá TaiKhoanList)\n  Phân trang server 20/trang cố định cuối trang\nChi tiết: header [← Quay lại 32px][Tên nhân viên #id] [chip trạng thái] .....\n          cụm phải dạng cột: hàng trên [wordmark 30px][nút panel lịch sử]; hàng dưới [icon hành động 36px theo trạng thái][💾 Lưu 36px]\n  Form 1 khối không tab (mẫu TaiKhoanDetail) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:\n    Nhân viên* | Loại nghỉ* | Phòng ban (chỉ đọc) | Mô tả (md=8/lg=6/xl=4.8) | Kiểu duyệt (chỉ đọc) |\n    Từ ngày* | Đến ngày* | Thời lượng theo request_unit của loại | Số giờ nghỉ* (chỉ loại giờ) |\n    dòng số dư còn lại khi loại yêu cầu cấp phát | Thời lượng đã tính + Người duyệt lần đầu/hai (chỉ đọc, sửa)",
     "processDiagrams": [
@@ -1374,13 +1374,13 @@ export const DOC_TECH: Record<string, DocTech> = {
       "HorizontalMenu.tsx",
       "ListStatusWordmark"
     ],
-    "quickCheck": "Kiểm chứng nhanh. ESLint sạch file mới/sửa; tsc 0 lỗi mới (3 lỗi template src/views/apps/ có từ trước); /en/hr/leaves, /create, /[id], /en/hr/time-off đều HTTP 200 trên dev server; endpoint đọc đã kiểm chứng live trên bản BE tạm cổng 18080 (search kèm departmentId/approver). Chưa kiểm chứng ghi/duyệt trên trình duyệt cho tới khi restart JVM BE bản mới (JVM đang chạy trả 500 ở search phân bổ, còn search đơn nghỉ đã sống từ đợt 2026-12-17)."
+    "quickCheck": "Kiểm chứng nhanh. ESLint sạch file mới/sửa; tsc 0 lỗi mới (3 lỗi template src/views/apps/ có từ trước); /en/payroll/leaves, /create, /[id], /en/payroll/time-off đều HTTP 200 trên dev server; endpoint đọc đã kiểm chứng live trên bản BE tạm cổng 18080 (search kèm departmentId/approver). Chưa kiểm chứng ghi/duyệt trên trình duyệt cho tới khi restart JVM BE bản mới (JVM đang chạy trả 500 ở search phân bổ, còn search đơn nghỉ đã sống từ đợt 2026-12-17)."
   },
   "F-26": {
     "screens": [
-      "/hr/leave-allocations",
-      "/hr/leave-allocations/[id]",
-      "/hr/leave-allocations/create"
+      "/payroll/leave-allocations",
+      "/payroll/leave-allocations/[id]",
+      "/payroll/leave-allocations/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Phân bổ ngày nghỉ\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [Trạng thái▾] [Loại phân bổ▾]\n  Bảng: STT | Nhân viên | Phòng ban | Loại phân bổ | Tiêu đề | Hiệu lực từ | Hiệu lực đến (trống =\n        \"Không giới hạn\") | Số lượng phân bổ | Còn lại | Trạng thái (wordmark) | thao tác nhanh\nChi tiết: header [← 32px][Nhân viên #id] [chip trạng thái] ..... cụm phải dạng cột: hàng trên [wordmark 30px][nút panel lịch sử]; hàng dưới [✔ Phê duyệt/Xác thực]\n          [✖ Từ chối][🗑 Xoá khi confirm/refuse][💾 Lưu khi sửa được]\n  Form 1 khối lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4: Tiêu đề (md=8/lg=6/xl=4.8) | Kiểu duyệt (chỉ đọc) | Nhân viên* |\n    Phòng ban | Loại phân bổ* | Ngày bắt đầu hiệu lực* | Ngày hết hiệu lực | Số lượng phân bổ* (ngày/giờ\n    theo loại) | Kế hoạch tích lũy | khối chỉ-đọc khi sửa: Đã cấp tối đa/Đã dùng/Còn lại/2 approver |\n    Lý do (notes, nhiều dòng, trọn hàng)",
     "processDiagrams": [
@@ -1461,13 +1461,13 @@ export const DOC_TECH: Record<string, DocTech> = {
       "TimeOffController",
       "TimeOffService"
     ],
-    "quickCheck": "Kiểm chứng nhanh. Test BE TimeOffServiceTest 17/17 xanh (6 ca mới: phân bổ theo giờ suy ngày, both bước 1, chặn duyệt lại refused, chặn từ chối lần hai, chặn sửa validate, chặn xoá validate1, search phân trang). Đã kiểm chứng live trên bản BE tạm cổng 18080 (đã tắt): search/detail phân bổ id hiện tại trả 200 kèm tên nhân viên/phòng ban và cờ can_* đúng trạng thái validate, danh sách kế hoạch trả 200 rỗng (txu3 chưa có kế hoạch nào). ESLint sạch file FE mới/sửa; tsc 0 lỗi mới; cả ba route /en/hr/leave-allocations[/create|/1] HTTP 200. Cần restart JVM BE chính rồi thử vòng đời tạo nháp → duyệt (loại both thấy bước 1) → đối chiếu /balances tăng đúng số cấp."
+    "quickCheck": "Kiểm chứng nhanh. Test BE TimeOffServiceTest 17/17 xanh (6 ca mới: phân bổ theo giờ suy ngày, both bước 1, chặn duyệt lại refused, chặn từ chối lần hai, chặn sửa validate, chặn xoá validate1, search phân trang). Đã kiểm chứng live trên bản BE tạm cổng 18080 (đã tắt): search/detail phân bổ id hiện tại trả 200 kèm tên nhân viên/phòng ban và cờ can_* đúng trạng thái validate, danh sách kế hoạch trả 200 rỗng (txu3 chưa có kế hoạch nào). ESLint sạch file FE mới/sửa; tsc 0 lỗi mới; cả ba route /en/payroll/leave-allocations[/create|/1] HTTP 200. Cần restart JVM BE chính rồi thử vòng đời tạo nháp → duyệt (loại both thấy bước 1) → đối chiếu /balances tăng đúng số cấp."
   },
   "F-27": {
     "screens": [
-      "/hr/time-types",
-      "/hr/time-types/[id]",
-      "/hr/time-types/create"
+      "/payroll/configuration/time-types",
+      "/payroll/configuration/time-types/[id]",
+      "/payroll/configuration/time-types/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Loại thời gian\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên loại thời gian (tên + (display_code)) | Mã | Mô tả | Tính là | Đơn vị |\n        Kiểu thời lượng | Trạng thái (wordmark 1 khối) | thao tác (archive)\n  Phân trang server 20/trang cố định cuối trang\nChi tiết: header [← Quay lại 32px][Tên loại thời gian] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Tabs (OdooTabs bundle chuẩn): Thông tin chung | Tính lương | Ngày nghỉ (chỉ khi đang bật\n    \"Chọn được khi tạo đơn nghỉ\", đúng page invisible của form Odoo)\n  - Thông tin chung: Tên (md=8/lg=6/xl=4.8)* | Mã* | Tính là (working_time/absence) | Đơn vị (day/hour) |\n    Kiểu thời lượng (day/half_day/hour) | Quốc gia | Mã hiển thị (tối đa 3 ký tự) | Màu hiển thị |\n    Thứ tự | 2 công tắc availability (Lịch làm việc/Ngày nghỉ) | Đang sử dụng | khối chỉ đọc khi sửa:\n    Số phân bổ/Ngày nghỉ của nhóm/Tối đa/Đã nhận/Còn lại/Là giờ tăng ca\n  - Tính lương: Tỷ lệ trả lương (%) (số lưu phân số amount_rate) | Hiển thị giờ trên phiếu lương |\n    Làm tròn ngày (HALF-UP/UP/DOWN) | Nhóm quy tắc lương + Nhóm lương tuỳ chọn (chọn nhiều) |\n    Mã xuất dữ liệu | Mô tả (nhiều dòng)\n  - Ngày nghỉ: Phê duyệt đơn nghỉ | Yêu cầu phân bổ + Cho phép nhân viên yêu cầu + Phê duyệt phân bổ\n    (chỉ hiện khi hai cờ đầu bật) | Cho phép âm + Âm tối đa | Tính ngày theo | Bao gồm ngày lễ |\n    Ẩn trên bảng điều khiển | Yêu cầu chứng từ hỗ trợ | Được tính khi cộng dồn | Xin nghỉ chồng lên |\n    Hiện trên Lịch",
     "processDiagrams": [
@@ -1526,9 +1526,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-28": {
     "screens": [
-      "/hr/working-schedules",
-      "/hr/working-schedules/[id]",
-      "/hr/working-schedules/create"
+      "/payroll/configuration/working-schedules",
+      "/payroll/configuration/working-schedules/[id]",
+      "/payroll/configuration/working-schedules/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Lịch làm việc\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên lịch | Loại lịch | Giờ/tuần | Giờ/ngày | Ngày/tuần | Xem trước tuần (tổng giờ theo thứ) |\n        Công ty | Trạng thái (wordmark) | thao tác (archive)\nChi tiết: header [← Quay lại 32px][Tên lịch] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Tabs: Thông tin chung | Giờ làm việc\n  - Thông tin chung: Tên (md=8/lg=6/xl=4.8)* | Công ty (trống = mọi công ty) | Loại lịch (fixed/variable/undefined) |\n    Giờ/tuần + Giờ/ngày + Ngày/tuần (fixed: readonly tự tính từ dòng) | Giờ toàn thời gian bắt buộc |\n    Lịch tham chiếu | Kế hoạch tích lũy | Đang sử dụng | khối chỉ đọc khi sửa: số nhân viên dùng lịch/\n    tài nguyên công việc/ngày lễ liên quan (đúng các stat button của form Odoo)\n  - Giờ làm việc: bảng dòng attendance sửa tại chỗ (Ngày [variable] hoặc Thứ [fixed] | Theo thời lượng |\n    Giờ từ | Giờ đến | Số giờ | Buổi | Loại thời gian | xoá) + nút Thêm dòng + dòng tổng\n    (tổng giờ × số ngày × giờ/ngày trung bình); dòng theo thời lượng khai Số giờ + Buổi thay giờ từ/đến",
     "processDiagrams": [
@@ -1584,9 +1584,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-29": {
     "screens": [
-      "/hr/payroll-structures",
-      "/hr/payroll-structures/[id]",
-      "/hr/payroll-structures/create"
+      "/payroll/configuration/payroll-structures",
+      "/payroll/configuration/payroll-structures/[id]",
+      "/payroll/configuration/payroll-structures/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Cấu trúc lương\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên cấu trúc lương | Mã | Loại cấu trúc | Quốc gia | Sổ nhật ký lương |\n        Trạng thái (wordmark 1 khối) | thao tác (archive)\n  Phân trang server 20/trang cố định cuối trang\nChi tiết: header [← Quay lại 32px][Tên cấu trúc] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Tabs (OdooTabs bundle chuẩn): Thông tin chung | Quy tắc lương\n  - Thông tin chung: Tên (md=8/lg=6/xl=4.8)* | Mã cấu trúc | Loại cấu trúc* | Sổ nhật ký lương* | Quốc gia |\n    Mẫu phiếu lương (report) | Tên phiếu lương | Trình tự | Kỳ trả lương (chỉ đọc \"Hàng tháng\") |\n    Loại nhân viên áp dụng (chọn nhiều) | Sử dụng chi tiết ngày công | Tính toán YTD |\n    Ẩn lương cơ bản trên PDF | Đang sử dụng | Định nghĩa thuộc tính lương (chỉ đọc, trọn hàng)\n  - Quy tắc lương (chỉ sửa khi đã lưu, đúng readonly=\"not id\" của Odoo): ô chọn quy tắc có sẵn +\n    [Gắn vào cấu trúc] [Thêm quy tắc mới]; bảng thuần chữ (không ô nhập) định dạng như trang Quy tắc lương\n    (QuyTacLuongList, STT đầu bảng khoá chọn cột, font ô system-sans 0.85rem màu đậm nhất, nút gỡ cao 21px):\n    STT | Tên quy tắc lương | Mã | Nhóm lương | Trình tự | Đối tác | Tài khoản Nợ | Tài khoản Có | Tag Nợ | Tag Có |\n    (gỡ khỏi cấu trúc); bấm một dòng mở hộp thoại sửa quy tắc thiết kế như trang chi tiết Quy tắc lương\n    (khối chính + tab Chung/Tuỳ chọn đầu vào/Hiển thị/Kế toán), Thêm quy tắc mới mở cùng hộp thoại chế độ tạo mới",
     "processDiagrams": [
@@ -1655,9 +1655,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-30": {
     "screens": [
-      "/hr/salary-rules",
-      "/hr/salary-rules/[id]",
-      "/hr/salary-rules/create"
+      "/payroll/configuration/salary-rules",
+      "/payroll/configuration/salary-rules/[id]",
+      "/payroll/configuration/salary-rules/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Quy tắc lương\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên quy tắc lương | Mã | Cấu trúc lương | Nhóm lương | Đối tác | Quốc gia |\n        Trạng thái (wordmark 1 khối) | thao tác (archive)\nChi tiết: banner cảnh báo/thông tin (modified_by_user/created_by_user) ngay dưới header khi có cờ\n  header [← Quay lại 32px][Tên quy tắc] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Khối chính trên notebook (đúng main_details của Odoo): Tên (md=8/lg=6/xl=4.8)* | Mã* | Nhóm lương (chọn nhiều) |\n    Cấu trúc lương (chọn nhiều) | Nhận đầu vào: Nhân viên | Nhận đầu vào: Phiếu lương |\n    Quốc gia | Trình tự | Tính vào chi phí người sử dụng lao động | Đang sử dụng\n  Tabs (OdooTabs bundle chuẩn): Chung | Tuỳ chọn đầu vào (chỉ khi một trong hai cờ nhận đầu vào bật) |\n    Hiển thị | Kế toán\n  - Chung: Điều kiện (Dựa trên radio; domain/Python hiện theo lựa chọn, kèm ghi chú biến/đầu ra mẫu)\n    + Tính toán (Cách tính radio; cơ sở %/phần %/giá trị cố định/số lượng hiện theo cách tính;\n    Python hiện khi chọn mã Python) + Đối tác (khoản phải đóng của công ty)\n  - Tuỳ chọn đầu vào: Tên đầu vào | Phần (section) | Chọn mặc định | Giá trị mặc định |\n    Hậu tố đầu vào | Hướng dẫn người dùng nhập | Đang dùng trong định nghĩa? (chỉ đọc)\n  - Hiển thị: Hiển thị trên phiếu lương (radio) | Hiện trong thông tin bổ sung trên PDF |\n    Chỉ là tiêu đề | Màu sắc | In đậm/In nghiêng/Gạch chân/Thụt đầu dòng/Để trống phía trên |\n    Ẩn số tiền | Tên hiển thị bổ sung + Mẫu giải thích\n  - Kế toán: Tài khoản ghi Nợ/Có | Tag thuế GTGT dòng Nợ/Có (khoá khi chưa có tài khoản phía đó) |\n    Tách dòng theo tên | Loại trừ khỏi số thực nhận | Đặt nhân viên trên dòng bút toán |\n    Vòng tính (Round of Computation) | Phân bổ phân tích (chỉ đọc JSON)",
     "processDiagrams": [
@@ -1716,9 +1716,9 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-32": {
     "screens": [
-      "/hr/salary-rule-categories",
-      "/hr/salary-rule-categories/[id]",
-      "/hr/salary-rule-categories/create"
+      "/payroll/configuration/salary-rule-categories",
+      "/payroll/configuration/salary-rule-categories/[id]",
+      "/payroll/configuration/salary-rule-categories/create"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Nhóm quy tắc lương\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Tạo mới 32px] [ô tìm kiếm....] [⚪ Hiển thị đã lưu trữ]\n  Bảng: STT | Tên nhóm quy tắc | Mã | Danh mục cha | Quốc gia | Số quy tắc | Premium Pay |\n        Trạng thái (wordmark 1 khối) | thao tác (archive)\n  Phân trang server 20/trang cố định cuối trang\nChi tiết: header [← Quay lại 32px][Tên nhóm] [chip trạng thái] ..... [💾 Lưu 36px][nút panel]\n  Form 1 khối không tab (mẫu cấu trúc lương) lưới xs=12 sm=6 md=4 lg=3 xl=2.4 spacing 4:\n    Tên nhóm quy tắc (md=8/lg=6/xl=4.8)* | Mã* | Danh mục cha (nhóm gốc khi trống) | Quốc gia |\n    Mô tả (note, nhiều dòng, trọn hàng) | Optional on, loại thời gian tuỳ chọn (chọn nhiều) |\n    Premium Pay (công tắc nhóm premium hợp pháp) | Đang sử dụng |\n    khối Premium Pay (chỉ hiện khi cha đang chọn là Premium Pay): Số tiền premium/giờ |\n    Số tiền premium/ngày | % lương giờ |\n    khối chỉ đọc khi sửa: Số quy tắc thuộc nhóm + Danh mục con",
     "processDiagrams": [
@@ -1975,12 +1975,12 @@ export const DOC_TECH: Record<string, DocTech> = {
   },
   "F-37": {
     "screens": [
-      "/demo/internal-transfers",
-      "/demo/internal-transfers/[id]"
+      "/warehouse/internal-transfers",
+      "/warehouse/internal-transfers/[id]"
     ],
     "wireframe": "Danh sách: header tiêu đề \"Chuyển kho nội bộ\" + nút panel lịch sử góc phải trên\n  Toolbar: [Tải lại 32px][Kiểm tra giữ chỗ tất cả (icon thùng hàng 32px)][+ Tạo phiếu chuyển 32px] [Tìm theo số phiếu hoặc luồng kho...] [Trạng thái▾][từ ngày dự kiến–đến ngày]\n  Bảng: STT | Số phiếu | Luồng kho (Kho nguồn → Kho đích) | Ngày dự kiến | Ngày hoàn thành | Nguồn gốc | Trạng thái (wordmark 1 khối) | cột chọn-cột 48px\n  Hộp Tạo phiếu chuyển kho nội bộ: Kho nguồn* | Kho đích* | (cảnh báo vàng khi dưới 2 kho nội bộ) Ngày dự kiến tuỳ chọn | dòng lặp: Sản phẩm* | Số lượng* | Diễn giải | Xoá dòng + Thêm dòng; nút Huỷ/Tạo phiếu\nChi tiết: [← 32px] Số phiếu WH/INT/… .......... cột phải canh phải: wordmark 5 đoạn trên (Nháp→Chờ xử lý→Sẵn sàng→Hoàn thành→Đã hủy), hàng nút hành động dưới (Xác nhận/Kiểm tra giữ chỗ/Huỷ phiếu, KHÔNG có Trả hàng)\ntabs: Chứng từ | Thông tin khác\n- Chứng từ: ô đầu \"Kho nguồn → Kho đích\" thay đối tác; Nguồn gốc luôn \"—\" (không nút mở đơn); Kho nguồn/Kho đích/Ngày dự kiến/Ngày hoàn thành + Phiếu gốc (backorder) khi có; bảng dòng (Sản phẩm [chip Lot/Serial] | Mô tả | Số lượng yêu cầu | Giữ chỗ (tô cam khi thiếu) | Đã thực hiện (sửa khi phiếu mở, mặc định bằng đã giữ) | Đơn vị | Lot/Serial (đã điền sẵn phần đã giữ) | Trạng thái dòng) + alert info lot đã giữ + cảnh báo Không có hàng (giữ x/y) + ghi chú backorder dưới bảng\n- Thông tin khác: Loại phiếu/Trạng thái/đặc tính phiếu (thường/backorder)/ngày (chỉ đọc)\n- Dòng lỗi đỏ + thông báo thành công ngay dưới header; dialog Xác nhận phiếu (công tắc tạo backorder khi một phần) / Hủy phiếu",
     "processDiagrams": [
-      "sequenceDiagram\n    participant FE as FE (PhieuKhoList/Detail kind=internal)\n    participant BE as BE StockPickingService\n    FE->>BE: GET /api/config/stock-locations?limit=500 (lọc usage=internal cho hộp tạo)\n    FE->>BE: POST /acc/stock-pickings/internal-transfers {sourceLocationId,destinationLocationId,scheduledDate?,lines[]}\n    BE->>BE: ensureInternalPickingType + nextInternalPicking (WH/INT/…) + reservePicking tại kho nguồn\n    BE-->>FE: DTO phiếu mới → mở thẳng /demo/internal-transfers/{id}\n    FE->>BE: GET /acc/stock-pickings/{id} (moves kèm reservedQty + reservedLots)\n    FE->>BE: POST /acc/stock-pickings/{id}/reserve (Kiểm tra giữ chỗ) | POST /acc/stock-pickings/reserve-open (nút tất cả ở danh sách)\n    FE->>BE: POST /acc/stock-pickings/{id}/validate {createBackorder, lines[{moveId,quantity,lotLines[]}]}\n    BE->>BE: processMove trừ nguồn/cộng đích đúng vị trí kho (không bút toán định giá) + backorder nếu một phần + reserveOpenPickings\n    BE-->>FE: 200 {state:DONE, backorderCreated?, backorderName?} → tải lại chi tiết\n    FE->>BE: POST /acc/stock-pickings/{id}/cancel (phiếu còn mở; nhả giữ chỗ), không có /return cho internal"
+      "sequenceDiagram\n    participant FE as FE (PhieuKhoList/Detail kind=internal)\n    participant BE as BE StockPickingService\n    FE->>BE: GET /api/config/stock-locations?limit=500 (lọc usage=internal cho hộp tạo)\n    FE->>BE: POST /acc/stock-pickings/internal-transfers {sourceLocationId,destinationLocationId,scheduledDate?,lines[]}\n    BE->>BE: ensureInternalPickingType + nextInternalPicking (WH/INT/…) + reservePicking tại kho nguồn\n    BE-->>FE: DTO phiếu mới → mở thẳng /warehouse/internal-transfers/{id}\n    FE->>BE: GET /acc/stock-pickings/{id} (moves kèm reservedQty + reservedLots)\n    FE->>BE: POST /acc/stock-pickings/{id}/reserve (Kiểm tra giữ chỗ) | POST /acc/stock-pickings/reserve-open (nút tất cả ở danh sách)\n    FE->>BE: POST /acc/stock-pickings/{id}/validate {createBackorder, lines[{moveId,quantity,lotLines[]}]}\n    BE->>BE: processMove trừ nguồn/cộng đích đúng vị trí kho (không bút toán định giá) + backorder nếu một phần + reserveOpenPickings\n    BE-->>FE: 200 {state:DONE, backorderCreated?, backorderName?} → tải lại chi tiết\n    FE->>BE: POST /acc/stock-pickings/{id}/cancel (phiếu còn mở; nhả giữ chỗ), không có /return cho internal"
     ,
       "stateDiagram-v2\n    [*] --> Chờ xử lý / Sẵn sàng: Tạo phiếu (giữ chỗ ngay tại kho nguồn)\n    Chờ xử lý / Sẵn sàng --> Hoàn thành: Xác nhận phiếu (trừ nguồn, cộng đích; một phần kèm backorder)\n    Chờ xử lý / Sẵn sàng --> Đã hủy: Hủy phiếu (nhả giữ chỗ)\n    Hoàn thành --> [*]: Chỉ xem, đảo chiều bằng phiếu chuyển ngược chiều mới (không Trả hàng)"
     ],
@@ -2044,7 +2044,7 @@ export const DOC_TECH: Record<string, DocTech> = {
       "src/views/demo/phieukho/PhieuKhoList.tsx",
       "PhieuKhoDetail.tsx",
       "pickingTypes.ts",
-      "src/app/[lang]/(dashboard)/(private)/demo/internal-transfers/page.tsx",
+      "src/app/[lang]/(dashboard)/(private)/warehouse/internal-transfers/page.tsx",
       "[id]/page.tsx",
       "VerticalMenu.tsx",
       "HorizontalMenu.tsx",

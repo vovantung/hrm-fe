@@ -1260,11 +1260,11 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   // VI: Mở chi tiết đơn bán liên quan (INV → trang Báo giá) / đơn mua liên quan (BILL → trang Yêu cầu báo giá).
   // EN: Opens a related sale order (INV → quotation page) / purchase order (BILL → RFQ page).
   const openSaleOrder = (orderId: number) => {
-    router.push(`${localePrefix}/demo/baogia/${orderId}`)
+    router.push(`${localePrefix}/sales/quotations/${orderId}`)
   }
 
   const openPurchaseOrder = (orderId: number) => {
-    router.push(`${localePrefix}/demo/yeucaubaogia/${orderId}`)
+    router.push(`${localePrefix}/purchases/requests-for-quotation/${orderId}`)
   }
 
   // VI: Mở chi tiết chứng từ thanh toán của một payment trong bảng Thanh toán liên quan (trang Chứng từ thanh toán).
@@ -1276,7 +1276,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   // VI: Mở chi tiết phiếu lương của một phiếu trong bảng Phiếu lương liên quan (trang Phiếu lương).
   // EN: Opens the payslip detail of a related payslip (Payslips page).
   const openPayslip = (payslipId: number) => {
-    router.push(`${localePrefix}/hr/payslips/${payslipId}`)
+    router.push(`${localePrefix}/payroll/payslips/${payslipId}`)
   }
 
   // VI: Mở chi tiết một chứng từ hoàn liên quan / hoá đơn gốc (cùng trang chi tiết Bút toán này).
@@ -1292,7 +1292,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
 
     const base = (picking.pickingType ?? '').toLowerCase() === 'incoming' ? 'receipts' : 'deliveries'
 
-    router.push(`${localePrefix}/demo/${base}/${picking.id}`)
+    router.push(`${localePrefix}/warehouse/${base}/${picking.id}`)
   }
 
   // VI: Tải danh sách thanh toán cũ có thể đối soát cho hoá đơn đang mở (khối dưới tổng cộng ở tab

@@ -59,22 +59,22 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
           {
             label: dictionary['navigation'].txuSoNhatKy,
             icon: 'tabler-book',
-            href: '/accounting'
+            href: '/accounting/configuration/journals'
           },
           {
             label: dictionary['navigation'].txuTaiKhoan,
             icon: 'tabler-wallet',
-            href: '/accounting/taikhoan'
+            href: '/accounting/configuration/chart-of-accounts'
           },
           {
             label: dictionary['navigation'].txuTienTe,
             icon: 'tabler-coin',
-            href: '/accounting/tiente'
+            href: '/accounting/configuration/currencies'
           },
           {
             label: dictionary['navigation'].txuThue,
             icon: 'tabler-receipt-tax',
-            href: '/accounting/thue'
+            href: '/accounting/configuration/taxes'
           }
         ]
       },
@@ -89,22 +89,22 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
           {
             label: dictionary['navigation'].txuBaoCaoCanDoi,
             icon: 'tabler-chart-bar',
-            href: '/demo/baocaocandoi'
+            href: '/accounting/reports/balance-sheet'
           },
           {
             label: dictionary['navigation'].txuBangCanDoiThu,
             icon: 'tabler-scale',
-            href: '/demo/bangcandoithu'
+            href: '/accounting/reports/trial-balance'
           },
           {
             label: dictionary['navigation'].txuSoCai,
             icon: 'tabler-list-details',
-            href: '/demo/socai'
+            href: '/accounting/reports/general-ledger'
           },
           {
             label: dictionary['navigation'].txuKetQuaKinhDoanh,
             icon: 'tabler-chart-line',
-            href: '/demo/ketquakinhdoanh'
+            href: '/accounting/reports/income-statement'
           }
         ]
       }
@@ -148,27 +148,27 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
       {
         label: dictionary['navigation'].txuBangChamCong,
         icon: 'tabler-calendar-check',
-        href: '/hr/chamcong'
+        href: '/payroll/attendance'
       },
       {
         label: dictionary['navigation'].txuNghiPhep,
         icon: 'tabler-calendar-off',
-        href: '/hr/leaves'
+        href: '/payroll/leaves'
       },
       {
         label: dictionary['navigation'].txuTongQuanNghiPhep,
         icon: 'tabler-calendar-month',
-        href: '/hr/time-off'
+        href: '/payroll/time-off'
       },
       {
         label: dictionary['navigation'].txuPhanBoNghiPhep,
         icon: 'tabler-calendar-plus',
-        href: '/hr/leave-allocations'
+        href: '/payroll/leave-allocations'
       },
       {
         label: dictionary['navigation'].txuPhieuLuong,
         icon: 'tabler-cash',
-        href: '/hr/payslips'
+        href: '/payroll/payslips'
       },
       {
         label: dictionary['navigation'].txuBangLuongCauHinh,
@@ -177,27 +177,27 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
           {
             label: dictionary['navigation'].txuLoaiThoiGian,
             icon: 'tabler-clock',
-            href: '/hr/time-types'
+            href: '/payroll/configuration/time-types'
           },
           {
             label: dictionary['navigation'].txuLichLamViec,
             icon: 'tabler-calendar-time',
-            href: '/hr/working-schedules'
+            href: '/payroll/configuration/working-schedules'
           },
           {
             label: dictionary['navigation'].txuCauTrucLuong,
             icon: 'tabler-sitemap',
-            href: '/hr/payroll-structures'
+            href: '/payroll/configuration/payroll-structures'
           },
           {
             label: dictionary['navigation'].txuQuyTacLuong,
             icon: 'tabler-list-check',
-            href: '/hr/salary-rules'
+            href: '/payroll/configuration/salary-rules'
           },
           {
             label: dictionary['navigation'].txuNhomQuyTacLuong,
             icon: 'tabler-tag',
-            href: '/hr/salary-rule-categories'
+            href: '/payroll/configuration/salary-rule-categories'
           }
         ]
       }
@@ -210,12 +210,12 @@ const verticalMenuData = (dictionary: Awaited<ReturnType<typeof getDictionary>>)
       {
         label: dictionary['navigation'].txuDanhMuc,
         icon: 'tabler-category',
-        href: '/demo/danhmuc'
+        href: '/warehouse/product-categories'
       },
       {
         label: dictionary['navigation'].txuSanPham,
         icon: 'tabler-package',
-        href: '/demo/sanpham'
+        href: '/warehouse/products'
       }
     ]
   },

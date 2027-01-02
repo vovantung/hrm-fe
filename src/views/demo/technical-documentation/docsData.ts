@@ -42,10 +42,6 @@ export type DocFunction = {
   steps: DocStep[]
   lifecycle?: string[]
 
-  // VI: Ma trận nút bấm theo trạng thái, nút chỉ hiện khi trạng thái cho phép thao tác đó.
-  // EN: Button matrix per status, buttons only appear when the status allows the action.
-  actions?: { status: string; actions: string }[]
-
   // VI: Các trường quan trọng của form/bảng kèm tính chất bắt buộc, sửa được hay chỉ xem.
   // EN: Key form/table fields with required / editable / read-only nature.
   fields?: { name: string; detail: string }[]
@@ -203,10 +199,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Danh sách phẳng (không có cây thư mục tài khoản), dùng ô tìm kiếm theo mã để tra nhanh.'],
     prerequisites: ['Xác định trước mã tài khoản cần dùng trong nghiệp vụ thực tế (ví dụ tiền gửi ngân hàng, phải thu khách hàng, doanh thu…) và bản chất của tài khoản đó để chọn đúng Loại.'],
     outcome: 'Tài khoản mới xuất hiện trong danh sách và trong các ô chọn tài khoản khi lập bút toán, chọn tài khoản mặc định cho sổ nhật ký/danh mục. Tài khoản đã lưu trữ không còn được chọn cho chứng từ mới nhưng các chứng từ cũ đã dùng tài khoản đó vẫn nguyên vẹn.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa; bấm thùng rác ở danh sách để lưu trữ (ngừng dùng)' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị đã lưu trữ”; mở chi tiết để bật lại Đang sử dụng nếu muốn dùng tiếp' }
-    ],
     fields: [
       { name: 'Mã tài khoản', detail: 'Bắt buộc, là khoá nghiệp vụ dùng trong mọi chứng từ, trùng mã với tài khoản có sẵn sẽ bị báo lỗi. Hãy tìm theo mã trước khi tạo.' },
       { name: 'Tên tài khoản', detail: 'Bắt buộc, tên hiển thị trên chứng từ và báo cáo.' },
@@ -243,10 +235,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Tỉ giá theo ngày không nằm ở màn hình này (thuộc cấu hình khác của hệ thống).'],
     prerequisites: ['Chỉ cần khi doanh nghiệp phát sinh ngoại tệ mới ngoài VND/USD đã có sẵn. Với VND/USD thông thường, mục này chỉ để kiểm tra lại, không cần tạo thêm.'],
     outcome: 'Tiền tệ mới dùng được trên các chứng từ có chọn tiền tệ. Số thập phân luôn được hệ thống tự suy từ bước Làm tròn, đổi Làm tròn rồi lưu là đủ, không nhập số thập phân tay.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa ký hiệu, tên, làm tròn; hoặc lưu trữ bằng thùng rác ở danh sách' },
-      { status: 'Đã lưu trữ (false)', actions: 'Xem lại khi bật “Hiển thị đã lưu trữ”; bật lại Đang sử dụng nếu muốn dùng tiếp' }
-    ],
     fields: [
       { name: 'Mã tiền tệ (ISO)', detail: 'Bắt buộc, tối đa 3 ký tự (ví dụ VND, USD). Trùng mã có sẵn sẽ bị báo lỗi.' },
       { name: 'Ký hiệu', detail: 'Bắt buộc, ký tự tiền tệ hiển thị cạnh số tiền (₫, $…).' },
@@ -285,10 +273,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Tài khoản treo (suspense) của sổ chưa sửa được trên form này.'],
     prerequisites: ['Tài khoản mặc định muốn gán cho sổ phải đã có trong Hệ thống tài khoản và đang ở trạng thái sử dụng. Cần thu/chi tiền qua ngân hàng/tiền mặt thì phải có sổ loại Ngân hàng hoặc Tiền mặt trước.'],
     outcome: 'Sổ mới xuất hiện trong ô chọn “Sổ nhật ký” ở Bút toán, Hoá đơn và Chứng từ thanh toán (riêng thanh toán chỉ hiện sổ Ngân hàng/Tiền mặt). Khi ghi sổ chứng từ, số chứng từ được cấp theo từng sổ (ví dụ nhóm bán hàng cấp số INV…, ngân hàng cấp số PCSH1…).',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa tên, loại, tài khoản mặc định; hoặc lưu trữ bằng thùng rác ở danh sách' },
-      { status: 'Đã lưu trữ (false)', actions: 'Không còn xuất hiện trong các ô chọn sổ khi lập chứng từ mới; xem lại khi bật “Hiển thị đã lưu trữ”' }
-    ],
     fields: [
       { name: 'Tên sổ nhật ký', detail: 'Bắt buộc, tên hiển thị trong ô chọn sổ.' },
       { name: 'Mã sổ nhật ký', detail: 'Bắt buộc, không trùng với sổ khác, mã này gắn với dãy số chứng từ của sổ.' },
@@ -327,10 +311,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Chưa có giao diện sửa riêng phân bổ lại thuế (repartition) nâng cao và thuế con của thuế nhóm.'],
     prerequisites: ['Xác định trước thuế này sẽ dùng cho bán hàng hay mua hàng và tài khoản thuế hạch toán tương ứng (thường đã có trong Hệ thống tài khoản). Thuế nhóm là thuế tổng hợp từ các thuế con nên chỉ khai khi thực sự cần nhóm thuế.'],
     outcome: 'Mức thuế mới chỉ xuất hiện trong ô chọn thuế đúng phía của nó: thuế bán hàng hiện trên đơn bán/hoá đơn bán/sản phẩm phía bán, thuế mua hàng hiện ở phía ngược lại. Đổi danh mục thuế không tự tính lại các hoá đơn cũ đã ghi sổ.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa; hoặc lưu trữ bằng thùng rác ở danh sách' },
-      { status: 'Đã lưu trữ (false)', actions: 'Không còn hiện trong ô chọn thuế của chứng từ mới; xem lại khi bật “Hiển thị đã lưu trữ”' }
-    ],
     fields: [
       { name: 'Tên thuế', detail: 'Bắt buộc, tên hiển thị trên dòng hàng và hoá đơn (ví dụ Thuế GTGT 10%).' },
       { name: 'Loại thuế và Giá trị', detail: 'Theo phần trăm (nhập %, ví dụ 10), Số tiền cố định (nhập số tiền), Theo tỷ lệ chia, hoặc Nhóm thuế (để trống giá trị, giá trị của nhóm là tổng các thuế con).' },
@@ -370,9 +350,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Chưa có chức năng xoá danh mục trên giao diện (danh mục sai cần để nguyên hoặc đổi tên).'],
     prerequisites: ['Các tài khoản doanh thu, chi phí, định giá tồn kho và sổ nhật ký kho dự định gán mặc định phải đã có trong Hệ thống tài khoản và Sổ nhật ký.'],
     outcome: 'Sản phẩm thuộc danh mục này kế thừa cấu hình kế toán mặc định khi chưa khai riêng ở hồ sơ sản phẩm. Đổi cấu hình danh mục ảnh hưởng tới cách hạch toán mặc định của cả nhóm hàng, nhưng không tự sửa các chứng từ đã lập trước đó.',
-    actions: [
-      { status: 'Mọi danh mục', actions: 'Mở chi tiết để sửa tên, danh mục cha và cấu hình kế toán rồi Lưu. Trang này không có lưu trữ/xoá và không có công tắc đã-lưu-trữ vì danh mục không có trạng thái ngừng dùng.' }
-    ],
     fields: [
       { name: 'Tên danh mục', detail: 'Bắt buộc. Tên hiển thị và được chọn khi khai báo sản phẩm.' },
       { name: 'Danh mục cha', detail: 'Chọn nhóm lớn hơn bao chứa danh mục này (ví dụ Thiết bị → Laptop). Danh sách chọn tự loại chính danh mục đang sửa nên không thể chọn chính nó làm cha.' },
@@ -418,10 +395,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Danh mục sản phẩm và các mức thuế bán/mua phải đã khai báo trước để chọn. Nếu hàng có theo dõi lô/serial, quyết định ngay từ đầu ở tab Tồn kho.'],
     outcome: 'Sản phẩm dùng được ngay trên đơn mua, đơn bán, phiếu nhập và phiếu giao. Giá bán/giá vốn trên đơn mới lấy theo hồ sơ hiện tại; sửa giá/thuế của sản phẩm không tự sửa các đơn và hoá đơn đã lập trước đó. Tồn kho của sản phẩm chỉ thay đổi qua phiếu nhập/xuất đã xác nhận, không sửa tay ở trang này.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết sửa mọi tab rồi bấm Lưu; hoặc lưu trữ bằng thùng rác ở danh sách' },
-      { status: 'Đã lưu trữ (false)', actions: 'Ẩn khỏi ô chọn sản phẩm của chứng từ mới; xem lại khi bật “Hiển thị đã lưu trữ”, bật lại Đang sử dụng nếu muốn dùng tiếp' }
-    ],
     fields: [
       { name: 'Tên sản phẩm', detail: 'Bắt buộc. Tiêu đề trang chi tiết chỉ hiện tên sản phẩm; khi chưa tải xong sẽ hiện “Chi tiết sản phẩm”.' },
       { name: 'Mã vạch', detail: 'Chỉ xem, hiện từ dữ liệu sẵn có, chưa sửa được qua form này (dòng trợ giúp ngay dưới ô sẽ ghi rõ).' },
@@ -482,13 +455,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Nhà cung cấp, sản phẩm và thuế mua hàng phải đã có trong dữ liệu hệ thống để chọn (danh mục đối tác/sản phẩm/thuế là dữ liệu nền do quản trị khai báo; trang này không tạo mới nhà cung cấp/sản phẩm ngay trên đơn).'],
     outcome: 'Khi đơn được Xác nhận (hoặc Phê duyệt sau bước cần duyệt), hệ thống tự sinh Phiếu nhập kho ở trạng thái nháp chờ kho nhập thực tế, đồng thời đơn chuyển sang trạng thái chờ hoá đơn. Chỉ phần hàng đã nhập thực tế trên phiếu kho mới lập được hoá đơn mua; phần chưa nhập chưa hoá đơn được.',
-    actions: [
-      { status: 'RFQ (nháp)', actions: 'Lưu (đĩa mềm) • Gửi RFQ • Yêu cầu phê duyệt • Xác nhận đơn hàng • Huỷ' },
-      { status: 'Đã gửi', actions: 'Lưu • Yêu cầu phê duyệt • Xác nhận đơn hàng • Huỷ, Gửi lại không cần vì đã gửi rồi' },
-      { status: 'Cần phê duyệt', actions: 'Phê duyệt đơn hàng (xác nhận luôn và sinh phiếu nhập nháp) • Huỷ, toàn bộ form bị khoá sửa ở trạng thái này' },
-      { status: 'Đơn mua hàng (đã xác nhận)', actions: 'Tạo hoá đơn mua (khi còn chênh lệch đơn↔bill theo lưới gia đình, xem Luồng K) • Đưa về yêu cầu báo giá để sửa dòng (thêm/tăng/giảm/xoá dòng) rồi Xác nhận lại, hệ thống tự tính lại phiếu nhập và hiện lệch hoá đơn để cân bằng • Huỷ (chỉ khi chưa nhập thực và bill chưa có thanh toán)' },
-      { status: 'Đã huỷ', actions: 'Đặt lại nháp để làm lại từ đầu • Xoá hẳn (chỉ hiện ở trạng thái này)' }
-    ],
     fields: [
       { name: 'Nhà cung cấp', detail: 'Bắt buộc. Thuế trên từng dòng được ánh xạ lại theo cấu hình của nhà cung cấp khi lưu nên thuế có thể tự đổi sang mức tương đương theo nhà cung cấp, đó là đúng quy tắc, không phải lỗi.' },
       { name: 'Ngày đặt hàng', detail: 'Ngày lập/yêu cầu đơn; dùng để lọc danh sách theo khoảng ngày đặt hàng.' },
@@ -542,11 +508,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Phần lớn phiếu nhập sinh tự động khi đơn mua được xác nhận/phê duyệt; phiếu tạo tay ở danh sách không cần đơn mua. Cần tồn kho đích còn trống để nhập hàng vào đúng kho.'],
     outcome: 'Xác nhận phiếu ghi tăng tồn kho ở kho đích, cộng số đã nhận lên đơn mua và có thể sinh phiếu chờ (backorder) cho phần chưa nhập. Chỉ phần đã nhập thực tế mới lập được hoá đơn mua. Phiếu đã hoàn thành không sửa trực tiếp được, sửa sai bằng nghiệp vụ Trả hàng tạo phiếu giao trả ngược.',
-    actions: [
-      { status: 'Nháp / Chờ xử lý / Sẵn sàng', actions: 'Sửa số “Đã thực hiện” và lot/serial ngay trên bảng dòng • Xác nhận phiếu • Huỷ phiếu' },
-      { status: 'Hoàn thành', actions: 'Trả hàng (tạo phiếu giao trả ngược, mở luôn hoặc xác nhận luôn nếu bật công tắc), không sửa số lượng trực tiếp' },
-      { status: 'Đã huỷ', actions: 'Chỉ xem, không nhập/ghi tồn được nữa' }
-    ],
     fields: [
       { name: 'Số lượng yêu cầu và Đã thực hiện', detail: '“Đã thực hiện” mặc định bằng yêu cầu, sửa xuống khi nhận thiếu (để trống hoặc 0 là chưa xử lý dòng đó trong lần này). Không vượt quá số lượng yêu cầu.' },
       { name: 'Lot / Serial', detail: 'Chỉ hiện ô nhập với sản phẩm bật theo dõi: theo lô nhập một mã lô; theo số sê-ri nhập các số trong đúng một ô, cách nhau bằng dấu phẩy hoặc khoảng trắng. Dòng có thực hiện lớn hơn 0 mà thiếu mã sẽ bị chặn khi xác nhận.' },
@@ -595,12 +556,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Khách hàng, sản phẩm kèm giá bán và thuế bán phải đã có trong dữ liệu hệ thống để chọn. Hàng lưu kho sắp giao cần có tồn kho (kiểm tra ở Sản phẩm) vì giao hàng sẽ bị chặn khi thiếu tồn.'],
     outcome: 'Khi báo giá được Xác nhận thành đơn bán, hệ thống tự sinh Phiếu giao hàng chờ kho giao thực tế (chỉ dòng hàng lưu kho mới sinh dòng giao; dòng phân mục/ghi chú và dòng tuỳ chọn không tạo dòng giao) và giữ trước phần tồn kho hiện có cho từng dòng. Hoá đơn bán lập từ đơn theo số dư hiện tại của cả gia đình hoá đơn theo chính sách từng sản phẩm (theo số đặt hoặc theo đã giao), xem Luồng K.',
-    actions: [
-      { status: 'Báo giá (nháp)', actions: 'Lưu • Gửi báo giá • Xác nhận đơn hàng • Huỷ • Xoá hẳn (được xoá ngay ở nháp)' },
-      { status: 'Đã gửi', actions: 'Lưu • Xác nhận đơn hàng • Huỷ' },
-      { status: 'Đơn bán hàng (đã xác nhận)', actions: 'Tạo hoá đơn bán hàng (khi còn chênh lệch đơn↔hoá đơn theo lưới gia đình, xem Luồng K) • Đưa về báo giá để sửa dòng (thêm/tăng/giảm/xoá dòng) rồi Xác nhận lại, hệ thống tự tính lại phiếu giao và hiện lệch hoá đơn để cân bằng • Huỷ (chỉ khi chưa giao/nhập thực và hoá đơn chưa có thanh toán)' },
-      { status: 'Đã huỷ', actions: 'Đặt lại báo giá để làm lại • Xoá hẳn' }
-    ],
     fields: [
       { name: 'Khách hàng', detail: 'Bắt buộc. Thuế trên từng dòng được ánh xạ lại theo cấu hình của khách hàng khi lưu nên thuế có thể tự đổi sang mức tương đương, đó là đúng quy tắc theo cấu hình đối tác.' },
       { name: 'Ngày đặt hàng và Hiệu lực đến', detail: 'Hiệu lực đến là hạn báo giá còn giá trị; ô này ẩn khi báo giá đã thành đơn bán. Sửa được ở nháp/đã gửi.' },
@@ -659,11 +614,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Phiếu nhập kho: nhập hàng về làm tăng tồn tự do rồi tự giữ tiếp cho mọi phiếu giao/chuyển đang mở; quy tắc putaway có thể đưa hàng nhập thẳng vào bin đích, còn thiếu quy tắc thì dùng chuyển kho nội bộ để đưa hàng vào bin sau khi nhập.',
       'Sản phẩm: giao hàng trừ tồn thật ở kho nguồn; tổng tồn ở Sản phẩm cộng mọi kho nội bộ nên chuyển nội bộ không đổi con số này, phân biệt tồn theo đúng vị trí phải nhìn phiếu kho và phần Giữ chỗ trên từng phiếu.'
     ],
-    actions: [
-      { status: 'Nháp / Chờ xử lý / Sẵn sàng', actions: 'Sửa số đã giao và lot/serial ngay trên bảng dòng • Xác nhận phiếu • Huỷ phiếu (giải phóng chỗ giữ hàng nếu có)' },
-      { status: 'Hoàn thành', actions: 'Trả hàng (tạo phiếu nhập trả về kho, mở luôn hoặc xác nhận luôn nếu bật công tắc)' },
-      { status: 'Đã huỷ', actions: 'Chỉ xem, không giao/trừ tồn được nữa' }
-    ],
     fields: [
       { name: 'Số lượng yêu cầu, Giữ chỗ và Đã thực hiện (đã giao)', detail: 'Giữ chỗ = số phiếu đang giữ ở kho nguồn (đọc từ tồn kho đã giành trước cho phiếu này); hàng theo dõi lot/serial được giữ theo từng lot/serial ngay khi phiếu sinh ra. Đã thực hiện mặc định bằng Giữ chỗ ở phiếu giao, sửa xuống khi giao ít hơn (để trống hoặc 0 là chưa giao dòng đó trong lần này). Không vượt quá yêu cầu và tồn tự do + phần giữ của chính dòng.' },
       { name: 'Lot / Serial', detail: 'Chỉ hiện ô nhập với sản phẩm bật theo dõi: theo lô nhập một mã lô phải còn tồn trong kho; theo số sê-ri nhập các số trong đúng một ô, cách nhau bằng dấu phẩy hoặc khoảng trắng.' },
@@ -716,11 +666,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Ít nhất hai kho nội bộ phân biệt trong dữ liệu nền (hiện có WH / Stock và WH / Stock / N12 Putaway Bin); hộp tạo phiếu sẽ cảnh báo ngay nếu chỉ còn dưới hai kho nội bộ.', 'Sản phẩm cần chuyển là hàng lưu kho đã có tồn ở kho nguồn (kiểm tra tổng tồn ở Sản phẩm; riêng với hàng theo lot/serial phải còn đúng lot/serial đó ở kho nguồn).', 'Hệ thống nền (BE) đã chạy bản có đường tạo/xác nhận chuyển kho nội bộ; nếu trang báo lỗi kết nối hoặc gợi ý khởi động lại bản nền thì liên hệ quản trị xử lý trước khi thao tác tiếp.'],
     outcome: 'Xác nhận phiếu trừ tồn ở kho nguồn và cộng tồn ở kho đích đúng số thực chuyển (tạo quant ở đích nếu chưa có), tiêu thụ phần đã giữ của chính phiếu, có thể sinh phiếu chờ (backorder) cho phần chưa chuyển; ngay sau đó hàng ở đích tự được giữ tiếp cho các phiếu mở cần hàng từ kho đích. Tổng tồn của công ty, số đã giao/đã nhận trên đơn và mọi hoá đơn/thanh toán đều không đổi, kiểm tra lại bằng cách mở phiếu vừa Hoàn thành (ngày hoàn thành + số đã thực hiện từng dòng được ghi bền) và đối chiếu tổng tồn ở Sản phẩm trước/sau.',
-    actions: [
-      { status: 'Nháp / Chờ xử lý / Sẵn sàng', actions: 'Sửa số “Đã thực hiện” và lot/serial ngay trên bảng dòng • Kiểm tra giữ chỗ (giữ thêm từ tồn tự do ở kho nguồn) • Xác nhận phiếu (kèm tuỳ chọn tạo phiếu chờ khi chuyển một phần) • Huỷ phiếu (giải phóng phần đã giữ)' },
-      { status: 'Hoàn thành', actions: 'Chỉ xem, không sửa số lượng và không có nút Trả hàng; muốn đưa hàng ngược lại thì tạo phiếu chuyển mới ngược chiều ở danh sách' },
-      { status: 'Đã huỷ', actions: 'Chỉ xem, phần đã giữ đã được giải phóng, không chuyển tồn được nữa' }
-    ],
     fields: [
       { name: 'Luồng kho (Kho nguồn → Kho đích)', detail: 'Cặp vị trí quyết định chiều chuyển của phiếu, hiện ở cột “Luồng kho” của danh sách và ô đầu tiên của tab Chứng từ ở chi tiết. Chỉ chọn được ở hộp tạo phiếu; sau khi tạo thì chỉ đọc, muốn đổi chiều phải huỷ phiếu mở tạo lại hoặc tạo phiếu ngược chiều mới.' },
       { name: 'Kho nguồn / Kho đích', detail: 'Bắt buộc ở hộp tạo phiếu, phải khác nhau và đều là kho nội bộ. Danh sách kho đích/nguồn chỉ gồm kho nội bộ nên không chuyển nhầm hàng ra kho khách hàng/nhà cung cấp bằng phiếu này được, xuất cho khách đi qua phiếu giao, nhập từ nhà cung cấp đi qua phiếu nhập.' },
@@ -763,7 +708,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       { title: 'Tìm bút toán', detail: 'Dùng ô tìm kiếm (số chứng từ/tham chiếu/đối tác/sổ), bộ lọc Sổ nhật ký, Trạng thái và khoảng ngày. Bấm vào dòng để mở chi tiết. Icon thùng rác chỉ hiện trên các dòng đã huỷ.' },
       { title: 'Tạo bút toán nháp', detail: 'Bấm Tạo mới, chọn Sổ nhật ký loại Chung (general) và Ngày (bắt buộc), sổ Tiền mặt/Ngân hàng không dùng để tạo bút toán tay: muốn ghi thu/chi tiền hãy tạo Chứng từ thanh toán mới từ hoá đơn còn nợ, nhập tối thiểu 2 dòng (mỗi dòng chọn tài khoản, số tiền chỉ một phía Nợ hoặc Có), đảm bảo Tổng Nợ = Tổng Có rồi bấm Lưu. Bút toán ở trạng thái Nháp, số chứng từ được cấp khi ghi sổ.' },
       { title: 'Ghi sổ', detail: 'Trên bút toán nháp, bấm Ghi sổ (icon khoá). Nếu vừa sửa dòng, hệ thống tự lưu trước rồi mới ghi sổ. Sau ghi sổ, chứng từ được cấp số (MISC/…) và khoá sửa.' },
-      { title: 'Đưa về nháp để sửa sai', detail: 'Trên chứng từ đã ghi sổ/đã huỷ, bấm Đưa về nháp (mũi tên ngược) và xác nhận. Riêng hoá đơn/bill (INV/BILL): đối soát với các chứng từ thanh toán liên quan bị gỡ trước khi về nháp, chứng từ thanh toán vẫn giữ nguyên và còn liên kết để dùng lại, nhưng hoá đơn phải Ghi sổ lại trước rồi mới gắn lại tiền bằng khối “Dư có chưa phân bổ” ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán còn dư cùng khách/cùng tài khoản, kể cả thanh toán thừa áp một phần) hoặc Thanh toán (thanh toán mới); ghi sổ lại không tự về Đã thanh toán. Bút toán tay/bút toán lương ở đường này vẫn giữ đối soát cũ, chỉ bị gỡ khi sửa số liệu nhạy cảm trên dòng đã đối soát (tài khoản/số tiền/ngày) và lưu.' },
+      { title: 'Đưa về nháp để sửa sai', detail: 'Trên chứng từ đã ghi sổ/đã huỷ, bấm Đưa về nháp (mũi tên ngược) và xác nhận. Riêng hoá đơn/bill (INV/BILL): đối soát với các chứng từ thanh toán liên quan bị gỡ trước khi về nháp, chứng từ thanh toán vẫn giữ nguyên và còn liên kết để dùng lại, nhưng hoá đơn phải Ghi sổ lại trước rồi mới gắn lại tiền bằng khối “Dư có chưa phân bổ” ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán còn dư cùng khách/cùng tài khoản, kể cả thanh toán thừa áp một phần) hoặc Thanh toán (thanh toán mới); ghi sổ lại không tự về Đã thanh toán. Bút toán tay ở đường này vẫn giữ đối soát cũ, chỉ bị gỡ khi sửa số liệu nhạy cảm trên dòng đã đối soát (tài khoản/số tiền/ngày) và lưu. Riêng bút toán lương SLR: đưa về nháp ở trang này chỉ đổi trạng thái, nội dung không sửa được ở đây ở cả giao diện lẫn máy chủ — sửa số lương phải đi qua chính Phiếu lương (phiếu Nháp bấm Tính lại, phiếu đã Xác nhận phải Đưa về nháp qua phiếu rồi tính lại) để SLR được sinh lại khớp phiếu.' },
       { title: 'Huỷ rồi xoá', detail: 'Bút toán nháp bấm Hủy (icon cấm) và xác nhận để về Đã huỷ, sau đó mới có nút Xoá (thùng rác) để xoá hẳn. Nháp chưa huỷ không xoá trực tiếp được.' },
       { title: 'Đọc khối hoá đơn (với INV/BILL)', detail: 'Mở một hoá đơn bán/mua sẽ thấy: dải băng chéo trạng thái thanh toán ở góc phải-dưới, số còn nợ/đã thanh toán, bảng Thanh toán liên quan (bấm dòng mở chứng từ thanh toán) và bảng Đơn liên quan (bấm dòng mở đơn bán/mua), cùng tab “Chi tiết hoá đơn” liệt kê dòng hàng và tổng thuế.' },
       { title: 'Sửa dòng hoá đơn nháp và đọc cảnh báo lượng', detail: 'Tab “Chi tiết hoá đơn” SỬA ĐƯỢC khi hoá đơn/bill còn Nháp: sửa/xoá dòng hàng hoá tại chỗ và sửa số lượng/đơn giá (chọn sản phẩm tự điền giá bán với INV, thuế theo chiều bán/mua; thuế của dòng đã có bị khóa không sửa được và hoá đơn đã có dòng không thêm được dòng hàng mới, muốn có hàng mới phải thêm trên đơn gốc rồi xác nhận lại), bấm Lưu dòng ở header hoặc Ghi sổ (tự lưu trước), BE tính lại thuế/tổng/dòng công nợ và sinh định giá kho lúc ghi sổ; đã ghi sổ/đã huỷ thì tab chỉ đọc. Sửa dòng không đổi tồn kho. Cảnh báo lượng hiện diện ở hai nơi (không còn dòng chữ dưới tiêu đề): dòng của đơn lệch số đặt trong bảng Đơn liên quan trên hoá đơn hiện chữ cam, và ô Đã lập hoá đơn trên trang đơn cam khi lưới hoá đơn ròng lệch tổng đặt của gia đình, cả hai chỉ so hoá đơn với số đặt, không so với đã giao/đã nhận và không chặn ghi sổ. Lưu dòng chỉ đổi chính hoá đơn, số lượng trên đơn và phiếu nhập/xuất của đơn không đổi theo hoá đơn (từ 2026-12-26 không còn tự áp phần thay đổi vào đơn); lệch đơn↔hoá đơn hiện trên trang đơn và khép lại ở đó bằng nút Tạo hoá đơn (xem Luồng K Tình huống 9); giao diện hoá đơn hiện không còn nút Hoàn trả/Thêm đơn hàng (đã tạm gỡ), trả hàng đi qua phiếu trả kho và nghiệp vụ đảo hoá đơn phía máy chủ.' }
@@ -772,7 +717,7 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     rules: [
       'Bắt buộc có sổ + ngày; tối thiểu 2 dòng; mỗi dòng phải chọn tài khoản, số tiền không âm và chỉ đúng một phía dương; tổng Nợ phải bằng tổng Có, lỗi sẽ hiện ở dòng đỏ ngay dưới header kèm lý do cụ thể. Bút toán tay chỉ vào được sổ loại Chung; khi sửa bút toán thanh toán đã có sẵn, sổ vẫn giữ loại Ngân hàng/Tiền mặt của nó.',
       'Dòng hàng hoá của hoá đơn/bill sửa được ở tab “Chi tiết hoá đơn” khi chứng từ đang Nháp (sửa dòng gồm số lượng/đơn giá/diễn giải và xoá dòng, hệ thống tính lại thuế/tổng/công nợ; định giá kho 152/COGS chỉ sinh lúc Ghi sổ, về nháp thì bị xoá; thuế của dòng đã có bị khóa và hoá đơn đã có dòng không thêm được dòng mới, hàng mới thêm trên đơn gốc trước), đầu hoá đơn và tab “Hạng mục bút toán” vẫn chỉ đọc ở trang này. Số lượng tồn kho không bao giờ đổi qua hoá đơn, kể cả khi sửa dòng.',
-      'Chỉ sửa diễn giải/đối tác/ngày đáo hạn trên dòng đã đối soát thì đối soát giữ nguyên; sửa tài khoản/số tiền/ngày thì hệ thống gỡ đối soát trước khi ghi và hoá đơn liên quan tụt trạng thái thanh toán tương ứng.',
+      'Chỉ sửa diễn giải/đối tác/ngày đáo hạn trên dòng đã đối soát thì đối soát giữ nguyên; sửa tài khoản/số tiền/ngày thì hệ thống gỡ đối soát trước khi ghi và hoá đơn liên quan tụt trạng thái thanh toán tương ứng. (Quy tắc này áp cho bút toán tay/bút toán thanh toán sửa được; bút toán lương SLR không sửa được nội dung trên trang này ở mọi trạng thái nên không áp.)',
       'Dải băng thanh toán: xám = chưa thanh toán, cam = thanh toán một phần/đang thanh toán, xanh lá = đã thanh toán. Trạng thái này chỉ suy từ đối soát thật đã có, có tiền mà chưa đối soát vẫn là “chưa thanh toán”.'
     ],
     limits: [
@@ -781,16 +726,9 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Sổ nhật ký đích và các tài khoản dự định hạch toán phải đã có và đang sử dụng. Với hoá đơn/chứng từ thanh toán mở từ trang này, chứng từ gốc phải đã được lập từ đơn hoặc từ màn hình thanh toán tương ứng.'],
     outcome: 'Ghi sổ khoá chứng từ thành sổ chính thức và cấp số chứng từ theo sổ (ví dụ MISC/…, INV/…, BILL/…). Số liệu đã ghi sổ là căn cứ duy nhất của bốn báo cáo kế toán, chứng từ nháp không vào báo cáo. Đưa về nháp mở lại để sửa: với bút toán tay đối soát cũ vẫn giữ cho tới khi sửa số liệu nhạy cảm trên dòng đã đối soát; riêng INV/BILL đối soát với thanh toán liên quan bị gỡ trước khi về nháp và chỉ gắn lại được sau khi ghi sổ lại bằng khối “Dư có chưa phân bổ” ở tab Chi tiết hoá đơn (nút Thêm) hoặc Thanh toán (mới).',
-    actions: [
-      { status: 'Tạo mới chưa lưu', actions: 'Chỉ có Lưu (đĩa mềm) để thành bản nháp, nút Ghi sổ chỉ xuất hiện sau khi đã lưu nháp' },
-      { status: 'Nháp (bút toán tay)', actions: 'Sửa dòng ngay trên bảng • Ghi sổ (ổ khoá, tự lưu sửa đổi trước rồi mới ghi sổ, không có nút Lưu riêng ở chế độ sửa nháp) • Huỷ (có hộp xác nhận)' },
-      { status: 'Nháp (hoá đơn/chứng từ sinh tự động)', actions: 'Sửa/thêm/xoá dòng hàng ở tab “Chi tiết hoá đơn” (Lưu dòng/Ghi sổ tự lưu trước) • Ghi sổ • Huỷ được, định giá kho sinh lúc ghi sổ' },
-      { status: 'Đã ghi sổ', actions: 'Đưa về nháp để sửa sai (mọi loại chứng từ, gồm cả hoá đơn đã trả tiền); riêng INV/BILL sẽ gỡ đối soát thanh toán trước khi về nháp, ghi sổ lại xong gắn lại tiền cũ qua khối “Dư có chưa phân bổ” ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán) hoặc nút Thanh toán ở chi tiết hoá đơn • Hoá đơn còn nợ có thêm nút Thanh toán (tạo chứng từ thanh toán mới) và khối “Dư có chưa phân bổ” ngay dưới tổng cộng ở tab Chi tiết hoá đơn (khi có thanh toán đã ghi sổ cùng khách/cùng tài khoản phải thu còn dư chưa phân bổ)' },
-      { status: 'Đã huỷ', actions: 'Đưa về nháp để hoàn huỷ; nút Xoá hẳn hiện ở trang này (bút toán tay và cả INV/BILL/RINV/RBILL đã huỷ qua cùng endpoint sau rào dòng payment/đối soát sống), nháp chưa huỷ không xoá trực tiếp được' }
-    ],
     fields: [
       { name: 'Thông tin chung, Sổ nhật ký, Ngày, Đối tác, Tham chiếu', detail: 'Sổ và Ngày bắt buộc. Số chứng từ được cấp khi ghi sổ, trước đó hiển thị “/”. Cột hiển thị của bảng dòng bật/tắt được bằng nút chọn cột ở ô cuối hàng tiêu đề bảng (chỉ giữ trong phiên mở trang này).' },
-      { name: 'Tab Hạng mục, Tài khoản, Diễn giải, Đối tác, Ngày đến hạn, Nợ, Có', detail: 'Sửa tại chỗ khi bút toán tay đang nháp: mỗi dòng chọn tài khoản, nhập tiền đúng một phía Nợ hoặc Có, thêm/xoá dòng bằng nút trên bảng. Chân bảng luôn hiện dòng kiểm tra cân bằng Tổng Nợ = Tổng Có.' },
+      { name: 'Tab Hạng mục, Tài khoản, Diễn giải, Đối tác, Ngày đến hạn, Nợ, Có', detail: 'Sửa tại chỗ khi bút toán tay đang nháp: mỗi dòng chọn tài khoản, nhập tiền đúng một phía Nợ hoặc Có, thêm/xoá dòng bằng nút trên bảng; bút toán lương SLR luôn chỉ đọc kể cả khi nháp. Chân bảng luôn hiện dòng kiểm tra cân bằng Tổng Nợ = Tổng Có.' },
       { name: 'Khối hoá đơn (chỉ với INV/BILL)', detail: 'Số còn nợ (Còn phải thu với hoá đơn bán / Còn phải trả với hoá đơn mua) và Đã thanh toán chỉ đọc; bảng Thanh toán liên quan bấm dòng mở Chứng từ thanh toán; bảng Đơn liên quan bấm dòng mở đơn bán/mua gốc. Không có đơn khớp thì mục này hiện chữ nguồn hoá đơn.' },
       { name: 'Khối Thông tin hoàn trả (chỉ với INV/BILL đã có hoàn trả)', detail: 'Hiện trong tab Thông tin chung, sau một dấu ngắt phân cách với các thông tin khác phía trên, khi hoá đơn này đã có chứng từ hoàn hoặc phiếu trả kho liên quan, gồm đúng ba phần: (1) Bút toán hoàn trả tiền (chứng từ hoàn tiền gắn với từng chứng từ hoàn: số chứng từ thanh toán, ngày, sổ, chứng từ hoàn được hoàn, số tiền, đã đối soát với chứng từ hoàn, bấm dòng mở Chứng từ thanh toán; chưa hoàn tiền thì hiện dòng ghi rõ chưa có), (2) Bút toán hoàn trả hàng hoá kèm mã tài khoản (phía bán 511/33311/1311; số chứng từ hoàn, ngày, sổ, cột Dòng bút toán hiện từng tài khoản kèm Nợ/Có, tổng tiền, còn nợ, trạng thái thanh toán, bấm dòng mở chứng từ hoàn), (3) Phiếu nhập kho trả hàng liên quan với hoá đơn bán / Phiếu giao kho trả hàng liên quan với hoá đơn mua (số phiếu trả, phiếu gốc, ngày hoàn thành, bấm dòng mở phiếu trả ở Phiếu nhập kho/Giao hàng). Trên chính chứng từ hoàn, mục Hoá đơn gốc mở ngược về hoá đơn đã hoàn. Chứng từ hoàn bán hàng mang dãy số riêng RINV/… thay vì dãy hoá đơn INV/…, chứng từ hoàn mua mang RBILL/… tương ứng.' },
       { name: 'Tab Chi tiết hoá đơn (chỉ với INV/BILL)', detail: 'Bảng dòng hàng hoá (sản phẩm, số lượng, đơn vị, đơn giá, thuế, thành tiền chưa thuế) và khối tổng cộng góc phải (trước thuế, thuế, tổng cộng, đã thanh toán, còn nợ) kèm tổng tiền bằng chữ. Hoá đơn/bill NHÁP sửa được dòng tại chỗ: sửa số lượng/đơn giá/diễn giải và xoá dòng (Lưu dòng/Ghi sổ tự lưu trước); thuế của dòng đã có bị khóa, hoá đơn đã có dòng không thêm được dòng hàng mới, muốn có hàng mới, thêm sản phẩm đó trên đơn gốc (đưa về báo giá → thêm dòng → Xác nhận lại) hoặc lập hoá đơn mới từ đơn; hoá đơn chưa có dòng nào vẫn thêm được. Đã ghi sổ/đã huỷ chỉ đọc. Giao diện hoá đơn hiện không có nút Thêm đơn hàng hay Hoàn trả (đã tạm gỡ 2026-12-25), sửa lượng trên hoá đơn nháp chỉ đổi chính hoá đơn, số lượng trên đơn và phiếu kho của đơn không đổi theo hoá đơn; muốn giao/nhập thêm phần chênh thì sửa số lượng trên đơn rồi xác nhận lại, và khép lệch tiền ở trang đơn bằng nút Tạo hoá đơn (Luồng K Tình huống 9), trả hàng đi qua phiếu trả kho và nghiệp vụ đảo hoá đơn phía máy chủ.' },
@@ -852,11 +790,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Hoá đơn gốc phải đã ghi sổ và còn nợ (kiểm tra ở Hoá đơn bán/mua), và phải có sổ loại Ngân hàng hoặc Tiền mặt để chọn làm sổ thu/chi.'],
     outcome: '“Đăng ký và ghi sổ” một bước sẽ sinh bút toán thanh toán (tiền ngân hàng/tiền mặt đối ứng công nợ), cấp số chứng từ theo sổ và tự gắn đối soát với hoá đơn: hoá đơn về Đã thanh toán nếu trả đủ, hoặc một phần nếu trả thiếu. Với thanh toán lương, đăng ký một bước đối soát với dòng phải trả của phiếu: trả trọn phần còn lại thì Phiếu lương chuyển Đã trả (kèm ngày trả), trả một phần thì phiếu hiện “Trả một phần” với số đã trả/còn trả ở trang Phiếu lương. “Lưu nháp” chỉ tạo chứng từ nháp (chưa sinh bút toán, chưa đổi trạng thái hoá đơn/phiếu) cho tới khi bấm Ghi sổ.',
-    actions: [
-      { status: 'Tạo mới', actions: 'Lưu nháp (đĩa mềm) • Đăng ký và ghi sổ thanh toán (dấu tích, ghi sổ và đối soát luôn một bước)' },
-      { status: 'Nháp', actions: 'Ghi sổ chứng từ thanh toán (dấu tích, lưu ý trang này dùng dấu tích, khác ổ khoá Ghi sổ ở Bút toán) • Huỷ (có hộp xác nhận)' },
-      { status: 'Đã ghi sổ / Đã huỷ', actions: 'Chủ yếu chỉ xem; riêng chứng từ đã bị gỡ đối soát (hoặc đã huỷ) có thêm nút Xoá (thùng rác) để xoá hẳn. Muốn sửa chứng từ đã ghi sổ: đưa bút toán thanh toán của nó về nháp ở trang Bút toán trước' }
-    ],
     fields: [
       { name: 'Hoá đơn', detail: 'Bắt buộc khi tạo mới ở chế độ Thanh toán hoá đơn, chỉ liệt kê hoá đơn đã ghi sổ còn nợ và nhãn đã ghi sẵn số còn nợ; chọn được nhiều hoá đơn cùng đối tác/cùng chiều để trả gộp một chứng từ. Mỗi hoá đơn đã chọn có một dòng “Số tiền phân bổ” riêng ngay dưới ô chọn.' },
       { name: 'Phiếu lương', detail: 'Bắt buộc khi tạo mới ở chế độ Thanh toán lương, chỉ liệt kê phiếu đã xác nhận còn phải trả và nhãn ghi sẵn phần còn phải trả; phiếu trả một phần vẫn hiện để trả tiếp phần còn lại.' },
@@ -916,12 +849,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Hoá đơn bán sinh từ đơn bán đã xác nhận, số tiền lập theo mốc chính sách của từng sản phẩm (theo số đặt hoặc theo đã giao) nên giao hàng hay chưa tuỳ sản phẩm; trang này không có nút Tạo mới hoá đơn tay.'],
     outcome: 'Hoá đơn nháp chưa có số (hiển thị “(Chứng từ nháp)”) và chưa vào sổ báo cáo cho tới khi Ghi sổ ở chi tiết. Hoá đơn đã ghi sổ là căn cứ công nợ phải thu: thu tiền khách bằng Chứng từ thanh toán là cách gắn tiền vào hoá đơn này.',
-    actions: [
-      { status: 'Danh sách', actions: 'Tìm theo số hoá đơn/khách hàng, lọc Trạng thái và khoảng ngày, bấm dòng mở chi tiết, không có nút Tạo mới hay Xoá ở trang này' },
-      { status: 'Nháp (ở chi tiết)', actions: 'Sửa/thêm/xoá dòng hàng ở tab Chi tiết hoá đơn • Ghi sổ • Huỷ' },
-      { status: 'Đã ghi sổ', actions: 'Đưa về nháp nếu cần sửa sai (đối soát thanh toán bị gỡ trước, thanh toán giữ nguyên) → Ghi sổ lại → gắn lại tiền cũ qua khối “Dư có chưa phân bổ” (hoá đơn mua: “Dư nợ chưa phân bổ”) ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán còn dư cùng đối tác/cùng tài khoản) hoặc Thanh toán mới để về Đã thanh toán; còn nợ thì nút Thanh toán hiện ở chi tiết và khối dư chưa phân bổ hiện ngay dưới tổng cộng' },
-      { status: 'Đã huỷ', actions: 'Đưa về nháp để hoàn huỷ; Xoá được ở trang này sau rào dòng payment/đối soát sống' }
-    ],
     fields: [
       { name: 'Hai cột dễ nhầm: Thanh toán và Trạng thái', detail: 'Cột Thanh toán đã dịch tiếng Việt (Chưa thanh toán / Thanh toán một phần / Đang thanh toán / Đã thanh toán / Đã đảo chiều) và cho biết tình hình tiền của hoá đơn. Cột Trạng thái bên cạnh là mã ngắn gọn của hệ thống về vòng đời chứng từ (nháp/đã ghi sổ/đã huỷ), đọc tình hình thu tiền thì nhìn cột Thanh toán.' },
       { name: 'Còn phải thu', detail: 'Phần hoá đơn khách còn nợ tại thời điểm xem, suy từ các khoản đã đối soát thật, có chứng từ thu tiền mà chưa đối soát thì số này chưa giảm.' },
@@ -963,12 +890,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Hoá đơn mua chỉ sinh từ đơn mua đã xác nhận và đã nhận hàng tương ứng, trang này không có nút Tạo mới hoá đơn mua tay.'],
     outcome: 'Hoá đơn mua nháp chưa có số (hiển thị “(Chứng từ nháp)”) và chưa vào công nợ phải trả cho tới khi Ghi sổ ở chi tiết. Hoá đơn đã ghi sổ là căn cứ khoản phải trả nhà cung cấp: trả tiền bằng Chứng từ thanh toán là cách gắn tiền vào hoá đơn này. Khi hoá đơn mua được ghi sổ theo thời gian thực, giá trị hàng nhập kho cũng được ghi nhận cùng lúc trên hoá đơn này.',
-    actions: [
-      { status: 'Danh sách', actions: 'Tìm theo số hoá đơn/nhà cung cấp, lọc Trạng thái và khoảng ngày, bấm dòng mở chi tiết, không có nút Tạo mới hay Xoá ở trang này' },
-      { status: 'Nháp (ở chi tiết)', actions: 'Sửa/thêm/xoá dòng hàng ở tab Chi tiết hoá đơn • Ghi sổ • Huỷ' },
-      { status: 'Đã ghi sổ', actions: 'Đưa về nháp nếu cần sửa sai (đối soát thanh toán bị gỡ trước, thanh toán giữ nguyên) → Ghi sổ lại → gắn lại tiền cũ qua khối “Dư có chưa phân bổ” (hoá đơn mua: “Dư nợ chưa phân bổ”) ở tab Chi tiết hoá đơn (nút Thêm từng thanh toán còn dư cùng đối tác/cùng tài khoản) hoặc Thanh toán mới để về Đã thanh toán; còn nợ thì nút Thanh toán hiện ở chi tiết và khối dư chưa phân bổ hiện ngay dưới tổng cộng' },
-      { status: 'Đã huỷ', actions: 'Đưa về nháp để hoàn huỷ; Xoá được ở trang này sau rào dòng payment/đối soát sống' }
-    ],
     fields: [
       { name: 'Hai cột dễ nhầm: Thanh toán và Trạng thái', detail: 'Cột Thanh toán đã dịch tiếng Việt (Chưa thanh toán / Thanh toán một phần / Đang thanh toán / Đã thanh toán / Đã đảo chiều) và cho biết tình hình tiền của hoá đơn. Cột Trạng thái bên cạnh là mã ngắn gọn về vòng đời chứng từ (nháp/đã ghi sổ/đã huỷ), đọc tình hình trả tiền thì nhìn cột Thanh toán.' },
       { name: 'Còn phải trả', detail: 'Phần hoá đơn còn nợ nhà cung cấp tại thời điểm xem (phía bán gọi là Còn phải thu). Số này chỉ giảm khi có đối soát thật với chứng từ chi tiền.' },
@@ -1010,10 +931,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Cả hai dòng phải nằm trên chứng từ đã ghi sổ, cùng một tài khoản công nợ đã bật cho phép đối soát và cùng một đối tác. Không có bước chuẩn bị nào khác, số tiền đối soát hệ thống tự tính, người dùng không nhập tay.'],
     outcome: 'Đối soát xong, số còn nợ của hai dòng giảm đúng bằng số đối soát dự kiến đã hiện trước khi bấm; nếu đóng kín cả hai phía, dòng biến mất khỏi danh sách còn mở và trạng thái thanh toán của hai chứng từ liên quan được cập nhật sang đã thanh toán/một phần tương ứng. Muốn gỡ đối soát này sau đó, phải sửa số liệu nhạy cảm liên quan ở trang Bút toán, không có nút “gỡ đối soát” riêng ở trang này.',
-    actions: [
-      { status: 'Chưa chọn hoặc chọn sai cặp', actions: 'Nút Đối soát bị khoá, dòng trạng thái phía trên bảng nêu đúng lý do (thiếu dòng, thừa dòng, sai phía Nợ/Có, khác tài khoản, khác đối tác, cùng chứng từ)' },
-      { status: 'Cặp hợp lệ', actions: 'Nút Đối soát bật, bấm rồi xác nhận trong hộp thoại hiện số tiền và hai số chứng từ' }
-    ],
     fields: [
       { name: 'Cột Còn nợ', detail: 'Phần chưa đối soát của dòng tại thời điểm tải, đây là căn cứ để tính số đối soát dự kiến (= phần còn nợ nhỏ hơn trong hai phía).' },
       { name: 'Cột Ngày, Chứng từ, Đối tác, Tài khoản, Nợ, Có, Đáo hạn', detail: 'Giúp nhận diện để ghép cặp: hai dòng đúng cặp phải cùng Tài khoản công nợ và cùng Đối tác, một dòng có số ở cột Nợ, dòng kia có số ở cột Có, và thuộc hai chứng từ khác nhau.' },
@@ -1053,11 +970,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Chưa có ảnh đại diện và các tab nâng cao ngoài 4 tab hiện có.'],
     prerequisites: ['Phòng ban, chức danh công việc và các danh mục nền liên quan phải đã có trong dữ liệu hệ thống để chọn ở các ô tương ứng. Với nhân viên phục vụ chấm công/lương, cần điền đủ tab Lương & Hợp đồng (mức lương, loại lương, ngày bắt đầu, tài khoản ngân hàng trả lương…).'],
     outcome: 'Hồ sơ nhân viên là căn cứ để chấm công gán đúng người theo lịch làm việc, và để phiếu lương tính đúng cấu trúc lương/kỳ trả. Sửa hồ sơ xong bấm Lưu một lần cho cả bốn tab; các trường không sửa được trên form tự giữ nguyên nên chỉ đổi một trường cũng không lo mất dữ liệu khác.',
-    actions: [
-      { status: 'Đang làm việc', actions: 'Mở chi tiết sửa các trường cho phép ở từng tab rồi Lưu; hoặc lưu trữ bằng thùng rác ở danh sách' },
-      { status: 'Ngưng', actions: 'Vẫn mở chi tiết xem/sửa như hồ sơ đang dùng, chip trạng thái ở header phân biệt Đang làm việc, Ngưng và Đã lưu trữ' },
-      { status: 'Đã lưu trữ', actions: 'Ẩn khỏi danh sách mặc định; bật “Đã lưu trữ” để xem lại và có thể bật lại trạng thái sử dụng nếu cần' }
-    ],
     fields: [
       { name: 'Tab Công việc', detail: 'Sửa được: Email/Điện thoại công việc, Phòng ban, Chức danh công việc. Chỉ xem: Công ty, Loại nhân viên, Lịch làm việc, Nơi làm việc, các quản lý liên quan (nhân sự phụ trách, người kèm cặp, quản lý chấm công/nghỉ phép) và địa chỉ liên hệ công việc.' },
       { name: 'Tab Lương & Hợp đồng', detail: 'Sửa được: Lương cơ bản, Lương theo giờ, Loại lương (Tháng/Giờ), Lịch trả lương, Ngày bắt đầu làm việc/hợp đồng, Ngày kết thúc hợp đồng, Tài khoản ngân hàng trả lương chính, công tắc Tính lương theo chấm công và Đang có hợp đồng lao động. Chỉ xem: Cấu trúc lương và Loại cấu trúc lương. Đây là tab quyết định điều kiện tạo phiếu lương.' },
@@ -1110,11 +1022,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Nhân viên phải đã có hồ sơ và được gắn Lịch làm việc ở tab Chấm công & Nghỉ phép: lịch tuần/lễ chung là nền tính ngày nghỉ theo lịch của lưới này. Chưa gắn lịch riêng thì hệ thống mặc định Thứ Hai–Thứ Sáu, 8 giờ mỗi ngày. Ngày nghỉ theo ĐƠN đã duyệt phủ lên lưới này thành ngày nghỉ của nhân viên, khác với ngày nghỉ theo lịch ở trên.'],
     outcome: 'Ca đã sửa/xác nhận là căn cứ ngày công khi lập phiếu lương: chỉ công đã xác nhận mới tính vào lương, và tăng ca đã duyệt mới thành dòng tăng ca được trả. Sửa giờ trong hộp thoại ngày cập nhật ngay hai thẻ tổng giờ thường/tăng ca trên hộp thoại trước cả khi bấm Lưu từng ca.',
-    actions: [
-      { status: 'Lưới tháng', actions: 'Chọn tháng trước/sau hoặc bộ chọn tháng; Tải lại để lấy số liệu mới nhất; rê chuột lên ô ngày để xem tóm tắt, bấm ô ngày để mở hộp thoại của ngày đó (có ca thì xem/sửa mọi ca trong ngày ở một danh sách duy nhất, ngày làm việc trống thì tạo ca mới ngay trong hộp thoại)' },
-      { status: 'Hộp thoại ngày, cả ngày đang Nháp', actions: 'Sửa Giờ vào/Giờ ra và Nghỉ giữa ca từng thẻ ca rồi Lưu trên thẻ ca đó; bấm Xác nhận để xác nhận mọi ca trong ngày; Xoá từng ca có xác nhận ngay trong thẻ' },
-      { status: 'Hộp thoại ngày, cả ngày đã Xác nhận', actions: 'Bấm Từ chối (biểu tượng cấm) để đưa cả ngày về Nháp nếu cần sửa lại, trạng thái là của cả ngày chứ không tách theo loại công, và tại một thời điểm chỉ có đúng một nút hành động này' }
-    ],
     fields: [
       { name: 'Ô ngày trên lưới', detail: 'Số thường là giờ làm thường của ngày, phần “+số” màu đỏ là tăng ca; ca đang mở (chưa có giờ ra) hiện giờ vào thay vì số giờ. Cột cuối là tổng tháng của từng nhân viên, hàng cuối là tổng tháng theo từng ngày. Cột hôm nay tô cam nhạt cả header lẫn thân bảng; ngày nghỉ theo lịch được tô mờ riêng theo từng người.' },
       { name: 'Chú thích khi rê chuột lên ô', detail: 'Hiện tên nhân viên, ngày, công thường và tăng ca dạng giờ–phút theo từng loại công đã phân loại, thêm dòng “Nghỉ theo lịch” khi giờ chuẩn bị nghỉ đã duyệt chặn một phần ngày, đoạn cửa sổ giờ (ví dụ ca đêm) khi có, và dòng “Ngày nghỉ theo lịch làm việc” khi là ngày nghỉ; gợi ý bấm để xem/sửa. Chú thích không liệt kê giờ vào/ra từng ca, muốn xem giờ cụ thể phải bấm mở hộp thoại ngày.' },
@@ -1173,11 +1080,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     ],
     prerequisites: ['Hồ sơ lương của nhân viên đang hiệu lực phủ kỳ lương, chấm công trong kỳ đã xác nhận và có sẵn sổ nhật ký ngân hàng/tiền mặt nếu sắp trả lương. Nghỉ phép đã duyệt của nhân viên (nếu có) cũng được tính vào ngày công của phiếu.'],
     outcome: 'Phiếu lương lẻ sau khi tạo đã ở trạng thái Đã duyệt kèm bút toán lương đã ghi sổ (chi phí lương đối ứng phải trả lương). Trả lương xong phiếu chuyển Đã trả, sinh chứng từ thanh toán riêng cho từng dòng phải trả còn nợ, xem lại được ở Chứng từ thanh toán; bút toán lương của phiếu mở được từ tab “Chứng từ liên quan” trên chi tiết phiếu (bấm dòng bút toán) và tra được ở trang Bút toán.',
-    actions: [
-      { status: 'Danh sách', actions: 'Tìm/lọc trạng thái; tích chọn nhiều phiếu rồi bấm “Trả lương (n)” (nút khoá khi chưa chọn phiếu nào); bấm Tạo phiếu để lập phiếu mới. Giao diện không tự chặn theo trạng thái khi tích chọn, đủ điều kiện trả hay không do hệ thống kiểm khi xác nhận trả.' },
-      { status: 'Chi tiết phiếu', actions: 'Chỉ xem các tab (không có nút Lưu/sửa tay dòng lương), muốn sửa ngày công phải sửa ở Chấm công rồi Tính lại khi phiếu còn Nháp; các nút ở header: Tính lại + Xác nhận + Huỷ (chỉ Nháp; Xác nhận luôn về Đã duyệt, không tự về Đã trả), Thanh toán (chỉ Đã duyệt còn phải trả) + khối “Dư có chưa phân bổ” trong tab Chứng từ liên quan (chỉ hiện khi còn phải trả và có thanh toán cũ đủ điều kiện, nút Thêm từng hàng ngay tại phiếu), Đưa về nháp (Đã duyệt/Đã trả, gỡ đối soát thanh toán trước, thanh toán giữ nguyên; phiếu Đã huỷ không đưa về nháp được) và Xoá (chỉ Đã huỷ), đều hỏi xác nhận trước' },
-      { status: 'Trả lương (hộp thoại)', actions: 'Chọn sổ ngân hàng/tiền mặt trả lương, Ngày thanh toán (mặc định hôm nay), Tham chiếu (mặc định dạng PAYROLL-năm-tháng) rồi xác nhận, nút xác nhận khoá cho tới khi chọn được sổ' }
-    ],
     fields: [
       { name: 'Danh sách, các cột và dòng tổng', detail: 'Nhân viên, Kỳ lương, Cấu trúc lương, Ngày công trả lương, Lương cơ bản, Tổng thu nhập, Thực nhận và Trạng thái; chân bảng có dòng tổng của toàn bộ phiếu đã tải để đối chiếu nhanh tổng quỹ lương.' },
       { name: 'Tab Ngày công', detail: 'Chỉ đọc: loại ngày công, mã, số ngày, số giờ, thành tiền và chip Có trả/Không trả, gồm cả ngày tăng ca đã duyệt và ngày nghỉ đã duyệt trong kỳ thuộc diện trả.' },
@@ -1232,11 +1134,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Cây dòng của báo cáo trình bày theo mẫu cân đối của hệ thống; muốn tự kiểm chứng từng số liệu, dùng thao tác xuống chứng từ gốc ngay trên từng dòng lá.'],
     prerequisites: ['Chỉ chứng từ đã ghi sổ mới vào báo cáo, chứng từ nháp chưa tính. Muốn số liệu tại một thời điểm/phạm vi khác, đổi Ngày tính (và các điều khiển giữa trang) rồi chờ báo cáo tải lại.'],
     outcome: 'Báo cáo in ra đúng số liệu sổ sách tại ngày tính đã chọn, kể cả khi chuyển sang dạng Print. Bấm dòng lá gắn tài khoản sẽ mở danh sách bút toán cấu thành để tự kiểm chứng tận chứng từ gốc.',
-    actions: [
-      { status: 'Dạng bảng', actions: 'Đổi Ngày tính, Loại báo cáo (Việt Nam/Nước ngoài), bật ẩn dòng 0, bật So sánh kỳ trước; mở/thu gọn từng dòng nhóm bằng icon xổ ở đầu dòng' },
-      { status: 'Xuống chứng từ gốc', actions: 'Bấm dòng lá có mã toàn chữ số (trừ mã 0) để xem các bút toán cấu thành số liệu của dòng đó' },
-      { status: 'Dạng Print', actions: 'Chuyển sang Print layout để xem tờ giấy đã căn; nút “In báo cáo” tự chuyển sang dạng Print trước rồi mở hộp in của trình duyệt' }
-    ],
     fields: [
       { name: 'Ngày tính (Ngày chốt sổ)', detail: 'Thời điểm chốt số liệu của báo cáo, đổi ngày này là đổi toàn bộ số liệu trên trang.' },
       { name: 'Loại báo cáo', detail: 'Việt Nam là mẫu cân đối theo quy định Việt Nam (mặc định), Nước ngoài là mẫu cân đối quốc tế chung. Chỉ trang này có ô chọn loại báo cáo; Kết quả kinh doanh không có.' },
@@ -1272,11 +1169,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Cây nhóm theo tiền tố mã tài khoản cố định; chưa đổi được cấp nhóm như hệ thống nâng cao.'],
     prerequisites: ['Kỳ báo cáo tính từ 01/01 của năm chứa “Đến ngày” đã chọn tới hết ngày đó. Chỉ chứng từ đã ghi sổ trong kỳ mới vào số liệu.'],
     outcome: 'Sau khi chọn Đến ngày, trang tự tải lại và chip cân bằng cho biết ngay sổ có khớp (tổng Nợ bằng tổng Có) hay còn lệch. Các dòng là căn cứ để rà soát trước khi lập Bảng cân đối và Kết quả kinh doanh.',
-    actions: [
-      { status: 'Chọn “Đến ngày”', actions: 'Ngày bắt đầu tự tính từ 01/01 cùng năm, trang này chỉ có một ô ngày duy nhất (khác Sổ cái có cả Từ ngày)' },
-      { status: 'Mở/thu gọn nhóm', actions: 'Hàng cha thu gọn hiện tổng nhóm ngay trên hàng; khi mở ra, hàng cha để trống số tổng và có dòng “Cộng” riêng dưới các tài khoản con' },
-      { status: 'Xuống chứng từ gốc', actions: 'Bấm dòng tài khoản hoặc dòng “Cộng” của nhóm để xem chi tiết bút toán cấu thành trong kỳ' }
-    ],
     fields: [
       { name: 'Chip Cân bằng / Chưa cân bằng', detail: 'Hiện cạnh tiêu đề ngay khi có số liệu: xanh cân bằng khi tổng phát sinh Nợ bằng tổng Có của toàn kỳ. Chưa cân bằng nghĩa là sổ đang lệch, hãy rà lại bút toán trong kỳ trước khi lập báo cáo chính thức.' },
       { name: 'Các cột số dư và phát sinh', detail: 'Số dư đầu kỳ, phát sinh Nợ/Có trong kỳ và một cột số dư cuối kỳ có dấu duy nhất (âm là dư phía ngược lại, hiện đỏ đậm). Hai cột số dư đầu kỳ tự thu hẹp còn 4% bề rộng khi toàn bộ bằng 0 để bảng gọn lại.' },
@@ -1310,11 +1202,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Chưa xuống được chứng từ gốc ngay từ sổ cái (muốn xuống bút toán gốc, dùng Báo cáo cân đối hoặc Bảng cân đối thử cùng kỳ).'],
     prerequisites: ['Khoảng ngày cần xem phải chọn rõ Từ ngày–Đến ngày. Chỉ bút toán đã ghi sổ trong khoảng đó mới xuất hiện, chứng từ nháp không vào sổ cái.'],
     outcome: 'Số dư chạy của từng tài khoản khớp với Bảng cân đối thử trong cùng kỳ (sổ cái chi tiết hơn vì tách từng chứng từ, cân đối thử đã cộng gộp theo tài khoản). Dòng “Tổng sổ cái chung” ở chân bảng là tổng phát sinh toàn kỳ để đối chiếu tổng thể.',
-    actions: [
-      { status: 'Chọn khoảng ngày', actions: 'Chọn Từ ngày/Đến ngày, báo cáo tải dữ liệu đã ghi sổ trong kỳ; chip Cân bằng/Chưa cân bằng hiện cạnh tiêu đề khi đã có số liệu' },
-      { status: 'Mở/thu từng tài khoản', actions: 'Hàng cha thu gọn hiện tổng của tài khoản; mở ra thấy các dòng chứng từ con thụt vào với số dư chạy theo từng dòng' },
-      { status: 'Dạng Print', actions: 'Chuyển sang dạng Print khổ ngang khi cần in sổ cái; nút “In báo cáo” tự chuyển dạng Print trước khi mở hộp in' }
-    ],
     fields: [
       { name: 'Số dư chạy tách cột Nợ/Có', detail: 'Số dư lũy kế của tài khoản sau từng chứng từ được tách sang cột Nợ nếu đang dư Nợ, cột Có nếu đang dư Có, đọc một cột là biết tài khoản đang dư bên nào tại thời điểm đó.' },
       { name: 'Hàng cha theo tài khoản', detail: 'Thu gọn hiện tổng phát sinh của cả tài khoản; mở ra để trống tổng trên hàng cha và xem từng chứng từ con bên dưới.' },
@@ -1346,12 +1233,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
     limits: ['Dùng chung giới hạn của trang Bảng cân đối.'],
     prerequisites: ['Chỉ chứng từ đã ghi sổ tới Ngày tính đã chọn mới vào số liệu B02. Muốn lãi/lỗ một kỳ khác, đổi Ngày tính (báo cáo chốt tại một thời điểm) và đối chiếu kỳ trước bằng tính năng so sánh kỳ trước nếu cần.'],
     outcome: 'Cây chỉ tiêu B02 tại ngày tính cho biết lãi/lỗ theo từng nhóm chỉ tiêu mẫu B02; các dòng là căn cứ lập báo cáo nộp/lưu hồ sơ khi chuyển sang dạng Print. Chỉ tiêu nào gắn tài khoản số sẽ xuống được tận bút toán gốc để kiểm chứng.',
-    actions: [
-      { status: 'Dạng bảng', actions: 'Đổi Ngày tính, bật ẩn dòng 0, bật So sánh kỳ trước (lùi một năm theo từng dòng), trang này không có ô Loại báo cáo như Báo cáo cân đối' },
-      { status: 'Mở/thu gọn chỉ tiêu', actions: 'Bấm icon xổ ở đầu dòng để xem các dòng chỉ tiêu con của từng nhóm' },
-      { status: 'Xuống chứng từ gốc', actions: 'Bấm dòng lá có mã toàn chữ số (trừ mã 0) gắn tài khoản để xem bút toán cấu thành, mã số biểu mẫu 01–60 không xuống chứng từ được' },
-      { status: 'Dạng Print', actions: 'Chuyển sang Print layout hoặc bấm “In báo cáo” (tự chuyển dạng Print trước khi mở hộp in) để xem/in tờ B02' }
-    ],
     fields: [
       { name: 'Cây chỉ tiêu B02', detail: 'Mẫu Báo cáo kết quả hoạt động kinh doanh của Việt Nam với 13 dòng gốc và 19 nút chỉ tiêu con; dòng cấp cao in đậm có nền nhạt như Báo cáo cân đối.' },
       { name: 'Ẩn dòng 0 và So sánh kỳ trước', detail: 'Ẩn các chỉ tiêu không phát sinh để báo cáo gọn; so sánh kỳ trước tải thêm số liệu lùi một năm ghép theo từng dòng.' }
@@ -1390,9 +1271,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Cấu trúc lương có thể giới hạn “Loại nhân viên áp dụng”, muốn một cấu trúc chỉ tính cho loại này, khai báo liên kết đó ở trang Cấu trúc lương sau khi đã có loại.'
     ],
     outcome: 'Loại nhân viên xuất hiện trong ô chọn trên hồ sơ nhân viên, vị trí công việc và danh sách “Loại nhân viên áp dụng” của cấu trúc lương. Cột số nhân viên ở trang này tự tăng/giảm theo hồ sơ nhân viên mà không cần sửa lại trang này.',
-    actions: [
-      { status: 'Mọi loại nhân viên', actions: 'Bấm dòng mở chi tiết để sửa; không có nút lưu trữ/xoá ở bất kỳ trạng thái nào vì bản ghi loại không có khái niệm ngừng dùng' }
-    ],
     fields: [
       { name: 'Tên loại nhân viên', detail: 'Bắt buộc, nhãn hiển thị trong mọi ô chọn loại nhân viên trên hệ thống.' },
       { name: 'Mã', detail: 'Mã tắt tuỳ chọn (ví dụ FT cho Full-time). Trang này hiện ô Mã để sửa được dù một số màn hình cấu hình khác ẩn trường này.' },
@@ -1444,10 +1322,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Kiểu nhân viên nếu vị trí chỉ tuyển một loại nhân viên nhất định; Chuyên viên tuyển dụng phải là một nhân viên đã có hồ sơ thuộc cùng công ty.'
     ],
     outcome: 'Vị trí mới xuất hiện trong ô chọn vị trí trên hồ sơ nhân viên. Số hiện tại và Tổng dự kiến trên trang này/bảng danh sách tự cập nhật khi hồ sơ nhân viên được tạo, đổi vị trí hoặc lưu trữ, không cần quay lại đây sửa số tay.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa; bấm thùng rác ở danh sách để lưu trữ (ngừng dùng)' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị vị trí đã lưu trữ”; mở chi tiết và bật lại Đang sử dụng nếu muốn dùng tiếp, các hồ sơ nhân viên cũ đã gắn vị trí vẫn giữ nguyên liên kết' }
-    ],
     fields: [
       { name: 'Tên vị trí công việc', detail: 'Bắt buộc, nhãn hiển thị trên hồ sơ nhân viên và các báo cáo nhân sự theo vị trí.' },
       { name: 'Công ty', detail: 'Bắt buộc, quyết định phòng ban/chuyên viên tuyển dụng hiện trong các ô chọn bên dưới; lúc tạo mới hệ thống tự điền công ty đầu tiên trong danh mục.' },
@@ -1501,10 +1375,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Công ty là dữ liệu nền, để trống ô Công ty nghĩa là phòng ban hiển thị với tất cả công ty; khi lưu một phòng chưa gắn công ty, hệ thống gán công ty đầu tiên trong danh mục làm công ty mặc định.'
     ],
     outcome: 'Phòng ban mới xuất hiện trong ô chọn phòng ban trên hồ sơ nhân viên, vị trí công việc, đơn nghỉ và phân bổ nghỉ. Cột số nhân viên và khối thành viên/phòng ban cấp dưới trên trang này tự cập nhật theo hồ sơ nhân viên mà không cần sửa lại phòng ban.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa/tổ chức lại cây; bấm thùng rác ở danh sách để lưu trữ (ngừng dùng)' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị phòng ban đã lưu trữ”; mở chi tiết và bật lại Đang sử dụng nếu muốn dùng tiếp, liên kết cũ trên hồ sơ/chứng từ vẫn nguyên vẹn' }
-    ],
     fields: [
       { name: 'Tên phòng ban', detail: 'Bắt buộc, tên ngắn của phòng ban, là thành phần cuối cùng trong chuỗi Tên đầy đủ.' },
       { name: 'Quản lý', detail: 'Tuỳ chọn: nhân viên phụ trách phòng ban, chỉ lọc nhân viên cùng công ty với phòng ban đang sửa.' },
@@ -1562,12 +1432,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Ngày lễ chung và kỳ nghỉ theo lịch từng người đến từ dữ liệu Lịch làm việc, nền mờ cuối tuần/lễ trên lưới là nhờ dữ liệu này, không khai báo lại ở trang nghỉ.'
     ],
     outcome: 'Đơn nghỉ duyệt xong hiện nền Đã duyệt trên lưới tháng ở cả trang này và trang Ngày nghỉ danh sách vì cùng một nguồn dữ liệu; ngày đó trở thành ngày nghỉ của nhân viên trên lưới Chấm công và sinh dòng nghỉ trên phiếu lương kỳ tương ứng. Số dư phân bổ giảm đúng thời lượng đã duyệt.',
-    actions: [
-      { status: 'Chờ duyệt (confirm)', actions: 'Duyệt (hoặc Duyệt bước 1 với loại duyệt hai bậc) · Từ chối · Huỷ đơn · Sửa · Xoá' },
-      { status: 'Duyệt bước 1 (validate1)', actions: 'Duyệt bước cuối · Đưa về chờ duyệt · Từ chối · Huỷ đơn · Sửa, lưu sửa là quay về Chờ duyệt' },
-      { status: 'Đã duyệt (validate)', actions: 'Đưa về chờ duyệt (để duyệt lại từ đầu) hoặc Huỷ đơn, không sửa ngày và không xoá trực tiếp được' },
-      { status: 'Từ chối (refuse) / Đã huỷ (cancel)', actions: 'Đưa về chờ duyệt để xử lý lại; đơn đã huỷ còn sửa/xoá được, đơn đã từ chối không sửa trực tiếp mà phải đưa về chờ duyệt trước' }
-    ],
     fields: [
       { name: 'Loại nghỉ', detail: 'Bắt buộc: loại thời gian dùng cho nghỉ còn được chọn khi tạo đơn, mã loại rút gọn hiện trên ô lưới (bỏ tiền tố LEAVE).' },
       { name: 'Từ ngày / Đến ngày', detail: 'Bắt buộc: khoảng nghỉ của đơn; thời lượng được tính theo Lịch làm việc của nhân viên cho khoảng này.' },
@@ -1620,13 +1484,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Loại yêu cầu phân bổ cần Phân bổ ngày nghỉ đã duyệt cho nhân viên đó, dòng Số dư còn lại trên form chính là quỹ từ các phân bổ đã duyệt trừ các đơn đã duyệt.'
     ],
     outcome: 'Đơn nghỉ xuất hiện ở đây và trên lưới Tổng quan như một nguồn dữ liệu duy nhất; đơn Đã duyệt phủ ngày nào thì lưới Chấm công thành ngày nghỉ ngày đó và phiếu lương sinh dòng nghỉ tương ứng, đồng thời số dư phân bổ bị trừ đúng thời lượng.',
-    actions: [
-      { status: 'Chờ duyệt (confirm)', actions: 'Icon ✔ Duyệt / ✖ Từ chối ngay trên dòng; mở chi tiết để Sửa · Huỷ · Xoá' },
-      { status: 'Duyệt bước 1 (validate1)', actions: 'Form chỉ xem ở trang này; icon ✔ trên dòng là duyệt bước cuối; muốn sửa hãy dùng lưới Tổng quan ngày nghỉ' },
-      { status: 'Đã duyệt (validate)', actions: 'Chỉ xem và Đưa về chờ duyệt/Huỷ từ chi tiết, không sửa ngày, không xoá trực tiếp' },
-      { status: 'Từ chối (refuse)', actions: 'Đưa về chờ duyệt để xử lý lại; không sửa trực tiếp' },
-      { status: 'Đã huỷ (cancel)', actions: 'Sửa được (lưu sửa quay về Chờ duyệt) hoặc Xoá qua hộp xác nhận' }
-    ],
     fields: [
       { name: 'Nhân viên', detail: 'Bắt buộc: người nghỉ, Phòng ban trên form tự hiện theo hồ sơ của người này, không chọn tay.' },
       { name: 'Loại nghỉ', detail: 'Bắt buộc: loại thời gian còn chọn được khi tạo đơn; Kiểu duyệt của loại hiện chỉ đọc cạnh ô này (duyệt thẳng hay hai bậc).' },
@@ -1680,12 +1537,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Kế hoạch tích lũy (tuỳ chọn) là dữ liệu nền có sẵn của hệ thống và phải cùng loại công với phân bổ đang tạo.'
     ],
     outcome: 'Phân bổ Đã duyệt làm tăng quỹ số dư của nhân viên cho loại đó: dòng Số dư còn lại trên form đơn nghỉ tăng đúng số cấp (trừ phần đã dùng), và các đơn nghỉ đang chờ duyệt đủ số dư mới duyệt được. Cột Còn lại của từng dòng phân bổ trên trang này luôn bằng Đã cấp trừ Đã dùng trong hạn hiệu lực.',
-    actions: [
-      { status: 'Chờ duyệt (confirm)', actions: 'Icon ✔ Phê duyệt (loại hai bậc) / Xác thực (loại duyệt thẳng) · ✖ Từ chối · Sửa · Xoá' },
-      { status: 'Duyệt bước 1 (validate1)', actions: 'Icon ✔ Xác thực bước cuối · ✖ Từ chối · Sửa các ô còn mở theo trạng thái' },
-      { status: 'Đã duyệt (validate)', actions: 'Chỉ xem số dư đã cấp/đã dùng/còn lại, không sửa, không xoá, không duyệt lại' },
-      { status: 'Từ chối (refuse)', actions: 'Xoá được qua hộp xác nhận; loại duyệt hai bậc còn có thể phê duyệt lại từ trạng thái này, loại duyệt thẳng thì không' }
-    ],
     fields: [
       { name: 'Tiêu đề', detail: 'Tên đợt cấp (ví dụ “Phép năm 2026”), hiện trên danh sách và khi đối chiếu số dư.' },
       { name: 'Nhân viên', detail: 'Bắt buộc: người được cấp hạn mức. Loại/phòng ban khoá dần khi phân bổ tiến tới Đã duyệt.' },
@@ -1739,10 +1590,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Các màn hình dùng loại này (Chấm công, đơn nghỉ, phân bổ, dòng lịch) đềuz đọc danh mục này làm ô chọn, tạo loại trước khi cần dùng ở bất kỳ trang nào trong số đó.'
     ],
     outcome: 'Loại mới hiện trong phân loại giờ thường/tăng ca của hộp thoại chấm công, ô chọn Loại nghỉ/Loại phân bổ nếu bật chọn được khi tạo đơn, và ô chọn loại cho từng dòng lịch làm việc. Đổi tỷ lệ trả lương là đổi cách phiếu lương từ kỳ tiếp theo xử lý mọi dòng thuộc loại này.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa ba tab; bấm thùng rác ở danh sách để lưu trữ (ngừng dùng cho phát sinh mới)' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị đã lưu trữ”; bật lại Đang sử dụng nếu muốn dùng tiếp, dữ liệu cũ đã gắn loại này không bị ảnh hưởng' }
-    ],
     fields: [
       { name: 'Tên / Mã', detail: 'Bắt buộc: Tên là nhãn hiển thị khắp hệ thống; Mã là khoá nghiệp vụ mà quy tắc lương có thể tham chiếu theo mã.' },
       { name: 'Tính là (Giờ làm việc / Vắng mặt)', detail: 'Phân loại bản chất của loại: Giờ làm việc cho ca thường/tăng ca, Vắng mặt cho các loại nghỉ, quyết định cách chấm công và phiếu lương cộng/trừ dòng này.' },
@@ -1798,10 +1645,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Nhân viên phải được gắn lịch này ở hồ sơ nhân viên (tab Chấm công & Nghỉ phép) thì lịch mới áp dụng cho người đó, tạo lịch xong chưa gắn là chưa ai bị ảnh hưởng.'
     ],
     outcome: 'Nhân viên gắn lịch này có giờ chuẩn/ngày và các ngày nghỉ theo lịch đúng khung đã khai: lưới Chấm công tô mờ ngày nghỉ theo lịch và tính thiếu/thừa giờ trên nền này, đơn nghỉ nửa ngày/theo giờ tính thời lượng theo nửa giờ chuẩn của lịch, và phiếu lương sinh dòng ngày công trên cùng nền giờ chuẩn đó.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa thông tin chung và toàn bộ dòng giờ làm việc; bấm thùng rác ở danh sách để lưu trữ (ngừng dùng)' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị đã lưu trữ”; bật lại Đang sử dụng nếu muốn dùng tiếp, lưu ý lịch đã gắn cho nhân viên thì gắn lịch khác ở hồ sơ trước khi ngừng dùng lịch này' }
-    ],
     fields: [
       { name: 'Tên lịch', detail: 'Bắt buộc, nhãn của lịch, hiện trên hồ sơ nhân viên khi gắn lịch.' },
       { name: 'Loại lịch', detail: 'Cố định theo tuần (dòng theo Thứ) / Theo ngày cụ thể (dòng theo Ngày) / Chưa xác định, đổi loại là đổi ý nghĩa cột đầu bảng dòng ở tab Giờ làm việc.' },
@@ -1856,11 +1699,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Nhân viên phải được gắn cấu trúc này ở hồ sơ (tab Lương & Hợp đồng) thì lập phiếu cho người đó mới chạy đúng bộ công thức này.'
     ],
     outcome: 'Cấu trúc hoàn chỉnh (kèm tập quy tắc theo thứ tự) trở thành lựa chọn trên hồ sơ nhân viên. Khi lập phiếu lương kỳ mới, hệ thống sinh các dòng tiền đúng bằng các quy tắc của cấu trúc này chạy trên ngày công/chấm công/nghỉ/nhập liệu của kỳ; khi trả lương, hạch toán đi qua Sổ nhật ký lương đã khai tại đây.',
-    actions: [
-      { status: 'Tạo mới (chưa lưu)', actions: 'Chỉ sửa được tab Thông tin chung và Lưu; tab Quy tắc lương hiện thông báo “lưu trước rồi mới gắn được quy tắc”' },
-      { status: 'Đang dùng (true)', actions: 'Sửa thông tin chung; gắn/gỡ/sửa quy tắc ở tab Quy tắc lương rồi Lưu; bấm thùng rác ở danh sách để lưu trữ' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị đã lưu trữ”; bật lại Đang sử dụng nếu muốn dùng tiếp cho kỳ mới' }
-    ],
     fields: [
       { name: 'Tên cấu trúc lương (md=8)', detail: 'Bắt buộc, nhãn của bộ công thức, hiện trên hồ sơ nhân viên và phiếu lương.' },
       { name: 'Loại cấu trúc', detail: 'Bắt buộc: loại cấu trúc lương chứa cấu trúc này, quyết định các mặc định về kỳ trả/loại lương của nhóm.' },
@@ -1913,10 +1751,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Các quy tắc tham chiếu theo mã (quy tắc tính trước làm cơ sở %) phải đã tồn tại với đúng mã, sắp xếp Trình tự để quy tắc cơ sở tính trước quy tắc ăn theo.'
     ],
     outcome: 'Quy tắc thuộc cấu trúc xảy ra trên phiếu lương của mọi nhân viên thuộc cấu trúc đó: dòng tiền xuất hiện ở tab Tính lương của phiếu đúng điều kiện/cách tính đã khai, và khi ghi sổ/trả lương, hạch toán dòng đó đi qua tài khoản Nợ/Có + đối tác đã khai ở tab Kế toán. Sửa công thức ở đây áp dụng cho các phiếu lập từ kỳ lưu trở đi, mọi cấu trúc có gắn quy tắc đều chịu ảnh hưởng.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa; bấm thùng rác ở danh sách để lưu trữ, quy tắc đã nằm trong định nghĩa của quy tắc khác thì hệ thống khoá ô Cấu trúc lương và ô Dựa trên để bảo vệ tham chiếu' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị đã lưu trữ”; bật lại Đang sử dụng nếu muốn các kỳ mới dùng tiếp' }
-    ],
     fields: [
       { name: 'Tên / Mã quy tắc', detail: 'Bắt buộc cả hai: Tên là nhãn dòng trên phiếu; Mã là khoá mà quy tắc khác tham chiếu khi lấy cơ sở tính (ví dụ cơ sở % = dòng có mã BASIC).' },
       { name: 'Cấu trúc lương', detail: 'Bắt buộc ít nhất một: các bộ công thức có gắn quy tắc này, một quy tắc dùng chung nhiều cấu trúc được bình thường.' },
@@ -1972,10 +1806,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       'Quy tắc lương thuộc nhóm này được chọn ở trang Quy tắc lương sau khi nhóm đã tồn tại, thứ tự làm việc đúng là dựng nhóm trước, gắn quy tắc vào nhóm sau.'
     ],
     outcome: 'Nhóm mới hiện trong ô chọn Nhóm lương của quy tắc lương và của Loại thời gian. Trên phiếu lương, tiền của các quy tắc thuộc nhóm được cộng thành tổng nhóm, rồi cộng tiếp lên nhóm cha theo cây, sửa cây nhóm là đổi cách các dòng tổng GROSS/NET trên phiếu được cộng từ kỳ tính tiếp theo.',
-    actions: [
-      { status: 'Đang dùng (true)', actions: 'Mở chi tiết để sửa cây nhóm/thông tin; bấm thùng rác ở danh sách để lưu trữ (ngừng dùng)' },
-      { status: 'Đã lưu trữ (false)', actions: 'Chỉ xem lại khi bật “Hiển thị đã lưu trữ”; bật lại Đang sử dụng nếu muốn dùng tiếp' }
-    ],
     fields: [
       { name: 'Tên nhóm quy tắc / Mã', detail: 'Bắt buộc cả hai: Tên là nhãn nhóm trên phiếu và form quy tắc; Mã là khoá tham chiếu trong tính lương.' },
       { name: 'Danh mục cha', detail: 'Nhóm gốc khi để trống; chọn nhóm cha khi đây là nhóm con, danh sách đã loại chính nó/con cháu và chỉ hiện nhóm cùng miền quốc gia.' },
@@ -2020,11 +1850,6 @@ export const DOC_FUNCTIONS: DocFunction[] = [
       { title: 'Đọc kết quả và đối chiếu', detail: 'Khối kết quả gồm chip trạng thái (Đang chạy…/Thành công/Thất bại), dòng kết luận, thời điểm bắt đầu/kết thúc, thời lượng, cổng kiểm đạt hay chưa kèm exit và đường dẫn file log đầy đủ; dưới là đuôi log cuộn. Thành công ở đây là bằng chứng của riêng lần chạy lẻ đó, đối chiếu thêm số liệu trên các trang nghiệp vụ tương ứng trước khi kết luận thay đổi an toàn.' }
     ],
     lifecycle: ['Chưa chạy', 'Đang chạy…', 'Thành công / Thất bại'],
-    actions: [
-      { status: 'Chưa có lần chạy nào', actions: 'Bấm “Chạy run core” (Phần 1) hoặc nút chạy ở một hàng bước (Phần 2) để khởi động' },
-      { status: 'Đang chạy (RUNNING)', actions: 'Mọi nút chạy đều khoá (chỉ một lần chạy tại một thời điểm, hệ thống nền cũng chối lần chạy thứ hai); trang tự cập nhật kết quả mỗi 3 giây tới khi kết thúc' },
-      { status: 'Thành công / Thất bại', actions: 'Đọc dòng kết luận, cổng kiểm và đuôi log trong khối kết quả; muốn dừng một lần chạy đang chạy thì dừng tiến trình phía máy chủ, lần chạy sau sẽ tự chuẩn bị lại nền' }
-    ],
     fields: [
       { name: 'Ô tìm bước', detail: 'Lọc danh mục bước theo mã N(x), khoá bước hoặc mô tả; số đếm dạng “x/tổng bước” cạnh ô cho biết đang lọc hay xem toàn bộ.' },
       { name: 'Cột Kết quả lần cuối', detail: 'Chip trạng thái của lần chạy gần nhất của từng bước ngay trên hàng, chưa chạy hiện chữ “Chưa chạy”, đang chạy hiện spinner trong nút chạy của hàng đó.' },
@@ -2580,7 +2405,7 @@ export const DOC_WORKFLOWS: DocWorkflow[] = [
       {
         title: 'Đưa về nháp để mở sửa, đối soát thanh toán bị gỡ, chứng từ thanh toán giữ nguyên',
         detail:
-          'Phiếu lương Đã duyệt/Đã trả: bấm Đưa về nháp ở chi tiết phiếu, phiếu về Nháp, bút toán lương SLR về nháp, đối soát với chứng từ thanh toán lương liên quan bị gỡ (đối soát khấu trừ nội bộ trong cùng SLR, ví dụ BHXH, vẫn giữ vì nó là một phần của chính bút toán lương), chứng từ thanh toán lương vẫn tồn tại ở trạng thái Đã ghi sổ và còn liên kết với phiếu, ngày trả bị bỏ. Hoá đơn INV/BILL đã ghi sổ: bấm Đưa về nháp ở chi tiết hoá đơn, đối soát với chứng từ thanh toán liên quan bị gỡ trước khi về nháp theo cùng nguyên tắc, chứng từ thanh toán giữ nguyên. Từ lúc này ở Chứng từ thanh toán các khoản đó hiện “Đã gỡ đối soát” (kèm nút Xoá khi không còn đối soát sống) thay vì biến mất, đây là dấu vết có chủ đích để bạn quyết định dùng lại hay xoá. Ngoại lệ cần phân biệt: đưa chính bút toán tay/bút toán lương về nháp ở trang Bút toán vẫn giữ đối soát cũ, đường chuẩn để sửa phiếu lương là đưa về nháp qua phiếu, không phải qua SLR. Phiếu lương Đã huỷ là trạng thái cuối: không đưa về nháp được, chỉ còn Xoá (kèm bút toán và thanh toán liên quan) rồi tạo lại.'
+          'Phiếu lương Đã duyệt/Đã trả: bấm Đưa về nháp ở chi tiết phiếu, phiếu về Nháp, bút toán lương SLR về nháp, đối soát với chứng từ thanh toán lương liên quan bị gỡ (đối soát khấu trừ nội bộ trong cùng SLR, ví dụ BHXH, vẫn giữ vì nó là một phần của chính bút toán lương), chứng từ thanh toán lương vẫn tồn tại ở trạng thái Đã ghi sổ và còn liên kết với phiếu, ngày trả bị bỏ. Hoá đơn INV/BILL đã ghi sổ: bấm Đưa về nháp ở chi tiết hoá đơn, đối soát với chứng từ thanh toán liên quan bị gỡ trước khi về nháp theo cùng nguyên tắc, chứng từ thanh toán giữ nguyên. Từ lúc này ở Chứng từ thanh toán các khoản đó hiện “Đã gỡ đối soát” (kèm nút Xoá khi không còn đối soát sống) thay vì biến mất, đây là dấu vết có chủ đích để bạn quyết định dùng lại hay xoá. Ngoại lệ cần phân biệt: đưa chính bút toán tay về nháp ở trang Bút toán vẫn giữ đối soát cũ; riêng SLR đưa về nháp trực tiếp tại trang Bút toán cũng vẫn giữ đối soát cũ nhưng không sửa được nội dung ở đây nữa (cả giao diện lẫn máy chủ đều chặn cập nhật SLR, kể cả khi đã về nháp) — đường chuẩn để sửa phiếu lương là đưa về nháp qua phiếu rồi Tính lại, không phải sửa dòng SLR. Phiếu lương Đã huỷ là trạng thái cuối: không đưa về nháp được, chỉ còn Xoá (kèm bút toán và thanh toán liên quan) rồi tạo lại.'
       } as DocWorkflowStep,
       {
         title: 'Sửa nguồn rồi tính lại / sửa dòng khi đang nháp',
@@ -3287,7 +3112,7 @@ export const GLOSSARY: { term: string; meaning: string }[] = [
   { term: 'Còn nợ (residual)', meaning: 'Phần chưa đối soát của một dòng công nợ/phải trả tại thời điểm đọc: giá trị dòng trừ các khoản đã đối soát thật trên dòng đó. Áp cho mọi phía: Còn phải thu/Còn phải trả của hoá đơn, còn phải trả lương trên dòng 334* của bút toán lương SLR, và phần dư còn áp tiếp được trên dòng công nợ của chính chứng từ thanh toán. Hệ thống suy số này tại thời điểm đọc từ các đối soát còn sống nên luôn khớp chứng từ, có tiền vào sổ mà chưa đối soát thì còn nợ chưa giảm.' },
   { term: 'Phần dư chưa phân bổ', meaning: 'Phần tiền đã ghi sổ trên một chứng từ thanh toán nhưng chưa gắn hết vào hoá đơn/phiếu nào: khách trả trước/tạm ứng chưa gắn, trả thừa hoá đơn trước còn sót, kỳ lương trước trả thừa cho nhân viên, hoặc khoản cũ bị gỡ đối soát sau khi sửa chứng từ đích (Luồng H). Phần dư hiện ở khối “Dư có chưa phân bổ” (hoá đơn bán/phiếu lương) hoặc “Dư nợ chưa phân bổ” (hoá đơn mua) ngay trên trang chứng từ đích kế tiếp cùng đối tác, kèm số sẽ áp = phần nhỏ hơn trong (dư tiền, còn nợ của chứng từ đích); bấm Thêm áp một phần khi thừa, phần còn lại ở lại trên chứng từ tiền chảy tiếp sang chứng từ đích sau nữa. Tạo chứng từ mới vượt còn nợ thì bị chặn, nhưng phần dư cũ đã vào sổ thì khối dư không chặn theo độ lớn.' },
   { term: 'Thanh toán gộp (nhiều hoá đơn một chứng từ)', meaning: 'Một chứng từ thanh toán trả nhiều hoá đơn cùng một đối tác và cùng chiều thu/chi bằng các dòng phân bổ riêng (mỗi dòng điền sẵn còn nợ của hoá đơn đó, sửa xuống khi trả một phần), chứng từ vẫn chỉ một dòng tiền tổng và một dòng công nợ tổng trên bút toán, tiền chia vào từng hoá đơn theo đúng dòng phân bổ. Chỉ áp cho hoá đơn; phiếu lương mỗi chứng từ gắn đúng một phiếu (dù một phiếu trả dần nhiều chứng từ và trả hàng loạt nhiều phiếu cùng lúc vẫn được, chứng từ tách riêng từng phiếu). và Luồng H bước 7.' },
-  { term: 'Bút toán lương (SLR) và dòng phải trả 334*', meaning: 'Phiếu lương là chứng từ nghiệp vụ nhân sự; bút toán lương SLR là chứng từ kế toán mà phiếu sinh ra khi tính/xác nhận. Trên SLR, các dòng Có 334* là phần công ty còn phải trả (thực nhận trả nhân viên qua 3341 và các khoản phải trả khác theo cấu trúc lương), chứng từ thanh toán lương ghi Nợ đúng các tài khoản 334* đó để đối soát đóng nợ. Một chứng từ có thể ghi Nợ nhiều tài khoản 334* của cùng một phiếu, nhưng không gộp nhiều phiếu trong một chứng từ. Trạng thái đã trả của phiếu suy từ các dòng 334* này còn mở hay đã đóng kín, hiển thị ở header phiếu và cột Thanh toán, không phải dải băng trên bút toán như hoá đơn.' },
+  { term: 'Bút toán lương (SLR) và dòng phải trả 334*', meaning: 'Phiếu lương là chứng từ nghiệp vụ nhân sự; bút toán lương SLR là chứng từ kế toán mà phiếu sinh ra khi tính/xác nhận. Trên SLR, các dòng Có 334* là phần công ty còn phải trả (thực nhận trả nhân viên qua 3341 và các khoản phải trả khác theo cấu trúc lương), chứng từ thanh toán lương ghi Nợ đúng các tài khoản 334* đó để đối soát đóng nợ. Một chứng từ có thể ghi Nợ nhiều tài khoản 334* của cùng một phiếu, nhưng không gộp nhiều phiếu trong một chứng từ. Trạng thái đã trả của phiếu suy từ các dòng 334* này còn mở hay đã đóng kín, hiển thị ở header phiếu và cột Thanh toán, không phải dải băng trên bút toán như hoá đơn. SLR không sửa được trực tiếp ở trang Bút toán (khóa cả khi Nháp); muốn đổi số phải sửa qua Phiếu lương (Tính lại) để hệ thống sinh lại SLR khớp phiếu.' },
   { term: 'Đối soát một phần (của chứng từ thanh toán)', meaning: 'Nhãn ở cột Đối soát của Chứng từ thanh toán khi chứng từ đã gắn một phần tiền vào hoá đơn/phiếu nhưng dòng công nợ của nó vẫn còn dư áp tiếp được cho chứng từ đích sau cùng đối tác, phân biệt với Đã ghi sổ (vòng đời chứng từ tiền) và Đã đối soát (không còn dư). Chi tiết chứng từ hiện số đã đối soát/tổng số/dư còn lại cùng đường áp tiếp (khối dư trên trang hoá đơn/phiếu hoặc). Ví dụ: lệnh thu 63.700.000 đã gắn 58.300.000 vào hoá đơn đầu thì hiện Đối soát một phần với dư 5.400.000, không phải Đã đối soát.' },
   { term: 'Lưu trữ', meaning: 'Ngừng dùng một bản ghi bằng thùng rác ở trang danh mục mà không xoá hẳn: bản ghi ẩn khỏi mặc định và khỏi các ô chọn chứng từ mới, bật xem đã lưu trữ là thấy lại, lịch sử chứng từ cũ vẫn nguyên vẹn. Ở danh sách, trạng thái lưu trữ hiện là “false” còn đang dùng là “true”.' },
   { term: 'Wordmark trạng thái', meaning: 'Thanh/khối hiển thị trạng thái kiểu Odoo: ở chi tiết là thanh nhiều đoạn cho thấy vị trí vòng đời hiện tại; ở danh sách là một khối chữ nhật nhỏ ôm sát nhãn trạng thái của dòng.' },

@@ -1186,8 +1186,25 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     reconciliations for posted INV/BILL like payslips. Payment entries (payment-tied, reconciled
   //     entries) edit like ordinary manual entries in draft: the BE unreconciles itself when
   //     account/amount/date on a reconciled line changes (as Odoo).
+  // VI: Riêng bút toán lương SLR (có phiếu gắn qua hr_payslip.move_id, BE trả relatedPayslips) luôn chỉ đọc ở
+  //     trang này kể cả khi nháp: các dòng của nó phải luôn khớp số tiền phiếu lương đã tính, sửa tay sau khi
+  //     đưa về nháp sẽ làm SLR lệch phiếu mà màn thanh toán sau đó không kiểm tra lại. Sửa lương đi qua chính
+  //     phiếu (Tính lại khi nháp, hoặc Đưa về nháp qua phiếu rồi tính lại); BE chặn update() của SLR ở
+  //     JournalEntryService.assertNotPayrollEntry — đây là chặn sớm phía FE bằng đúng biến isReadonly dùng
+  //     chung cho header/dòng/nút lưu. (Khai báo isPayrollEntry ở đây thay vì cạnh khối phiếu lương liên quan
+  //     phía dưới vì isReadonly cần nó.)
+  // EN: Payroll entries (SLR, payslip attached via hr_payslip.move_id — relatedPayslips from the BE) are
+  //     always read-only here, even in draft: their lines must always match the payslip's computed amounts,
+  //     and a hand edit after reset-to-draft would drift the SLR away from the payslip with no later
+  //     repayment check catching it. Correct the pay through the payslip itself (recompute while draft, or
+  //     back-to-draft via the payslip); the BE refuses SLR update() in
+  //     JournalEntryService.assertNotPayrollEntry — this is the FE-side early block via the shared
+  //     isReadonly flag (declared here because isReadonly needs it).
+  const isPayrollEntry = (record?.relatedPayslips?.length ?? 0) > 0
   const isManualEntry = record?.moveType == null || record.moveType === 'entry'
-  const isReadonly = !isCreate && record != null && (record.state !== 'draft' || !isManualEntry)
+
+  const isReadonly =
+    !isCreate && record != null && (record.state !== 'draft' || !isManualEntry || isPayrollEntry)
 
   const visibleLinesKeys = [
     'account',
@@ -1243,7 +1260,8 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   //     mirroring the INV/BILL invoice block on the same tab; the Reconciled Items table below it is shared by
   //     every entry with reconciliations (widened 2026-12-21), as is the shared Related Payments table right
   //     above it for every other entry carrying relatedPayments (same widening).
-  const isPayrollEntry = (record?.relatedPayslips?.length ?? 0) > 0
+  // VI: isPayrollEntry đã khai báo ở khối isReadonly phía trên (cần cho cả khóa sửa SLR).
+  // EN: isPayrollEntry is declared in the isReadonly block above (needed to lock SLR editing too).
 
   // VI: Nhãn số còn nợ theo phía hoá đơn: INV là khoản phải thu, BILL là khoản phải trả, chứng từ hoàn
   //     (RINV/RBILL) là khoản còn phải hoàn cho đối tác.
@@ -1843,11 +1861,15 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
   async function handleSaveAndPost() {
     // VI: Chứng từ không phải bút toán tay (hoá đơn/bill): đăng thẳng không qua PUT sửa dòng (PUT chỉ dành
     //     cho 'entry' — sửa dòng hoá đơn thuộc luồng hoá đơn riêng). Dòng giữ nguyên từ lúc đưa về nháp
-    //     nên ghi sổ trực tiếp qua POST /post là an toàn và đối xứng với Đưa về nháp.
+    //     nên ghi sổ trực tiếp qua POST /post là an toàn và đối xứng với Đưa về nháp. Bút toán lương SLR đi
+    //     cùng nhánh đăng-thẳng-này: nội dung không sửa được (BE từ chối update SLR) nên Ghi sổ chỉ đăng
+    //     nguyên trạng các dòng hệ thống đã sinh khớp phiếu, không tự lưu PUT trước như bút toán tay.
     // EN: Non-manual documents (invoices/bills): post directly without the edit PUT (PUT is 'entry'-only —
     //     invoice-line editing belongs to the invoice flows). Lines are untouched since the reset, so a
-    //     direct POST /post is safe and symmetric with Reset-to-Draft.
-    if (!isCreate && !isManualEntry) {
+    //     direct POST /post is safe and symmetric with Reset-to-Draft. Payroll entries (SLR) ride this
+    //     direct-post branch too: their content cannot be edited (the BE refuses SLR update), so Post only
+    //     posts the system-generated, payslip-matching lines as-is — no auto-save PUT first like manual entries.
+    if (!isCreate && (!isManualEntry || isPayrollEntry)) {
       if (acting || record?.state !== 'draft') return
 
       // VI: Hoá đơn/bill nháp có sửa dòng hàng hoá chưa lưu thì lưu dòng trước (BE tính lại
@@ -5280,7 +5302,7 @@ const ButToanDetail = ({ entryId }: { entryId?: string }) => {
           changing account/amount/date on a reconciled line and saving removes the reconciliation with the
           related invoice/bill (it falls back to not_paid/partial); label/partner/maturity-only edits keep
           it. The BE performs the removal on save (see JournalEntryService.update). */}
-      {record && isManualEntry && record.state === 'draft' && hasPaymentOrReconciledLine && (
+      {record && isManualEntry && !isPayrollEntry && record.state === 'draft' && hasPaymentOrReconciledLine && (
         <Typography variant='body2' sx={{ color: 'text.secondary', mt: 2, ...journalTextSx }}>
           {t.reconciledPaymentEntryEditNote}
         </Typography>

@@ -7,8 +7,9 @@
 //     (350px) là mục lục các trang lớn, bấm trang nào thì cột content chỉ hiển thị trang lớn đó; panel phải
 //     (350px, từ xl) là các mục con trong trang lớn đang xem, cuộn content thì mục con đang hiển thị nổi
 //     bật, bấm mục con thì content cuộn đến đúng mục đó. Nội dung nằm ở docsData.ts + docsTechData.ts cùng
-//     thư mục này; các khối render bài viết (mục đích/bước thao tác/bảng trường/luồng/sơ đồ/khối kỹ thuật...)
-//     giữ nguyên cơ chế render. Không còn hàng breadcrumb dính ở đầu content (panel trái đã thể hiện điều
+//     thư mục này (mục “Nút bấm theo trạng thái” không còn trên trang kỹ thuật — chỉ còn ở trang người dùng);
+//     các khối render bài viết (mục đích/bước thao tác/bảng trường/luồng/sơ đồ/khối kỹ thuật...) giữ nguyên cơ
+//     chế render. Không còn hàng breadcrumb dính ở đầu content (panel trái đã thể hiện điều
 //     hướng). Trang nằm trong (blank-layout-pages) nên KHÔNG dùng layout dashboard chung; header tài liệu
 //     không có nút In trang hay nút "Mở ứng dụng ERP".
 // EN: Technical documentation page (/technical-documentation), split from the user documentation page
@@ -18,8 +19,9 @@
 //     the left panel (350px) is the table of contents of the large pages; clicking one shows only that large
 //     page in the content column; the right panel (350px, from xl) lists the sub-items inside the page being
 //     viewed, scrolling highlights the one on display, clicking one scrolls the content to it. Content lives
-//     in docsData.ts + docsTechData.ts in this folder; the article renderers (purpose/steps/field
-//     tables/workflows/diagrams/technical block...) keep their rendering mechanism. No sticky breadcrumb row
+//     in docsData.ts + docsTechData.ts in this folder (the "Buttons by status" section no longer appears here
+//     — it lives only on the user documentation page); the article renderers (purpose/steps/field tables/
+//     workflows/diagrams/technical block...) keep their rendering mechanism. No sticky breadcrumb row
 //     at the top of the content (the left panel already shows navigation). Still in (blank-layout-pages) with
 //     its own Odoo-docs header, no Print / "Open ERP app" buttons.
 // VI: Từ 2026-12-29, lề ngang/dọc khi chưa có panel trái (dưới lg: xs/sm/md) dùng đúng
@@ -171,9 +173,8 @@ const getSubItems = (sectionId: string): DocSubItem[] => {
     const items: DocSubItem[] = []
 
     if (fn.prerequisites && fn.prerequisites.length > 0) items.push({ id: `${fn.anchor}-chuan-bi-truoc`, label: 'Cần chuẩn bị trước' })
-    if (fn.actions && fn.actions.length > 0) items.push({ id: `${fn.anchor}-nut-theo-trang-thai`, label: 'Nút bấm theo trạng thái' })
     items.push({ id: `${fn.anchor}-cach-thao-tac`, label: 'Cách thao tác' })
-    if (fn.fields && fn.fields.length > 0) items.push({ id: `${fn.anchor}-cac-truong-quan-trong`, label: 'Các trường quan trọng, sửa được hay chỉ xem' })
+    if (fn.fields && fn.fields.length > 0) items.push({ id: `${fn.anchor}-cac-truong-quan-trong`, label: 'Các thông tin quan trọng trên trang, sửa được hay chỉ xem' })
     items.push({ id: `${fn.anchor}-khi-nao-dung`, label: 'Khi nào dùng' })
     if (fn.outcome) items.push({ id: `${fn.anchor}-lam-xong-se-thay-gi`, label: 'Làm xong sẽ thấy gì' })
     if (fn.impacts && fn.impacts.length > 0) items.push({ id: `${fn.anchor}-anh-huong-toi-dau`, label: 'Chức năng này ảnh hưởng tới đâu' })
@@ -1642,7 +1643,6 @@ const TaiLieuKyThuat = () => {
         ...fn.when,
         ...fn.rules,
         ...(fn.examples ?? []),
-        ...(fn.actions ?? []).flatMap(a => [a.status, a.actions]),
         ...(fn.fields ?? []).flatMap(f => [f.name, f.detail]),
         ...fn.steps.flatMap(s => [s.title, s.detail]),
 
@@ -2266,30 +2266,6 @@ const TaiLieuKyThuat = () => {
         </Stack>
       )}
 
-      {fn.actions && fn.actions.length > 0 && (
-        <>
-          <Typography component='h3' className='doc-heading' sx={h3Sx}>
-            Nút bấm theo trạng thái
-            <Permalink id={`${fn.anchor}-nut-theo-trang-thai`} />
-          </Typography>
-          <Typography sx={bodySx}>
-            Nút chỉ xuất hiện khi chứng từ đang ở trạng thái cho phép thao tác đó, vì vậy nút “biến mất” là bình
-            thường, không phải lỗi. Rê chuột lên nút để xem chữ đầy đủ; nút đang khoá vẫn đọc được lý do qua dòng
-            chú thích hiện khi rê chuột.
-          </Typography>
-          <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 1.5, tableLayout: 'fixed', width: '100%' }}>
-            <TableBody>
-              {fn.actions.map(row => (
-                <TableRow key={row.status}>
-                  <TableCell sx={{ width: '27%', verticalAlign: 'top', fontWeight: 700, color: 'primary.main', p: 1.25 }}>{row.status}</TableCell>
-                  <TableCell sx={{ ...bodySx, fontSize: '0.94rem', lineHeight: 1.65, verticalAlign: 'top', overflowWrap: 'anywhere', p: 1.25 }}>{row.actions}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </>
-      )}
-
       <Typography component='h3' className='doc-heading' sx={h3Sx}>
         Cách thao tác
         <Permalink id={`${fn.anchor}-cach-thao-tac`} />
@@ -2308,7 +2284,7 @@ const TaiLieuKyThuat = () => {
       {fn.fields && fn.fields.length > 0 && (
         <>
           <Typography component='h3' className='doc-heading' sx={h3Sx}>
-            Các trường quan trọng, sửa được hay chỉ xem
+            Các thông tin quan trọng trên trang, sửa được hay chỉ xem
             <Permalink id={`${fn.anchor}-cac-truong-quan-trong`} />
           </Typography>
           <Table size='small' sx={{ border: '1px solid', borderColor: 'divider', mt: 0.5, tableLayout: 'fixed', width: '100%' }}>
